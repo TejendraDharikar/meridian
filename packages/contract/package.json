@@ -1,0 +1,23 @@
+{
+  "name": "@meridian/contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./generated/schema.d.ts"
+    },
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "files": [
+    "openapi.yaml",
+    "generated"
+  ],
+  "scripts": {
+    "generate": "openapi-typescript openapi.yaml --output generated/schema.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "6.0.3"
+  }
+}

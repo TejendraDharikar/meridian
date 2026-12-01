@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Meridian">
+  <!--
+    The day as an arch with the sun at noon, where it crosses the meridian. The morning arc is
+    bright (done); the afternoon arc is faded (still ahead).
+  -->
+  <rect width="64" height="64" rx="15" fill="#0D1B2A"/>
+  <path d="M11 45 A21 21 0 0 1 24.1 23.5" fill="none" stroke="#3DD6C6" stroke-width="7" stroke-linecap="round"/>
+  <path d="M53 45 A21 21 0 0 0 39.9 23.5" fill="none" stroke="#3DD6C6" stroke-width="7" stroke-linecap="round" stroke-opacity="0.45"/>
+  <circle cx="32" cy="22" r="7" fill="#FFB627"/>
+</svg>

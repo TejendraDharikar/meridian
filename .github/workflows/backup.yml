@@ -1,0 +1,46 @@
+name: Back up the database
+
+# A daily encrypted dump of the production database, kept as a workflow artifact for 90 days.
+# Only the owner's private age key can decrypt it (see the runbook in README.md).
+on:
+  schedule:
+    # 20:30 UTC is 02:15 in Nepal, when nobody is using the app.
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Dump, check and encrypt
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
+
+      - name: Back up
+        id: backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # A public key, so a variable rather than a secret.
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+        # Assigned first: inside `echo "file=$(...)"` a failing script is hidden by echo succeeding.
+        run: |
+          file=$(scripts/backup/backup.sh "$RUNNER_TEMP/backup")
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meridian-backup-${{ github.run_id }}
+          path: ${{ steps.backup.outputs.file }}
+          retention-days: 90
+          if-no-files-found: error
+          # Encrypted data does not compress.
+          compression-level: 0

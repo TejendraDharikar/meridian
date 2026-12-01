@@ -1,0 +1,356 @@
+// Meridian database schema.
+// Rules (see CLAUDE.md and docs/adr/0002): every table except User has userId; calendar days are DATE;
+// timestamps are UTC; money is BIGINT minor units + currency; migrations are append-only.
+// PostgreSQL since ADR 0013. Non-negative numbers are CHECK constraints in the migration SQL,
+// because Postgres has no unsigned types.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CategoryKind {
+  ACTIVITY
+  EXPENSE
+  INCOME
+}
+
+enum TransactionType {
+  EXPENSE
+  INCOME
+}
+
+enum RecurrenceFrequency {
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ProjectStatus {
+  PENDING
+  ONGOING
+  DONE
+}
+
+enum RefreshTokenRevokedReason {
+  /// Replaced by a newer token in the same family. Reuse within the grace window is tolerated.
+  ROTATED
+  LOGOUT
+  /// The password was reset, which ends every session of the user.
+  PASSWORD_RESET
+  /// An already-rotated token was presented after the grace window; the whole family was revoked.
+  REUSE_DETECTED
+  /// The user changed their password in Settings, which ends every other session.
+  PASSWORD_CHANGE
+}
+
+enum VerificationCodePurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  /// Confirms a new email address. The code is bound to that address in its HMAC (ADR 0017).
+  EMAIL_CHANGE
+}
+
+model User {
+  id              String    @id @default(uuid(7)) @db.Char(36)
+  /// citext: "Asha@x.com" and "asha@x.com" are the same account, as under MySQL's collation.
+  email           String    @unique @db.Citext
+  /// Null until sign-up is finished: the password is chosen only after the email code is verified.
+  passwordHash    String?   @db.VarChar(255)
+  displayName     String    @db.VarChar(80)
+  /// IANA time zone; decides what "today" means for this user.
+  timeZone        String    @default("Asia/Kathmandu") @db.VarChar(64)
+  /// ISO 4217 code used when a transaction does not name one.
+  currency        String    @default("NPR") @db.Char(3)
+  /// Null until the user enters the code emailed at sign-up. Unverified users cannot log in.
+  emailVerifiedAt DateTime? @db.Timestamp(3)
+  createdAt       DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamp(3)
+
+  categories            Category[]
+  activities            Activity[]
+  transactions          Transaction[]
+  plans                 Plan[]
+  projects              Project[]
+  metrics               Metric[]
+  metricEntries         MetricEntry[]
+  budgets               Budget[]
+  recurringTransactions RecurringTransaction[]
+  routines              Routine[]
+  refreshTokens         RefreshToken[]
+  verificationCodes     VerificationCode[]
+}
+
+model Category {
+  id        String       @id @default(uuid(7)) @db.Char(36)
+  userId    String       @db.Char(36)
+  kind      CategoryKind
+  /// citext so uniqueness and sorting ignore case. Length is checked in the migration.
+  name      String       @db.Citext
+  color     String       @db.Char(7)
+  createdAt DateTime     @default(now()) @db.Timestamp(3)
+  updatedAt DateTime     @updatedAt @db.Timestamp(3)
+
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities            Activity[]
+  transactions          Transaction[]
+  budget                Budget?
+  recurringTransactions RecurringTransaction[]
+  routines              Routine[]
+
+  @@unique([userId, kind, name])
+  @@index([userId, name, id])
+}
+
+model Activity {
+  id         String    @id @default(uuid(7)) @db.Char(36)
+  userId     String    @db.Char(36)
+  date       DateTime  @db.Date
+  title      String    @db.VarChar(120)
+  categoryId String?   @db.Char(36)
+  minutes    Int       @default(0) @db.SmallInt
+  isDone     Boolean   @default(false)
+  doneAt     DateTime? @db.Timestamp(3)
+  /// The routine that added it (ADR 0023). Kept as history if the routine is deleted.
+  routineId  String?   @db.Char(36)
+  createdAt  DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamp(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  routine  Routine?  @relation(fields: [routineId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date, createdAt, id])
+  @@index([categoryId])
+  @@index([routineId])
+}
+
+/// An activity that comes back on chosen days of the week (ADR 0023). It is added to a day when
+/// the web app applies routines to today or a later day; past days are never filled in.
+model Routine {
+  id         String    @id @default(uuid(7)) @db.Char(36)
+  userId     String    @db.Char(36)
+  title      String    @db.VarChar(120)
+  categoryId String?   @db.Char(36)
+  minutes    Int       @default(0) @db.SmallInt
+  /// ISO days of the week, 1 = Monday to 7 = Sunday. Checked in the migration SQL.
+  weekdays   Int[]     @db.SmallInt
+  pausedAt   DateTime? @db.Timestamp(3)
+  createdAt  DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamp(3)
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  activities  Activity[]
+  occurrences RoutineOccurrence[]
+
+  @@index([userId])
+  @@index([categoryId])
+}
+
+/// A day a routine was applied to. It outlives the activity, so deleting a routine's activity
+/// does not bring it back on the next apply, and two applies at once add it only once.
+model RoutineOccurrence {
+  routineId String   @db.Char(36)
+  date      DateTime @db.Date
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+
+  routine Routine @relation(fields: [routineId], references: [id], onDelete: Cascade)
+
+  @@id([routineId, date])
+}
+
+model Transaction {
+  id                     String          @id @default(uuid(7)) @db.Char(36)
+  userId                 String          @db.Char(36)
+  type                   TransactionType
+  /// Positive amount in minor units (paisa for NPR). The type says whether money came in or went out.
+  amountMinor            BigInt          @db.BigInt
+  currency               String          @db.Char(3)
+  date                   DateTime        @db.Date
+  categoryId             String?         @db.Char(36)
+  note                   String?         @db.VarChar(500)
+  createdAt              DateTime        @default(now()) @db.Timestamp(3)
+  updatedAt              DateTime        @updatedAt @db.Timestamp(3)
+  /// Soft delete: set instead of removing the row.
+  deletedAt              DateTime?       @db.Timestamp(3)
+  /// The rule that recorded this transaction (ADR 0021). Kept as history if the rule is deleted.
+  recurringTransactionId String?         @db.Char(36)
+
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  recurring RecurringTransaction? @relation(fields: [recurringTransactionId], references: [id], onDelete: SetNull)
+
+  /// A rule records each date at most once, even when two requests apply it at the same time.
+  /// A soft-deleted repeat keeps its place, so deleting one is not undone by the next apply.
+  @@unique([recurringTransactionId, date])
+  @@index([userId, deletedAt, date, createdAt, id])
+  @@index([userId, deletedAt, type, date])
+  @@index([categoryId])
+}
+
+/// An expense or income that repeats (ADR 0021). Transactions are recorded from it when the web
+/// app asks to apply due repeats; there is no background job, because the API host sleeps.
+model RecurringTransaction {
+  id          String              @id @default(uuid(7)) @db.Char(36)
+  userId      String              @db.Char(36)
+  type        TransactionType
+  /// Positive amount in minor units. Checked in the migration SQL.
+  amountMinor BigInt              @db.BigInt
+  currency    String              @db.Char(3)
+  categoryId  String?             @db.Char(36)
+  note        String?             @db.VarChar(500)
+  frequency   RecurrenceFrequency
+  /// Its day of the month (and month, for yearly) anchors every later repeat.
+  startDate   DateTime            @db.Date
+  /// The last day a repeat may fall on; null repeats forever.
+  endDate     DateTime?           @db.Date
+  /// The next repeat not yet recorded. Past the end date means the rule has ended.
+  nextDate    DateTime            @db.Date
+  pausedAt    DateTime?           @db.Timestamp(3)
+  createdAt   DateTime            @default(now()) @db.Timestamp(3)
+  updatedAt   DateTime            @updatedAt @db.Timestamp(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+
+  @@index([userId, nextDate])
+  @@index([categoryId])
+}
+
+/// A monthly spending limit for one expense category (ADR 0018). The same limit applies every
+/// month; spending is worked out from the month's transactions, so nothing is stored per month.
+model Budget {
+  id          String   @id @default(uuid(7)) @db.Char(36)
+  userId      String   @db.Char(36)
+  /// Unique: one budget per category. Deleting the category deletes its budget.
+  categoryId  String   @unique @db.Char(36)
+  /// Positive limit in minor units. Checked in the migration SQL.
+  amountMinor BigInt   @db.BigInt
+  /// Only expenses in this currency count against the limit; currencies are never converted.
+  currency    String   @db.Char(3)
+  createdAt   DateTime @default(now()) @db.Timestamp(3)
+  updatedAt   DateTime @updatedAt @db.Timestamp(3)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Plan {
+  id          String    @id @default(uuid(7)) @db.Char(36)
+  userId      String    @db.Char(36)
+  title       String    @db.VarChar(120)
+  description String?   @db.Text
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  completedAt DateTime? @db.Timestamp(3)
+  createdAt   DateTime  @default(now()) @db.Timestamp(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamp(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startDate, id])
+  @@index([userId, endDate])
+}
+
+model Project {
+  id          String        @id @default(uuid(7)) @db.Char(36)
+  userId      String        @db.Char(36)
+  title       String        @db.VarChar(120)
+  description String?       @db.Text
+  status      ProjectStatus @default(PENDING)
+  /// Zero-based order within the status column.
+  position    Int           @db.Integer
+  createdAt   DateTime      @default(now()) @db.Timestamp(3)
+  updatedAt   DateTime      @updatedAt @db.Timestamp(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, position, id])
+}
+
+model Metric {
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  userId    String   @db.Char(36)
+  /// citext so uniqueness and sorting ignore case. Length is checked in the migration.
+  name      String   @db.Citext
+  unit      String?  @db.VarChar(20)
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+  updatedAt DateTime @updatedAt @db.Timestamp(3)
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries MetricEntry[]
+
+  @@unique([userId, name])
+}
+
+model MetricEntry {
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  userId    String   @db.Char(36)
+  metricId  String   @db.Char(36)
+  date      DateTime @db.Date
+  /// Not money, so a double is fine here.
+  value     Float
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+  updatedAt DateTime @updatedAt @db.Timestamp(3)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metric Metric @relation(fields: [metricId], references: [id], onDelete: Cascade)
+
+  @@unique([metricId, date])
+  @@index([userId, metricId, date])
+}
+
+model RefreshToken {
+  id            String                     @id @default(uuid(7)) @db.Char(36)
+  userId        String                     @db.Char(36)
+  /// SHA-256 hex of the token. The raw token is only ever in the user's cookie.
+  tokenHash     String                     @unique @db.Char(64)
+  /// All tokens rotated from one login share a family, so reuse of an old token revokes the whole family.
+  familyId      String                     @db.Char(36)
+  expiresAt     DateTime                   @db.Timestamp(3)
+  revokedAt     DateTime?                  @db.Timestamp(3)
+  revokedReason RefreshTokenRevokedReason?
+  createdAt     DateTime                   @default(now()) @db.Timestamp(3)
+  updatedAt     DateTime                   @updatedAt @db.Timestamp(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+/// A 6-digit code emailed to prove the user controls their address.
+/// Only the newest unconsumed code per purpose is valid; issuing a new one expires the old.
+/// Entering the right code turns it into a single-use ticket for the next step (choosing a password).
+model VerificationCode {
+  id             String                  @id @default(uuid(7)) @db.Char(36)
+  userId         String                  @db.Char(36)
+  purpose        VerificationCodePurpose
+  /// HMAC-SHA256 of the code with a server secret. A plain hash of 6 digits would be trivial to reverse.
+  codeHash       String                  @db.Char(64)
+  expiresAt      DateTime                @db.Timestamp(3)
+  failedAttempts Int                     @default(0) @db.SmallInt
+  /// When the right code was entered. The ticket is valid for a short time after this.
+  verifiedAt     DateTime?               @db.Timestamp(3)
+  /// SHA-256 of the ticket handed to the browser (httpOnly cookie) after verification.
+  ticketHash     String?                 @unique @db.Char(64)
+  consumedAt     DateTime?               @db.Timestamp(3)
+  createdAt      DateTime                @default(now()) @db.Timestamp(3)
+  updatedAt      DateTime                @updatedAt @db.Timestamp(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+}

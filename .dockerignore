@@ -1,0 +1,20 @@
+# Keep the build context small and free of secrets. Images install and generate everything themselves.
+**/node_modules
+**/dist
+**/.next
+**/.next-*
+**/.turbo
+**/coverage
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+packages/contract/generated
+apps/api/src/generated
+.git
+.github
+.husky
+docs
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.production.example

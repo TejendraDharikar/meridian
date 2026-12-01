@@ -1,0 +1,74 @@
+"use client";
+
+import { Loading, SkeletonBar } from "@/components/ui/skeleton";
+import type { ReactNode } from "react";
+import { AppTabs } from "@/components/app-tabs";
+import { BrandMark } from "@/components/brand-mark";
+import { LoadError } from "@/components/ui/load-error";
+import { useCurrentUser } from "../api/use-current-user";
+import { SettingsToggle } from "@/features/settings/components/settings-toggle";
+
+/**
+ * Renders the signed-in app only once the API confirms the session.
+ * An expired session is refreshed by the API client; if that fails, it redirects to login.
+ */
+const MAIN_CONTENT_ID = "main-content";
+
+export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) {
+  const currentUser = useCurrentUser();
+
+  if (currentUser.isPending) {
+    return (
+      // The shape of the app (header, summary card, rows), so the page does not jump when it loads.
+      <Loading
+        label="Loading your account…"
+        className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-4 sm:py-6"
+      >
+        <div className="flex items-center justify-between">
+          <SkeletonBar className="h-9 w-40 rounded-xl" />
+          <SkeletonBar className="size-11" />
+        </div>
+        <SkeletonBar className="h-56 rounded-3xl" />
+        <SkeletonBar className="h-16 rounded-2xl" />
+        <SkeletonBar className="h-16 rounded-2xl" />
+      </Loading>
+    );
+  }
+
+  if (currentUser.isError) {
+    return (
+      <div className="mx-auto max-w-md p-8">
+        <LoadError onRetry={() => void currentUser.refetch()}>
+          We could not load your account.
+        </LoadError>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-4 pb-28 sm:py-6">
+      {/* First stop for keyboard users, so they can pass the header and tabs on every page. */}
+      <a
+        href={`#${MAIN_CONTENT_ID}`}
+        className="sr-only rounded-full bg-ink px-5 py-3 font-semibold text-surface focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        Skip to content
+      </a>
+      <header className="flex items-center justify-between gap-4">
+        <span className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight">
+          <BrandMark className="size-9" />
+          Meridian
+        </span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="hidden truncate text-sm sm:block">{currentUser.data.displayName}</span>
+          <SettingsToggle />
+        </div>
+      </header>
+      <AppTabs />
+      {/* tabIndex -1 lets the skip link move focus here, not only scroll. */}
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 focus:outline-none">
+        {children}
+      </main>
+    </div>
+  );
+}

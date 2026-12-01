@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, type-check, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      # Reads the pnpm version from the packageManager field in package.json.
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      # Deploy and backup scripts run where mistakes are costly; shellcheck ships with the runner.
+      - run: shellcheck scripts/*/*.sh
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Throwaway CI database from docker-compose.yml with the .env.example credentials.
+      E2E_DATABASE_URL: postgresql://meridian:change-me@localhost:5432/meridian_e2e
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait
+      - run: pnpm --filter @meridian/e2e exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: tests/e2e/playwright-report
+          retention-days: 7
+
+  api-image:
+    name: API production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait postgres
+      - run: docker build -f apps/api/Dockerfile -t meridian-api:ci .
+
+      # Boots the image the way Render runs it (PORT set by the host) and checks it reaches Postgres.
+      - name: Smoke test the image
+        run: |
+          docker run -d --name api --network host \
+            -e PORT=10000 -e NODE_ENV=production \
+            -e CORS_ALLOWED_ORIGINS=http://localhost:3000 \
+            -e DATABASE_URL="postgresql://meridian:change-me@127.0.0.1:5432/meridian" \
+            -e ACCESS_TOKEN_SECRET="ci-only-access-secret-$(openssl rand -hex 16)" \
+            -e CODE_HASH_SECRET="ci-only-code-secret-$(openssl rand -hex 16)" \
+            -e ORIGIN_SECRET="ci-only-origin-secret-$(openssl rand -hex 16)" \
+            meridian-api:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/readyz; then break; fi
+            if [ "$attempt" = 30 ]; then docker logs api; exit 1; fi
+            sleep 2
+          done
+          # Production refuses /v1 calls that did not come through the web app.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:10000/v1/me)" = 403
+
+  backup-round-trip:
+    name: Backup and restore round trip
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: cp .env.example .env
+      - run: docker compose up -d --wait postgres
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends age
+
+      # Demo data, so the round trip compares real rows rather than empty tables.
+      - name: Load the demo data
+        env:
+          DATABASE_URL: postgresql://meridian:change-me@localhost:5432/meridian
+          SEED_DEMO_PASSWORD: ci-only-demo-password
+        run: |
+          pnpm --filter @meridian/api db:deploy
+          pnpm --filter @meridian/api db:seed
+
+      - run: scripts/backup/test-round-trip.sh

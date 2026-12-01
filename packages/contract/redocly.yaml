@@ -1,0 +1,4 @@
+# Lint rules applied by openapi-typescript (it embeds Redocly's openapi-core) on every `pnpm generate`.
+# recommended-strict turns every recommended warning into an error, so generation fails on contract problems.
+extends:
+  - recommended-strict

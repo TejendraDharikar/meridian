@@ -1,0 +1,43 @@
+{
+  "name": "meridian",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev:all": "pnpm db:up && pnpm dev",
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@meridian/web",
+    "dev:api": "turbo run dev --filter=@meridian/api",
+    "start": "turbo run start",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "check": "turbo run lint typecheck test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky && turbo run generate",
+    "generate": "turbo run generate",
+    "db:migrate": "pnpm db:up && pnpm --filter @meridian/api db:migrate",
+    "db:deploy": "pnpm db:up && pnpm --filter @meridian/api db:deploy",
+    "db:seed": "pnpm db:up && pnpm --filter @meridian/api db:seed",
+    "test:e2e": "pnpm --filter @meridian/e2e test:e2e"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "@meridian/config": "workspace:*",
+    "eslint": "9.39.5",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.2",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3"
+  }
+}

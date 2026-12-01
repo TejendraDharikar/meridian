@@ -1,0 +1,85 @@
+name: Deploy production
+
+# Production changes only when someone presses "Run workflow" (ADR 0012). Rolling back is the same
+# button with an older commit.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit to deploy
+        required: true
+        default: main
+
+# One deploy at a time; a second press waits instead of racing the first.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  checks: read
+
+env:
+  # Pinned; the newest release that had been out two weeks when this was written.
+  VERCEL_CLI: vercel@65.15.0
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Resolve the commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Require green CI for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/deploy/require-green-ci.sh "${{ steps.commit.outputs.sha }}"
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Migrations run before the new API starts, so they must keep the old API working too
+      # (add first, remove later; see the runbook).
+      - name: Apply database migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm --filter @meridian/api db:deploy
+
+      - name: Deploy the API on Render
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+        run: scripts/deploy/render-deploy.sh "${{ steps.commit.outputs.sha }}"
+
+      - name: Wait until the API reaches the database
+        run: scripts/deploy/wait-for-status.sh "${{ vars.API_PUBLIC_URL }}/readyz" 200
+
+      # Built on Vercel, not here: Vercel's "Sensitive" variables can only be read by its own
+      # build servers, so a local `vercel build` would see placeholders instead of the values.
+      - name: Build and deploy the web app on Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: pnpm dlx "$VERCEL_CLI" deploy --prod --yes --token="$VERCEL_TOKEN"
+
+      - name: Smoke test production
+        run: |
+          scripts/deploy/wait-for-status.sh "${{ vars.WEB_URL }}/login" 200
+          # 401, not 403: the web app's proxy reached the API and the origin secret matched.
+          scripts/deploy/wait-for-status.sh "${{ vars.WEB_URL }}/v1/me" 401
+          # 403: the API's public address refuses callers that skip the web app.
+          scripts/deploy/wait-for-status.sh "${{ vars.API_PUBLIC_URL }}/v1/me" 403

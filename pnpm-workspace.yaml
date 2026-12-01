@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/*
+
+# pnpm blocks dependency install scripts by default. Each entry here is a deliberate choice.
+allowBuilds:
+  # Downloads its native binary; needed by tsx and Vite.
+  esbuild: true
+  # Ships prebuilt binaries that load at runtime; the install script would only compile from source.
+  argon2: false
+  # Node version check and engine download; the CLI fetches engines on first use instead.
+  prisma: false
+  "@prisma/engines": false
+  # Optional SSH transport for Docker (pulled in by testcontainers); we use the local socket.
+  ssh2: false
+  cpu-features: false
+  # Only prints a version notice.
+  protobufjs: false
+
+peerDependencyRules:
+  allowedVersions:
+    # Declares typescript ^5 but generates correctly with 6.0 (verified); revisit on upgrade.
+    openapi-typescript>typescript: "6"

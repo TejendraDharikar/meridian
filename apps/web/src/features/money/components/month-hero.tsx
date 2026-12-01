@@ -1,0 +1,122 @@
+"use client";
+
+import { LinesSkeleton } from "@/components/ui/skeleton";
+import type { CalendarMonth } from "@/lib/calendar-date";
+import { LoadError } from "@/components/ui/load-error";
+import { formatMoney } from "@/lib/money";
+import { useMonthlySummary } from "../api/use-money";
+import type { CurrencyTotals } from "../types";
+import { BudgetAlert } from "./budget-alert";
+import { CountingMoneyAmount } from "./money-amount";
+import { MonthNavigator } from "./month-navigator";
+
+interface MonthHeroProps {
+  month: CalendarMonth;
+  currentMonth: CalendarMonth;
+  currency: string;
+  onNavigate: (month: CalendarMonth) => void;
+  /** False in the Trends view, whose tiles and chart already cover the month's totals. */
+  showTotals?: boolean;
+}
+
+// Smaller on phones so "NPR 41,284.00" fits half the card; a very large amount wraps after "NPR".
+const SIDE_AMOUNT_CLASSES = "font-display text-lg leading-tight font-bold sm:text-2xl";
+
+function emptyTotals(currency: string): CurrencyTotals {
+  return { currency, incomeMinor: 0, expenseMinor: 0, netMinor: 0 };
+}
+
+function OtherCurrencies({ totals }: Readonly<{ totals: CurrencyTotals[] }>) {
+  if (totals.length === 0) return null;
+  return (
+    <div className="border-t border-white/15 pt-4 text-sm text-white/85">
+      <p className="font-semibold text-white">Other currencies this month</p>
+      <ul className="mt-1 flex flex-col gap-1">
+        {totals.map((total) => (
+          <li key={total.currency}>
+            {total.currency}: income {formatMoney(total.incomeMinor, total.currency)}, spent{" "}
+            {formatMoney(total.expenseMinor, total.currency)}, net{" "}
+            {formatMoney(total.netMinor, total.currency)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; currency: string }>) {
+  const summary = useMonthlySummary(month);
+
+  if (summary.isPending) {
+    return <LinesSkeleton label="Loading totals…" tone="hero" />;
+  }
+  if (summary.isError) {
+    return (
+      <LoadError tone="hero" onRetry={() => void summary.refetch()}>
+        We could not load this month&apos;s totals.
+      </LoadError>
+    );
+  }
+
+  const main =
+    summary.data.totals.find((total) => total.currency === currency) ?? emptyTotals(currency);
+  const others = summary.data.totals.filter((total) => total.currency !== currency);
+  return (
+    <>
+      {/* Phones: Income and Spent side by side, Net across the width under them. sm+: three columns. */}
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
+        <div>
+          <dt className="text-sm text-white/85">Income</dt>
+          <dd>
+            <CountingMoneyAmount
+              amountMinor={main.incomeMinor}
+              currency={currency}
+              className={SIDE_AMOUNT_CLASSES}
+            />
+          </dd>
+        </div>
+        <div>
+          <dt className="text-sm text-white/85">Spent</dt>
+          <dd>
+            <CountingMoneyAmount
+              amountMinor={main.expenseMinor}
+              currency={currency}
+              className={SIDE_AMOUNT_CLASSES}
+            />
+          </dd>
+        </div>
+        <div className="col-span-2 border-t border-white/15 pt-3 sm:col-span-1 sm:border-0 sm:pt-0">
+          <dt className="text-sm text-white/85">Net</dt>
+          <dd>
+            <CountingMoneyAmount
+              amountMinor={main.netMinor}
+              currency={currency}
+              className={`font-display text-2xl font-bold ${main.netMinor < 0 ? "text-highlight" : ""}`}
+            />
+          </dd>
+        </div>
+      </dl>
+      <OtherCurrencies totals={others} />
+      <BudgetAlert month={month} />
+    </>
+  );
+}
+
+/** The dark card at the top of Money: which month it is and what came in and went out. */
+export function MonthHero({
+  month,
+  currentMonth,
+  currency,
+  onNavigate,
+  showTotals = true,
+}: MonthHeroProps) {
+  return (
+    <section
+      aria-label={showTotals ? "Month totals" : "Month"}
+      className="flex flex-col gap-5 rounded-3xl bg-hero p-5 text-white sm:gap-6 sm:p-6 shadow-lg dark:ring-1 dark:ring-white/10"
+    >
+      <MonthNavigator month={month} currentMonth={currentMonth} onNavigate={onNavigate} />
+      {showTotals ? <MonthTotals month={month} currency={currency} /> : null}
+    </section>
+  );
+}

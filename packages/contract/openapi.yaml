@@ -1,0 +1,3115 @@
+openapi: 3.1.0
+info:
+  title: Meridian API
+  version: 1.0.0
+  summary: Personal life tracker API.
+  description: >
+    Single source of truth for the Meridian HTTP API. Edit this file first, then run
+    `pnpm generate`. The API rejects any request that does not match it.
+
+
+    Conventions:
+
+    - Calendar days are `YYYY-MM-DD` strings in the user's time zone.
+
+    - Timestamps are ISO 8601 in UTC.
+
+    - Money is an integer number of minor units (`amountMinor`, e.g. paisa) plus an ISO 4217 currency code.
+
+    - List endpoints use cursor pagination: pass `nextCursor` back as `cursor` until it is null.
+
+    - Errors use RFC 7807 problem details (`application/problem+json`).
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+    description: Relative to wherever the API is hosted.
+
+security:
+  - accessTokenCookie: []
+
+tags:
+  - name: operations
+    description: Health and readiness probes.
+  - name: auth
+    description: Registration, sessions and the current user.
+  - name: account
+    description: Change password or email, or delete the account (ADR 0017).
+  - name: categories
+    description: User-defined categories for activities and money.
+  - name: activities
+    description: Daily activities with a done/not done tick.
+  - name: money
+    description: Expenses, income, monthly reports and budgets.
+  - name: plans
+    description: Goals with a start and end date.
+  - name: projects
+    description: Project board with Pending, Ongoing and Done columns.
+  - name: metrics
+    description: User-defined daily numbers such as sleep or weight.
+  - name: export
+    description: Download your own data as CSV files.
+
+paths:
+  # ---------------------------------------------------------------- operations
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Liveness probe (the process is up)
+      tags: [operations]
+      security: []
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The API process is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /readyz:
+    get:
+      operationId: getReadiness
+      summary: Readiness probe (the database is reachable)
+      tags: [operations]
+      security: []
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The API can serve traffic.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  # ---------------------------------------------------------------- auth
+  /v1/auth/register:
+    post:
+      operationId: register
+      summary: "Sign-up step 1: name and email; emails a verification code"
+      description: >
+        Creates a pending account (or refreshes one that never finished sign-up) and emails a
+        6-digit code. The password is chosen in step 3, after the code is verified.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "202":
+          $ref: "#/components/responses/CodeRequestAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: An account with this email has already finished sign-up.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/verify-email:
+    post:
+      operationId: verifyEmail
+      summary: "Sign-up step 2: check the emailed code"
+      description: >
+        Marks the email verified and sets a short-lived, single-use ticket cookie that allows
+        step 3 (choosing a password). No login session yet.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          $ref: "#/components/responses/TicketIssued"
+        "400":
+          $ref: "#/components/responses/InvalidCode"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/complete-registration:
+    post:
+      operationId: completeRegistration
+      summary: "Sign-up step 3: choose a password and start a session"
+      tags: [auth]
+      security:
+        - verificationTicketCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChoosePasswordRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          $ref: "#/components/responses/LoggedIn"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/TicketInvalid"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/verify-email/resend:
+    post:
+      operationId: resendVerificationCode
+      summary: Email a new verification code
+      description: >
+        Always answers 202 so the response does not reveal whether an account exists.
+        A new code is sent at most once a minute.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailOnlyRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "202":
+          $ref: "#/components/responses/CodeRequestAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/password-reset/request:
+    post:
+      operationId: requestPasswordReset
+      summary: "Reset step 1: email a password reset code"
+      description: >
+        Answers 404 when no account uses the email, so the user can fix a typo instead of
+        waiting for an email that never comes (ADR 0014). A new code is sent at most once a
+        minute.
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailOnlyRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "202":
+          $ref: "#/components/responses/CodeRequestAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          description: No account uses this email.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/password-reset/verify:
+    post:
+      operationId: verifyPasswordResetCode
+      summary: "Reset step 2: check the emailed code"
+      description: Sets a short-lived, single-use ticket cookie that allows step 3 (new password).
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          $ref: "#/components/responses/TicketIssued"
+        "400":
+          $ref: "#/components/responses/InvalidCode"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/password-reset/confirm:
+    post:
+      operationId: confirmPasswordReset
+      summary: "Reset step 3: set the new password and start a session"
+      description: Ends every other session of the user and marks the email as verified.
+      tags: [auth]
+      security:
+        - verificationTicketCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChoosePasswordRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          $ref: "#/components/responses/LoggedIn"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/TicketInvalid"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/login:
+    post:
+      operationId: login
+      summary: Start a session with email and password
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: Logged in. Session cookies are set.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SessionCookies"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/refresh:
+    post:
+      operationId: refreshSession
+      summary: Rotate the refresh token and issue a new access token
+      tags: [auth]
+      security:
+        - refreshTokenCookie: []
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Session refreshed. New session cookies are set.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SessionCookies"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      summary: End the session and revoke its refresh token
+      tags: [auth]
+      security: []
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Logged out. Session cookies are cleared.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SessionCookies"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /v1/me:
+    get:
+      operationId: getCurrentUser
+      summary: Get the logged-in user
+      tags: [auth]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The current user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      operationId: updateCurrentUser
+      summary: Update profile and settings (name, time zone, currency)
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      operationId: deleteAccount
+      summary: Delete the account and everything in it
+      description: >
+        Needs the password. Removes the user and every activity, transaction, plan, project,
+        metric and category, ends every session and clears the session cookies. Encrypted backups
+        keep the data until they expire (up to 90 days).
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteAccountRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted. The session cookies are cleared.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/me/password:
+    post:
+      operationId: changePassword
+      summary: Change the password; logs out other devices and starts a new session here
+      description: >
+        Needs the current password. Every other session ends, this one is replaced (new session
+        cookies), and the account's email gets a notice. A wrong current password is a 400 on
+        `/body/currentPassword`, not a 401, because the session itself is valid.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: Changed. New session cookies are set.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/me/email:
+    post:
+      operationId: requestEmailChange
+      summary: "Email change step 1: send a code to the new address"
+      description: >
+        Needs the current password. The code is bound to the new address. Nothing changes until
+        step 2. A new code is sent at most once a minute.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeEmailRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "202":
+          description: A code is on its way to the new address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingVerification"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Another account already uses this email.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/me/email/verify:
+    post:
+      operationId: confirmEmailChange
+      summary: "Email change step 2: check the code and switch to the new address"
+      description: The old address gets a notice that the email changed.
+      tags: [account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmEmailChangeRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The user, with the new email.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: Another account took this email in the meantime.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  # ---------------------------------------------------------------- categories
+  /v1/categories:
+    get:
+      operationId: listCategories
+      summary: List categories, sorted by name
+      tags: [categories]
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CategoryKind"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of categories.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createCategory
+      summary: Create a category
+      tags: [categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/categories/{categoryId}:
+    parameters:
+      - $ref: "#/components/parameters/CategoryId"
+    patch:
+      operationId: updateCategory
+      summary: Rename or recolour a category
+      tags: [categories]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteCategory
+      summary: Delete a category (items using it become uncategorised)
+      tags: [categories]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------- activities
+  /v1/activities:
+    get:
+      operationId: listActivities
+      summary: List the activities for one day, oldest first
+      tags: [activities]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of activities.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createActivity
+      summary: Log an activity
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActivityRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created activity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/activities/summary:
+    get:
+      operationId: getActivityDaySummary
+      summary: Progress for one day (done / total and minutes)
+      tags: [activities]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The day's progress.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityDaySummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/activities/move-unfinished:
+    post:
+      operationId: moveUnfinishedActivities
+      summary: Move every activity not yet done on one day to another day
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveUnfinishedActivitiesRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: How many activities moved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MovedActivities"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/activities/{activityId}:
+    parameters:
+      - $ref: "#/components/parameters/ActivityId"
+    patch:
+      operationId: updateActivity
+      summary: Edit an activity or tick it done
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateActivityRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated activity.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteActivity
+      summary: Delete an activity
+      tags: [activities]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/routines:
+    get:
+      operationId: listRoutines
+      summary: Every routine (an activity that comes back on chosen days of the week)
+      tags: [activities]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The user's routines, sorted by title.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createRoutine
+      summary: Add a routine; it appears on its days from the next apply
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoutineRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created routine.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Routine"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/routines/apply:
+    post:
+      operationId: applyRoutines
+      summary: Add each active routine due on a day to that day's activities
+      description: >
+        The day must be today or later in the user's time zone; past days are never filled in.
+        Each routine is applied to a day at most once, so an activity deleted from a routine does
+        not come back, and two calls at once add nothing twice.
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyRoutinesRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: How many activities were added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppliedRoutines"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/routines/{routineId}:
+    parameters:
+      - $ref: "#/components/parameters/RoutineId"
+    patch:
+      operationId: updateRoutine
+      summary: Change a routine; activities it already added stay as they are
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoutineRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated routine.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Routine"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteRoutine
+      summary: Delete a routine; activities it already added stay
+      tags: [activities]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/routines/{routineId}/pause:
+    parameters:
+      - $ref: "#/components/parameters/RoutineId"
+    post:
+      operationId: pauseRoutine
+      summary: Pause a routine; it adds nothing while paused
+      tags: [activities]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The paused routine.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Routine"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/routines/{routineId}/resume:
+    parameters:
+      - $ref: "#/components/parameters/RoutineId"
+    post:
+      operationId: resumeRoutine
+      summary: Resume a paused routine
+      tags: [activities]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The resumed routine.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Routine"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------- money
+  /v1/transactions:
+    get:
+      operationId: listTransactions
+      summary: List transactions, newest first
+      tags: [money]
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: First day to include.
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+        - name: to
+          in: query
+          required: false
+          description: Last day to include.
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/TransactionType"
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Id"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of transactions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createTransaction
+      summary: Record an expense or income
+      tags: [money]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created transaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/transactions/{transactionId}:
+    parameters:
+      - $ref: "#/components/parameters/TransactionId"
+    patch:
+      operationId: updateTransaction
+      summary: Edit a transaction
+      tags: [money]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTransactionRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated transaction.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteTransaction
+      summary: Delete a transaction (soft delete)
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/money/summary:
+    get:
+      operationId: getMonthlyMoneySummary
+      summary: Income, expense and net for a month, per currency
+      tags: [money]
+      parameters:
+        - $ref: "#/components/parameters/Month"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The month's totals.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthlyMoneySummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/money/spend-by-category:
+    get:
+      operationId: getMonthlySpendByCategory
+      summary: Expenses for a month grouped by category, largest first
+      tags: [money]
+      parameters:
+        - $ref: "#/components/parameters/Month"
+        - name: currency
+          in: query
+          required: false
+          description: Defaults to the user's currency.
+          schema:
+            $ref: "#/components/schemas/CurrencyCode"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: Spending per category.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpendByCategory"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/money/trend:
+    get:
+      operationId: getMoneyTrend
+      summary: Income and spending month by month over a few months, with averages and top categories
+      tags: [money]
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: The last month of the period, as `YYYY-MM`.
+          schema:
+            $ref: "#/components/schemas/CalendarMonth"
+        - name: months
+          in: query
+          required: false
+          description: How many months the period covers, ending at `month`.
+          schema:
+            $ref: "#/components/schemas/TrendLength"
+        - name: currency
+          in: query
+          required: false
+          description: Defaults to the user's currency.
+          schema:
+            $ref: "#/components/schemas/CurrencyCode"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The period's months, oldest first, with totals and top categories.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoneyTrend"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/recurring-transactions:
+    get:
+      operationId: listRecurringTransactions
+      summary: Every repeating expense or income rule, with its next date
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The user's rules, sorted by next date, ended rules last.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringTransactionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createRecurringTransaction
+      summary: Start repeating an expense or income
+      description: Nothing is recorded until `apply-due` runs; a start date in the past is filled in then.
+      tags: [money]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecurringTransactionRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringTransaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/recurring-transactions/apply-due:
+    post:
+      operationId: applyDueRecurringTransactions
+      summary: Record every repeat due up to today in the user's time zone
+      description: >
+        Safe to call any number of times, including at once from two tabs: each rule records a
+        given date at most once.
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: How many transactions were recorded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppliedRecurringTransactions"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/recurring-transactions/{recurringTransactionId}:
+    parameters:
+      - $ref: "#/components/parameters/RecurringTransactionId"
+    patch:
+      operationId: updateRecurringTransaction
+      summary: Change a rule; only repeats recorded from now on are affected
+      tags: [money]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRecurringTransactionRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringTransaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteRecurringTransaction
+      summary: Stop repeating; transactions already recorded stay
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/recurring-transactions/{recurringTransactionId}/pause:
+    parameters:
+      - $ref: "#/components/parameters/RecurringTransactionId"
+    post:
+      operationId: pauseRecurringTransaction
+      summary: Pause a rule; nothing is recorded while paused
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The paused rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringTransaction"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/recurring-transactions/{recurringTransactionId}/resume:
+    parameters:
+      - $ref: "#/components/parameters/RecurringTransactionId"
+    post:
+      operationId: resumeRecurringTransaction
+      summary: Resume a paused rule from today; repeats missed while paused are skipped
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The resumed rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecurringTransaction"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/budgets:
+    get:
+      operationId: listBudgets
+      summary: Monthly budgets with what was spent against each in a month
+      tags: [money]
+      parameters:
+        - $ref: "#/components/parameters/Month"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: Every budget of the user, sorted by category name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetMonth"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createBudget
+      summary: Set a monthly spending limit for an expense category
+      tags: [money]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBudgetRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created budget.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/budgets/{budgetId}:
+    parameters:
+      - $ref: "#/components/parameters/BudgetId"
+    patch:
+      operationId: updateBudget
+      summary: Change a budget's monthly limit
+      tags: [money]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBudgetRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated budget.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Budget"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteBudget
+      summary: Delete a budget
+      tags: [money]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------- plans
+  /v1/plans:
+    get:
+      operationId: listPlans
+      summary: List plans by start date
+      tags: [plans]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PlanStatus"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of plans.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createPlan
+      summary: Create a plan
+      tags: [plans]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePlanRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/plans/{planId}:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    patch:
+      operationId: updatePlan
+      summary: Edit a plan or mark it complete
+      tags: [plans]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePlanRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated plan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Plan"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deletePlan
+      summary: Delete a plan
+      tags: [plans]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------- projects
+  /v1/projects:
+    get:
+      operationId: listProjects
+      summary: List projects by column, then position
+      tags: [projects]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ProjectStatus"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of projects.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createProject
+      summary: Create a project at the end of a column
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/projects/{projectId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    patch:
+      operationId: updateProject
+      summary: Edit a project's title or description
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteProject
+      summary: Delete a project
+      tags: [projects]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/projects/{projectId}/move:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    post:
+      operationId: moveProject
+      summary: Move a project to a column and position
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveProjectRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The moved project.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ---------------------------------------------------------------- metrics
+  /v1/metrics:
+    get:
+      operationId: listMetrics
+      summary: List metric definitions, sorted by name
+      tags: [metrics]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of metrics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createMetric
+      summary: Define a metric
+      tags: [metrics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMetricRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created metric.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Metric"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/metrics/{metricId}:
+    parameters:
+      - $ref: "#/components/parameters/MetricId"
+    patch:
+      operationId: updateMetric
+      summary: Rename a metric or change its unit
+      tags: [metrics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMetricRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated metric.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Metric"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteMetric
+      summary: Delete a metric and all its entries
+      tags: [metrics]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/metrics/{metricId}/entries:
+    parameters:
+      - $ref: "#/components/parameters/MetricId"
+    get:
+      operationId: listMetricEntries
+      summary: List a metric's daily entries, oldest first
+      description: A `from` after `to` is rejected with 400.
+      tags: [metrics]
+      parameters:
+        - name: from
+          in: query
+          required: false
+          description: First day to include.
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+        - name: to
+          in: query
+          required: false
+          description: Last day to include.
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricEntryPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/metrics/{metricId}/entries/{date}:
+    parameters:
+      - $ref: "#/components/parameters/MetricId"
+      - name: date
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/CalendarDate"
+    put:
+      operationId: upsertMetricEntry
+      summary: Set the value for one day (creates or replaces)
+      description: >
+        Days after today in the user's time zone are rejected with 400, because a day that has not
+        happened yet cannot have a value.
+      tags: [metrics]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertMetricEntryRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The saved entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetricEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteMetricEntry
+      summary: Remove the value for one day
+      tags: [metrics]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  # ----------------------------------------------------------------- export
+  /v1/export/{dataset}:
+    parameters:
+      - name: dataset
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ExportDataset"
+    get:
+      operationId: exportDataset
+      summary: Download every row of one kind of data as CSV
+      description: >
+        UTF-8 CSV (RFC 4180, with a byte order mark so spreadsheet apps read non-Latin text) of the
+        caller's own rows, with a header row. Text that could run as a spreadsheet formula is
+        prefixed with an apostrophe. Money is in normal units next to its currency code; deleted
+        transactions are left out. Sent as an attachment named
+        `meridian-{dataset}-{YYYY-MM-DD}.csv`, dated with the user's today.
+      tags: [export]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The CSV file.
+          headers:
+            Content-Disposition:
+              description: Always an attachment with the file name.
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    accessTokenCookie:
+      type: apiKey
+      in: cookie
+      name: meridian_access
+      description: Short-lived access token, set by login, register and refresh.
+    refreshTokenCookie:
+      type: apiKey
+      in: cookie
+      name: meridian_refresh
+      description: Rotating refresh token, only sent to the auth refresh path.
+    verificationTicketCookie:
+      type: apiKey
+      in: cookie
+      name: meridian_ticket
+      description: >
+        Single-use ticket set after an emailed code is verified. Valid for 15 minutes and only
+        for the step it was issued for (finishing sign-up or resetting a password).
+
+  headers:
+    SessionCookies:
+      description: Sets or clears the httpOnly access and refresh token cookies.
+      schema:
+        type: string
+
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from a previous page's `nextCursor`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Month:
+      name: month
+      in: query
+      required: true
+      description: Calendar month as `YYYY-MM`.
+      schema:
+        $ref: "#/components/schemas/CalendarMonth"
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    ActivityId:
+      name: activityId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    RoutineId:
+      name: routineId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    TransactionId:
+      name: transactionId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    BudgetId:
+      name: budgetId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    RecurringTransactionId:
+      name: recurringTransactionId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    MetricId:
+      name: metricId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+
+  responses:
+    BadRequest:
+      description: >
+        The request does not match the contract (including unknown query parameters)
+        or breaks a business rule.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Missing, invalid or expired credentials.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: The resource does not exist or belongs to another user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: The request conflicts with existing data (for example a duplicate name).
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooManyRequests:
+      description: Rate limit reached. Retry after the time in the `Retry-After` header.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    UnexpectedError:
+      description: >
+        Any other error, including 500 Internal Server Error and 404 for routes that are
+        defined here but not implemented yet. Always problem details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    InvalidCode:
+      description: >
+        The request is invalid, or the code is wrong, expired, already used or has had too many
+        wrong attempts. The message never says which, so codes cannot be probed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TicketIssued:
+      description: The code is correct. A ticket cookie for the next step is set.
+      headers:
+        Set-Cookie:
+          description: Sets the httpOnly `meridian_ticket` cookie.
+          schema:
+            type: string
+    TicketInvalid:
+      description: >
+        The ticket is missing, expired, already used or for another step. Start again from the
+        email step.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    LoggedIn:
+      description: Done. Session cookies are set and the ticket cookie is cleared.
+      headers:
+        Set-Cookie:
+          $ref: "#/components/headers/SessionCookies"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/User"
+    CodeRequestAccepted:
+      description: If an account exists for this email, a code is on its way.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PendingVerification"
+    ServiceUnavailable:
+      description: A dependency (such as the database) is unavailable.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    # --------------------------------------------------------------- export
+    ExportDataset:
+      type: string
+      enum: [activities, transactions, plans, projects, metric-entries]
+    # -------------------------------------------------------------- shared
+    Id:
+      type: string
+      format: uuid
+      description: UUID v7 (time-ordered).
+    CalendarDate:
+      type: string
+      format: date
+      description: Calendar day as `YYYY-MM-DD`.
+      examples: ["2026-11-28"]
+    CalendarMonth:
+      type: string
+      pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+      examples: ["2026-11"]
+    Timestamp:
+      type: string
+      format: date-time
+      description: ISO 8601 instant in UTC.
+    CurrencyCode:
+      type: string
+      pattern: "^[A-Z]{3}$"
+      description: ISO 4217 currency code.
+      examples: ["NPR"]
+    TimeZone:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: IANA time zone name.
+      examples: ["Asia/Kathmandu"]
+    AmountMinor:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9007199254740991
+      description: Positive amount in minor units (for example paisa). Never a float.
+    SignedAmountMinor:
+      type: integer
+      format: int64
+      minimum: -9007199254740991
+      maximum: 9007199254740991
+      description: Amount in minor units that may be negative (for example a net total).
+    HexColor:
+      type: string
+      pattern: "^#[0-9A-Fa-f]{6}$"
+      examples: ["#0E7C86"]
+    NextCursor:
+      type: [string, "null"]
+      description: Pass as `cursor` to get the next page. Null on the last page.
+
+    Problem:
+      type: object
+      description: RFC 7807 problem details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          description: URI identifying the problem type, or `about:blank`.
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          description: Field-level validation errors, when there are any.
+          items:
+            $ref: "#/components/schemas/FieldError"
+    FieldError:
+      type: object
+      required: [path, message]
+      properties:
+        path:
+          type: string
+          description: Location of the invalid value, for example `/body/email`.
+        message:
+          type: string
+
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+
+    # -------------------------------------------------------------- auth
+    User:
+      type: object
+      required: [id, email, displayName, timeZone, currency, createdAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        timeZone:
+          $ref: "#/components/schemas/TimeZone"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+    Password:
+      type: string
+      minLength: 12
+      maxLength: 128
+      description: At least 12 characters.
+    DisplayName:
+      type: string
+      minLength: 1
+      maxLength: 80
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, displayName]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+        timeZone:
+          $ref: "#/components/schemas/TimeZone"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    VerificationCode:
+      type: string
+      pattern: "^[0-9]{6}$"
+      description: The 6-digit code from the email.
+      examples: ["042917"]
+    PendingVerification:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          description: Where the code was (or would be) sent, normalised to lowercase.
+    EmailOnlyRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+    VerifyCodeRequest:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email:
+          $ref: "#/components/schemas/Email"
+        code:
+          $ref: "#/components/schemas/VerificationCode"
+    ChoosePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password:
+          $ref: "#/components/schemas/Password"
+    UpdateUserRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        displayName:
+          $ref: "#/components/schemas/DisplayName"
+        timeZone:
+          $ref: "#/components/schemas/TimeZone"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+
+    CurrentPassword:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: The password in use now, to confirm a sensitive change.
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          $ref: "#/components/schemas/CurrentPassword"
+        newPassword:
+          $ref: "#/components/schemas/Password"
+    ChangeEmailRequest:
+      type: object
+      additionalProperties: false
+      required: [newEmail, currentPassword]
+      properties:
+        newEmail:
+          $ref: "#/components/schemas/Email"
+        currentPassword:
+          $ref: "#/components/schemas/CurrentPassword"
+    ConfirmEmailChangeRequest:
+      type: object
+      additionalProperties: false
+      required: [newEmail, code]
+      properties:
+        newEmail:
+          $ref: "#/components/schemas/Email"
+        code:
+          $ref: "#/components/schemas/VerificationCode"
+    DeleteAccountRequest:
+      type: object
+      additionalProperties: false
+      required: [password]
+      properties:
+        password:
+          $ref: "#/components/schemas/CurrentPassword"
+
+    # -------------------------------------------------------------- categories
+    CategoryKind:
+      type: string
+      enum: [ACTIVITY, EXPENSE, INCOME]
+    CategoryName:
+      type: string
+      minLength: 1
+      maxLength: 50
+    Category:
+      type: object
+      required: [id, kind, name, color, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        kind:
+          $ref: "#/components/schemas/CategoryKind"
+        name:
+          type: string
+        color:
+          $ref: "#/components/schemas/HexColor"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    CategoryPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Category"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CreateCategoryRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, name]
+      properties:
+        kind:
+          $ref: "#/components/schemas/CategoryKind"
+        name:
+          $ref: "#/components/schemas/CategoryName"
+        color:
+          $ref: "#/components/schemas/HexColor"
+    UpdateCategoryRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: "#/components/schemas/CategoryName"
+        color:
+          $ref: "#/components/schemas/HexColor"
+
+    # -------------------------------------------------------------- activities
+    ActivityTitle:
+      type: string
+      minLength: 1
+      maxLength: 120
+    ActivityMinutes:
+      type: integer
+      minimum: 0
+      maximum: 1440
+      description: Minutes spent, up to one full day.
+    Activity:
+      type: object
+      required:
+        [id, date, title, categoryId, minutes, isDone, doneAt, routineId, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        title:
+          type: string
+        categoryId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        minutes:
+          $ref: "#/components/schemas/ActivityMinutes"
+        isDone:
+          type: boolean
+        doneAt:
+          oneOf:
+            - $ref: "#/components/schemas/Timestamp"
+            - type: "null"
+        routineId:
+          description: The routine that added this activity, if any.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    ActivityPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Activity"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CreateActivityRequest:
+      type: object
+      additionalProperties: false
+      required: [date, title]
+      properties:
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        title:
+          $ref: "#/components/schemas/ActivityTitle"
+        categoryId:
+          $ref: "#/components/schemas/Id"
+        minutes:
+          $ref: "#/components/schemas/ActivityMinutes"
+        isDone:
+          type: boolean
+    UpdateActivityRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        title:
+          $ref: "#/components/schemas/ActivityTitle"
+        categoryId:
+          description: Null removes the category.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        minutes:
+          $ref: "#/components/schemas/ActivityMinutes"
+        isDone:
+          type: boolean
+    Weekdays:
+      type: array
+      description: ISO days of the week the routine comes back on, 1 = Monday to 7 = Sunday.
+      minItems: 1
+      maxItems: 7
+      uniqueItems: true
+      items:
+        type: integer
+        minimum: 1
+        maximum: 7
+    Routine:
+      type: object
+      required: [id, title, categoryId, minutes, weekdays, isPaused, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        title:
+          type: string
+        categoryId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        minutes:
+          $ref: "#/components/schemas/ActivityMinutes"
+        weekdays:
+          $ref: "#/components/schemas/Weekdays"
+        isPaused:
+          type: boolean
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    RoutineList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Routine"
+    CreateRoutineRequest:
+      type: object
+      additionalProperties: false
+      required: [title, weekdays]
+      properties:
+        title:
+          $ref: "#/components/schemas/ActivityTitle"
+        categoryId:
+          $ref: "#/components/schemas/Id"
+        minutes:
+          $ref: "#/components/schemas/ActivityMinutes"
+        weekdays:
+          $ref: "#/components/schemas/Weekdays"
+    UpdateRoutineRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          $ref: "#/components/schemas/ActivityTitle"
+        categoryId:
+          description: Null removes the category.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        minutes:
+          $ref: "#/components/schemas/ActivityMinutes"
+        weekdays:
+          $ref: "#/components/schemas/Weekdays"
+    ApplyRoutinesRequest:
+      type: object
+      additionalProperties: false
+      required: [date]
+      properties:
+        date:
+          description: Today or a later day in the user's time zone.
+          allOf:
+            - $ref: "#/components/schemas/CalendarDate"
+    AppliedRoutines:
+      type: object
+      required: [added]
+      properties:
+        added:
+          type: integer
+          minimum: 0
+    MoveUnfinishedActivitiesRequest:
+      type: object
+      additionalProperties: false
+      required: [fromDate, toDate]
+      properties:
+        fromDate:
+          $ref: "#/components/schemas/CalendarDate"
+        toDate:
+          description: Must differ from `fromDate`.
+          allOf:
+            - $ref: "#/components/schemas/CalendarDate"
+    MovedActivities:
+      type: object
+      required: [moved]
+      properties:
+        moved:
+          type: integer
+          minimum: 0
+    ActivityDaySummary:
+      type: object
+      required: [date, totalCount, doneCount, minutesLogged, minutesPlanned]
+      properties:
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        totalCount:
+          type: integer
+          minimum: 0
+        doneCount:
+          type: integer
+          minimum: 0
+        minutesLogged:
+          type: integer
+          minimum: 0
+          description: Total minutes of activities marked done.
+        minutesPlanned:
+          type: integer
+          minimum: 0
+          description: Total minutes of all activities that day.
+
+    # -------------------------------------------------------------- money
+    TransactionType:
+      type: string
+      enum: [EXPENSE, INCOME]
+    TransactionNote:
+      type: string
+      maxLength: 500
+    Transaction:
+      type: object
+      required:
+        - id
+        - type
+        - amountMinor
+        - currency
+        - date
+        - categoryId
+        - note
+        - recurringTransactionId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        categoryId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        note:
+          type: [string, "null"]
+        recurringTransactionId:
+          description: The rule that recorded this transaction, if any.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    TransactionPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CreateTransactionRequest:
+      type: object
+      additionalProperties: false
+      required: [type, amountMinor, date]
+      properties:
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          description: Defaults to the user's currency.
+          allOf:
+            - $ref: "#/components/schemas/CurrencyCode"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        categoryId:
+          $ref: "#/components/schemas/Id"
+        note:
+          $ref: "#/components/schemas/TransactionNote"
+    UpdateTransactionRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        categoryId:
+          description: Null removes the category.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        note:
+          description: Null removes the note.
+          oneOf:
+            - $ref: "#/components/schemas/TransactionNote"
+            - type: "null"
+    CurrencyTotals:
+      type: object
+      required: [currency, incomeMinor, expenseMinor, netMinor]
+      properties:
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        incomeMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+        expenseMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+        netMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+    MonthlyMoneySummary:
+      type: object
+      required: [month, totals]
+      properties:
+        month:
+          $ref: "#/components/schemas/CalendarMonth"
+        totals:
+          type: array
+          description: One entry per currency used that month.
+          items:
+            $ref: "#/components/schemas/CurrencyTotals"
+    CategorySpend:
+      type: object
+      required: [categoryId, categoryName, amountMinor]
+      properties:
+        categoryId:
+          description: Null for uncategorised expenses.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        categoryName:
+          type: [string, "null"]
+        amountMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+    SpendByCategory:
+      type: object
+      required: [month, currency, items]
+      properties:
+        month:
+          $ref: "#/components/schemas/CalendarMonth"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategorySpend"
+
+    RecurrenceFrequency:
+      type: string
+      enum: [WEEKLY, MONTHLY, YEARLY]
+      description: >
+        Monthly repeats keep the start date's day, falling on a shorter month's last day
+        (31 Jan → 28 Feb → 31 Mar). Yearly repeats on 29 Feb fall on 28 Feb in other years.
+    RecurringTransactionStatus:
+      type: string
+      enum: [ACTIVE, PAUSED, ENDED]
+    RecurringTransaction:
+      type: object
+      required:
+        - id
+        - type
+        - amountMinor
+        - currency
+        - categoryId
+        - note
+        - frequency
+        - startDate
+        - endDate
+        - nextDate
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        categoryId:
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        note:
+          type: [string, "null"]
+        frequency:
+          $ref: "#/components/schemas/RecurrenceFrequency"
+        startDate:
+          $ref: "#/components/schemas/CalendarDate"
+        endDate:
+          oneOf:
+            - $ref: "#/components/schemas/CalendarDate"
+            - type: "null"
+        nextDate:
+          description: The next repeat not yet recorded; null once the rule has ended.
+          oneOf:
+            - $ref: "#/components/schemas/CalendarDate"
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/RecurringTransactionStatus"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    RecurringTransactionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecurringTransaction"
+    CreateRecurringTransactionRequest:
+      type: object
+      additionalProperties: false
+      required: [type, amountMinor, frequency, startDate]
+      properties:
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          description: Defaults to the user's currency.
+          allOf:
+            - $ref: "#/components/schemas/CurrencyCode"
+        categoryId:
+          $ref: "#/components/schemas/Id"
+        note:
+          $ref: "#/components/schemas/TransactionNote"
+        frequency:
+          $ref: "#/components/schemas/RecurrenceFrequency"
+        startDate:
+          $ref: "#/components/schemas/CalendarDate"
+        endDate:
+          description: The last day a repeat may fall on.
+          allOf:
+            - $ref: "#/components/schemas/CalendarDate"
+    UpdateRecurringTransactionRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: The schedule (frequency and start) cannot change; delete the rule and add a new one.
+      properties:
+        type:
+          $ref: "#/components/schemas/TransactionType"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        categoryId:
+          description: Null removes the category.
+          oneOf:
+            - $ref: "#/components/schemas/Id"
+            - type: "null"
+        note:
+          description: Null removes the note.
+          oneOf:
+            - $ref: "#/components/schemas/TransactionNote"
+            - type: "null"
+        endDate:
+          description: Null removes the end date.
+          oneOf:
+            - $ref: "#/components/schemas/CalendarDate"
+            - type: "null"
+    AppliedRecurringTransactions:
+      type: object
+      required: [recorded]
+      properties:
+        recorded:
+          type: integer
+          minimum: 0
+          description: Transactions recorded by this call.
+    TrendLength:
+      type: integer
+      enum: [3, 6, 12]
+      default: 6
+    MonthTotals:
+      type: object
+      required: [month, incomeMinor, expenseMinor, netMinor]
+      properties:
+        month:
+          $ref: "#/components/schemas/CalendarMonth"
+        incomeMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+        expenseMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+        netMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+    MoneyTrend:
+      type: object
+      required: [currency, months, totals, averageIncomeMinor, averageExpenseMinor, topCategories]
+      properties:
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        months:
+          type: array
+          description: Every month of the period, oldest first; a month without transactions is all zeros.
+          items:
+            $ref: "#/components/schemas/MonthTotals"
+        totals:
+          $ref: "#/components/schemas/CurrencyTotals"
+        averageIncomeMinor:
+          description: Income per month over the period, rounded to the nearest minor unit.
+          allOf:
+            - $ref: "#/components/schemas/SignedAmountMinor"
+        averageExpenseMinor:
+          description: Spending per month over the period, rounded to the nearest minor unit.
+          allOf:
+            - $ref: "#/components/schemas/SignedAmountMinor"
+        topCategories:
+          type: array
+          maxItems: 5
+          description: The period's largest spending categories, largest first.
+          items:
+            $ref: "#/components/schemas/CategorySpend"
+    BudgetStatus:
+      type: string
+      enum: [ON_TRACK, NEAR, OVER]
+      description: >
+        ON_TRACK below 80% of the limit, NEAR from 80% up to the limit, OVER once spending passes it.
+    Budget:
+      type: object
+      required: [id, categoryId, amountMinor, currency, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        categoryId:
+          $ref: "#/components/schemas/Id"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    BudgetProgress:
+      type: object
+      required:
+        [id, categoryId, categoryName, amountMinor, currency, spentMinor, remainingMinor, status]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        categoryId:
+          $ref: "#/components/schemas/Id"
+        categoryName:
+          type: string
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          $ref: "#/components/schemas/CurrencyCode"
+        spentMinor:
+          description: The month's expenses in this category and currency.
+          allOf:
+            - $ref: "#/components/schemas/SignedAmountMinor"
+        remainingMinor:
+          description: The limit minus what was spent; negative when over.
+          allOf:
+            - $ref: "#/components/schemas/SignedAmountMinor"
+        status:
+          $ref: "#/components/schemas/BudgetStatus"
+    BudgetMonth:
+      type: object
+      required: [month, items]
+      properties:
+        month:
+          $ref: "#/components/schemas/CalendarMonth"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BudgetProgress"
+    CreateBudgetRequest:
+      type: object
+      additionalProperties: false
+      required: [categoryId, amountMinor]
+      properties:
+        categoryId:
+          description: One of the user's expense categories. Each category has at most one budget.
+          allOf:
+            - $ref: "#/components/schemas/Id"
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+        currency:
+          description: Defaults to the user's currency.
+          allOf:
+            - $ref: "#/components/schemas/CurrencyCode"
+    UpdateBudgetRequest:
+      type: object
+      additionalProperties: false
+      required: [amountMinor]
+      properties:
+        amountMinor:
+          $ref: "#/components/schemas/AmountMinor"
+
+    # -------------------------------------------------------------- plans
+    PlanStatus:
+      type: string
+      enum: [UPCOMING, IN_PROGRESS, OVERDUE, DONE]
+      description: Derived from the dates, completion and the user's today.
+    PlanTitle:
+      type: string
+      minLength: 1
+      maxLength: 120
+    PlanDescription:
+      type: string
+      maxLength: 2000
+    Plan:
+      type: object
+      required:
+        [id, title, description, startDate, endDate, completedAt, status, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        startDate:
+          $ref: "#/components/schemas/CalendarDate"
+        endDate:
+          $ref: "#/components/schemas/CalendarDate"
+        completedAt:
+          oneOf:
+            - $ref: "#/components/schemas/Timestamp"
+            - type: "null"
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    PlanPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Plan"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CreatePlanRequest:
+      type: object
+      additionalProperties: false
+      required: [title, startDate, endDate]
+      description: endDate must not be before startDate.
+      properties:
+        title:
+          $ref: "#/components/schemas/PlanTitle"
+        description:
+          $ref: "#/components/schemas/PlanDescription"
+        startDate:
+          $ref: "#/components/schemas/CalendarDate"
+        endDate:
+          $ref: "#/components/schemas/CalendarDate"
+    UpdatePlanRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          $ref: "#/components/schemas/PlanTitle"
+        description:
+          description: Null removes the description.
+          oneOf:
+            - $ref: "#/components/schemas/PlanDescription"
+            - type: "null"
+        startDate:
+          $ref: "#/components/schemas/CalendarDate"
+        endDate:
+          $ref: "#/components/schemas/CalendarDate"
+        isCompleted:
+          type: boolean
+          description: True marks the plan done now; false reopens it.
+
+    # -------------------------------------------------------------- projects
+    ProjectStatus:
+      type: string
+      enum: [PENDING, ONGOING, DONE]
+    ProjectTitle:
+      type: string
+      minLength: 1
+      maxLength: 120
+    ProjectDescription:
+      type: string
+      maxLength: 2000
+    Project:
+      type: object
+      required: [id, title, description, status, position, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        title:
+          type: string
+        description:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/ProjectStatus"
+        position:
+          type: integer
+          minimum: 0
+          description: Zero-based order within the status column.
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    ProjectPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Project"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CreateProjectRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          $ref: "#/components/schemas/ProjectTitle"
+        description:
+          $ref: "#/components/schemas/ProjectDescription"
+        status:
+          description: Column to add the project to. Defaults to PENDING.
+          allOf:
+            - $ref: "#/components/schemas/ProjectStatus"
+    UpdateProjectRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          $ref: "#/components/schemas/ProjectTitle"
+        description:
+          description: Null removes the description.
+          oneOf:
+            - $ref: "#/components/schemas/ProjectDescription"
+            - type: "null"
+    MoveProjectRequest:
+      type: object
+      additionalProperties: false
+      required: [status, position]
+      properties:
+        status:
+          $ref: "#/components/schemas/ProjectStatus"
+        position:
+          type: integer
+          minimum: 0
+          description: Target zero-based index in the column. Values past the end place it last.
+
+    # -------------------------------------------------------------- metrics
+    MetricName:
+      type: string
+      minLength: 1
+      maxLength: 60
+    MetricUnit:
+      type: string
+      maxLength: 20
+      examples: ["hours", "kg", "glasses"]
+    MetricValue:
+      type: number
+      minimum: -1000000000
+      maximum: 1000000000
+    Metric:
+      type: object
+      required: [id, name, unit, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        name:
+          type: string
+        unit:
+          type: [string, "null"]
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    MetricPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Metric"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    CreateMetricRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          $ref: "#/components/schemas/MetricName"
+        unit:
+          $ref: "#/components/schemas/MetricUnit"
+    UpdateMetricRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: "#/components/schemas/MetricName"
+        unit:
+          description: Null removes the unit.
+          oneOf:
+            - $ref: "#/components/schemas/MetricUnit"
+            - type: "null"
+    MetricEntry:
+      type: object
+      required: [id, metricId, date, value, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        metricId:
+          $ref: "#/components/schemas/Id"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        value:
+          $ref: "#/components/schemas/MetricValue"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    MetricEntryPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetricEntry"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    UpsertMetricEntryRequest:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value:
+          $ref: "#/components/schemas/MetricValue"
