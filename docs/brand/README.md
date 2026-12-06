@@ -16,3 +16,11 @@ Colours are the app's own: ink `#0D1B2A`, teal `#3DD6C6`, amber `#FFB627` and li
   the files need no font installed. Its baseline sits on the arch's feet.
 - Keep clear space around the logo of at least a quarter of the mark's height.
 - Do not recolour the sun or arc, stretch the files, or set the name in another font.
+
+The installed app's icons are PNGs rendered from the mark (ADR 0025):
+
+| File (in `apps/web`)                 | Use                                                                                |
+| ------------------------------------ | ---------------------------------------------------------------------------------- |
+| `public/icons/icon-192.png`, `…-512` | The mark as drawn, with its rounded corners, for the manifest.                     |
+| `public/icons/icon-maskable-512.png` | A full square with the arch at 80% size, inside the circle Android crops icons to. |
+| `src/app/apple-icon.png` (180 px)    | A full square at full size; iPhone rounds the corners itself.                      |

@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { onlineManager } from "@tanstack/react-query";
 import { cleanup, configure } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { server } from "@tests/support/msw-server";
@@ -25,6 +26,10 @@ beforeAll(() => {
 // Vitest globals are off, so Testing Library cannot register its own cleanup.
 afterEach(() => {
   cleanup();
+  // Both outlive a test: the online state is TanStack Query's, and saved data is in local storage.
+  // Tests in the node environment (no window) have no local storage.
+  onlineManager.setOnline(true);
+  if (typeof window !== "undefined") window.localStorage.clear();
   server.resetHandlers();
   pathnameMock.current = "/";
   vi.clearAllMocks();

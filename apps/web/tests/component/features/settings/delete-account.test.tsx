@@ -8,6 +8,7 @@ import { problem, PROBLEM_HEADERS } from "@tests/support/fixtures";
 import { server } from "@tests/support/msw-server";
 import { routerMock } from "@tests/support/next-navigation-mock";
 import { renderWithProviders } from "@tests/support/render-with-providers";
+import { saveDataOnDevice, savedDataOnDevice } from "@tests/support/saved-data";
 
 async function openForm() {
   const user = userEvent.setup();
@@ -26,6 +27,7 @@ describe("DeleteAccount", () => {
       }),
     );
     const { user, form } = await openForm();
+    await saveDataOnDevice();
     expect(form).toHaveTextContent("every activity, transaction, plan, project and metric");
     expect(form).toHaveTextContent("up to 90 days");
 
@@ -39,6 +41,8 @@ describe("DeleteAccount", () => {
       expect(routerMock.replace).toHaveBeenCalledWith("/login?deleted=1");
     });
     expect(sentBody).toEqual({ password: "my-password" });
+    // Nothing of the deleted account stays on the device.
+    expect(await savedDataOnDevice()).toBeUndefined();
   });
 
   it("keeps the account on a wrong password and says so", async () => {

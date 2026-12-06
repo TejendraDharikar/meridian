@@ -50,6 +50,9 @@ export default defineConfig({
     // default). Pinning the browser keeps both on the same date on any machine at any hour;
     // GitHub's runners are on UTC, which is a day behind Kathmandu from 18:15 UTC.
     timezoneId: E2E_TIME_ZONE,
+    // The production build installs a service worker that downloads the whole app in the
+    // background. Only specs/offline.spec.ts, which tests it, turns it back on.
+    serviceWorkers: "block",
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },

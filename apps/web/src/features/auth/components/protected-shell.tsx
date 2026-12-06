@@ -1,10 +1,14 @@
 "use client";
 
+import { useIsRestoring } from "@tanstack/react-query";
 import { Loading, SkeletonBar } from "@/components/ui/skeleton";
 import type { ReactNode } from "react";
 import { AppTabs } from "@/components/app-tabs";
 import { BrandMark } from "@/components/brand-mark";
+import { OfflineNotice } from "@/components/offline-notice";
+import { OfflineScreen } from "@/components/offline-screen";
 import { LoadError } from "@/components/ui/load-error";
+import { useIsOffline } from "@/lib/use-is-offline";
 import { useCurrentUser } from "../api/use-current-user";
 import { SettingsToggle } from "@/features/settings/components/settings-toggle";
 
@@ -16,8 +20,12 @@ const MAIN_CONTENT_ID = "main-content";
 
 export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) {
   const currentUser = useCurrentUser();
+  const isOffline = useIsOffline();
+  const isRestoring = useIsRestoring();
 
   if (currentUser.isPending) {
+    // Offline with no account saved on this device, there is nothing to show until it reconnects.
+    if (isOffline && !isRestoring) return <OfflineScreen />;
     return (
       // The shape of the app (header, summary card, rows), so the page does not jump when it loads.
       <Loading
@@ -64,6 +72,7 @@ export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) 
           <SettingsToggle />
         </div>
       </header>
+      <OfflineNotice />
       <AppTabs />
       {/* tabIndex -1 lets the skip link move focus here, not only scroll. */}
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 focus:outline-none">

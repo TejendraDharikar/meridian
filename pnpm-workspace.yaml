@@ -17,6 +17,9 @@ allowBuilds:
   cpu-features: false
   # Only prints a version notice.
   protobufjs: false
+  # Pulled in by @serwist/turbopack, which never calls it. The script only checks that the native
+  # binary loads and installs a WebAssembly fallback if it does not.
+  "@swc/core": false
 
 peerDependencyRules:
   allowedVersions:

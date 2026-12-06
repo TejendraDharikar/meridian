@@ -53,7 +53,8 @@ planned a VPS with Docker Compose; the owner chose hosted services instead for n
 ## Consequences
 
 - After about 15 idle minutes, the first request waits for Render (up to a minute) and Neon (about
-  a second) to wake. Acceptable for one user; a paid Render instance removes it.
+  a second) to wake. Acceptable for one user; a paid Render instance removes it. ADR 0024 keeps
+  the API awake with an external ping.
 - Free-plan limits apply: Neon gives 1 GB of storage and 100 compute-hours a month; GitHub
   artifacts count against the account's storage.
 - Rate-limit counters live in the single API instance's memory (ADR 0003). Scaling the API out
