@@ -171,6 +171,17 @@ In the repository: **Settings → Secrets and variables → Actions**.
 5. **Actions → Back up the database → Run workflow** once, and download the artifact to confirm a
    backup works (see [Restore a backup](#restore-a-backup)).
 
+### 9. Keep the API awake
+
+Render's free plan sleeps after about 15 idle minutes (ADR 0024).
+
+1. Sign up at [cron-job.org](https://cron-job.org) and choose **Create cronjob**.
+2. URL: `https://<your-service>.onrender.com/healthz`. Use **`/healthz`, not `/readyz`**:
+   `/readyz` queries Neon and would use up its free compute-hours.
+3. Schedule: **every 5 minutes**. Turn on failure notifications if you want an email when the API is
+   down.
+4. Save, wait for the first run, and check that its history shows status **200**.
+
 ## Day to day
 
 ### Deploy
@@ -187,8 +198,9 @@ the API working: add columns and tables first, and remove old ones only in a lat
 ### First visit after a quiet spell is slow
 
 Render's free API sleeps after about 15 idle minutes and takes up to a minute to wake; Neon wakes
-in about a second on top. After that the app is quick until it is idle again. This is expected on
-the free plans.
+in about a second on top. The cron-job.org ping (step 9) keeps the API awake, so a long wait means
+the ping has stopped: check the job's history on cron-job.org. Neon still sleeps by design, which
+adds only about a second.
 
 ### Logs
 
