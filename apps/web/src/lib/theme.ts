@@ -6,6 +6,15 @@ export const THEME_PREFERENCES = ["system", "light", "dark"] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 export type Theme = "light" | "dark";
 
+/**
+ * Each theme's page background, for browser surfaces outside the page (the installed app's status
+ * bar and splash screen). A unit test checks they match `--color-background` in globals.css.
+ */
+export const THEME_BACKGROUND_COLORS: Record<Theme, string> = {
+  light: "#edf1f4",
+  dark: "#091017",
+};
+
 export const THEME_STORAGE_KEY = "meridian-theme";
 export const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
 const DEFAULT_PREFERENCE: ThemePreference = "system";

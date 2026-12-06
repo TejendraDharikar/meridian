@@ -1,10 +1,15 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   readThemePreference,
   resolveTheme,
+  THEME_BACKGROUND_COLORS,
   THEME_BOOT_SCRIPT,
   THEME_STORAGE_KEY,
 } from "@/lib/theme";
+
+const GLOBALS_CSS = path.resolve(import.meta.dirname, "../../../src/app/globals.css");
 
 function mockSystemDark(isDark: boolean) {
   vi.stubGlobal(
@@ -75,5 +80,16 @@ describe("THEME_BOOT_SCRIPT", () => {
       throw new Error("blocked");
     });
     expect(runBootScript()).toBe("dark");
+  });
+});
+
+describe("THEME_BACKGROUND_COLORS", () => {
+  it("matches each theme's page background in globals.css (light first, then dark)", () => {
+    const css = readFileSync(GLOBALS_CSS, "utf8");
+    const backgrounds = [...css.matchAll(/--color-background:\s*(#[0-9a-f]{6})/gi)].map((match) =>
+      match[1]?.toLowerCase(),
+    );
+
+    expect(backgrounds).toEqual([THEME_BACKGROUND_COLORS.light, THEME_BACKGROUND_COLORS.dark]);
   });
 });

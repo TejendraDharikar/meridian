@@ -1,3 +1,4 @@
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 import { parseServerEnv } from "./src/config/server-env";
 
@@ -10,4 +11,5 @@ const nextConfig: NextConfig = {
   // so the API address is a runtime setting and the shared origin secret can be added.
 };
 
-export default nextConfig;
+// Keeps esbuild out of the server bundle; the service worker route calls it at build time.
+export default withSerwist(nextConfig);
