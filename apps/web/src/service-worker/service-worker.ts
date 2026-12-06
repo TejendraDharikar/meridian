@@ -10,25 +10,34 @@ declare global {
 
 declare const self: ServiceWorkerGlobalScope;
 
+/**
+ * Query parameters to ignore when looking up a kept page. Pages read their state (`?date=`,
+ * `?month=`) in the browser, so every query maps to the page's one kept copy. Next adds `_rsc` to
+ * its own data requests, which must never get a page back, so that one is never ignored.
+ */
+const PAGE_STATE_PARAMS = /^(?!_rsc$)/;
+
 function isPageNavigation({ request }: { request: Request }): boolean {
   return request.mode === "navigate";
 }
 
 /**
- * Keeps the app's code and the offline page on the device (ADR 0025). Pages themselves still need
- * the network, because their data comes from the API. When one cannot load, the offline page is
- * shown instead of the browser's error. API calls (/v1) are never matched by any rule, so the
- * browser handles them as usual and personal data never enters this worker's caches.
+ * Keeps the app on the device (ADR 0025): the build's code and fonts, the signed-in pages and the
+ * offline page, all served from the device. Their data is saved separately by the app, so pages
+ * open offline with it. Any other page needs the network, and shows the offline page without it.
+ * API calls (/v1) are never matched by any rule, so the browser handles them as usual and
+ * personal data never enters this worker's caches.
  */
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
-  // Each deploy's worker drops the previous deploy's files.
-  precacheOptions: { cleanupOutdatedCaches: true },
-  // Take over open tabs at once, so a new deploy's offline page is used without a restart.
+  precacheOptions: {
+    // Each deploy's worker drops the previous deploy's files.
+    cleanupOutdatedCaches: true,
+    ignoreURLParametersMatching: [PAGE_STATE_PARAMS],
+  },
+  // Take over open tabs at once, so a new deploy's files are used from the next page load.
   skipWaiting: true,
   clientsClaim: true,
-  // Starts the page request while the worker boots, so pages are not slower for having it.
-  navigationPreload: true,
   disableDevLogs: true,
   runtimeCaching: [{ matcher: isPageNavigation, handler: new NetworkOnly() }],
   fallbacks: { entries: [{ url: OFFLINE_PATH, matcher: isPageNavigation }] },

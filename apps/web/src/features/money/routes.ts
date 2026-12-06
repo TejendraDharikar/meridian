@@ -1,6 +1,10 @@
 import type { CalendarMonth } from "@/lib/calendar-date";
 
 export const MONEY_PATH = "/money";
+/** The `?month=` of a month other than the current one. */
+export const MONTH_PARAM = "month";
+/** The `?view=` of a view other than the month view. */
+export const VIEW_PARAM = "view";
 /** The spending list's id, so the budget alert in the month totals can link to it. */
 export const BUDGETS_SECTION_ID = "budgets";
 
@@ -24,8 +28,8 @@ export function moneyPath(
   view: MoneyView = DEFAULT_VIEW,
 ): string {
   const params = new URLSearchParams();
-  if (month !== currentMonth) params.set("month", month);
-  if (view !== DEFAULT_VIEW) params.set("view", view);
+  if (month !== currentMonth) params.set(MONTH_PARAM, month);
+  if (view !== DEFAULT_VIEW) params.set(VIEW_PARAM, view);
   const query = params.toString();
   return query ? `${MONEY_PATH}?${query}` : MONEY_PATH;
 }

@@ -1,10 +1,10 @@
 import { createSerwistRoute } from "@serwist/turbopack";
 import { parseServerEnv } from "@/config/server-env";
-import { OFFLINE_PATH } from "@/lib/offline";
+import { OFFLINE_APP_PAGES, OFFLINE_PATH } from "@/lib/offline";
 
 const { NEXT_DIST_DIR } = parseServerEnv(process.env);
 
-// New on every build, so phones fetch the offline page again after each deploy.
+// New on every build, so phones fetch the kept pages again after each deploy.
 const BUILD_REVISION = crypto.randomUUID();
 
 /**
@@ -18,6 +18,9 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     useNativeEsbuild: true,
     // Serwist's default list leaves out fonts, which the offline page needs to look right.
     globPatterns: [`${NEXT_DIST_DIR}/static/**/*.{js,css,woff2,png,svg,ico,webp}`, "public/**/*"],
-    additionalPrecacheEntries: [{ url: OFFLINE_PATH, revision: BUILD_REVISION }],
+    additionalPrecacheEntries: [OFFLINE_PATH, ...OFFLINE_APP_PAGES].map((url) => ({
+      url,
+      revision: BUILD_REVISION,
+    })),
   },
 );

@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { TodayScreen } from "@/features/activities/components/today-screen";
+import { Suspense } from "react";
+import { TodayRoute } from "@/features/activities/components/today-route";
 
 export const metadata: Metadata = { title: "Today · Meridian" };
 
-export default async function TodayPage({ searchParams }: PageProps<"/today">) {
-  const { date } = await searchParams;
-  return <TodayScreen requestedDate={typeof date === "string" ? date : undefined} />;
+// The screen reads the day from the address in the browser; Suspense keeps the page static.
+export default function TodayPage() {
+  return (
+    <Suspense>
+      <TodayRoute />
+    </Suspense>
+  );
 }

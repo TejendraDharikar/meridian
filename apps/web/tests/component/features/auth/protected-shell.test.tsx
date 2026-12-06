@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -39,6 +40,15 @@ describe("ProtectedShell", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("could not load your account");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("offline with no account saved on the device, shows the offline screen and calls nothing", () => {
+    onlineManager.setOnline(false);
+    // No /v1/me handler: any request would fail the test (msw-server is strict).
+    renderWithProviders(<ProtectedShell>Secret page</ProtectedShell>);
+
+    expect(screen.getByRole("heading", { name: "You're offline", level: 1 })).toBeVisible();
+    expect(screen.queryByText("Secret page")).not.toBeInTheDocument();
   });
 
   it("links to Settings with a gear icon and no log out button in the header", async () => {

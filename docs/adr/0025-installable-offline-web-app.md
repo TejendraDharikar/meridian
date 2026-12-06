@@ -19,7 +19,8 @@ as they are (ADR 0003, ADR 0012), which a native app could not.
 Offline support comes to the web app first, in steps:
 
 1. **Installable app with an offline screen** (below).
-2. **Offline reads:** TanStack Query's data kept on the device, so screens show the last loaded data.
+2. **Offline reads:** TanStack Query's data kept on the device, so screens show the last loaded data
+   (below).
 3. **Client-made IDs on create endpoints**, contract first, so a retried save never makes a
    duplicate.
 4. **Offline writes for Today and Money:** saves wait on the device and are sent in order when the
@@ -52,6 +53,41 @@ Steps 2 to 4 record their decisions here or in their own ADR when they start.
 - **Dependencies.** Serwist pulls in `@swc/core`, which it never calls. Its install script stays
   blocked in `pnpm-workspace.yaml`.
 
+### Step 2: offline reads
+
+- **The query cache is saved on the device** with TanStack Query's own persister
+  (`@tanstack/react-query-persist-client`, `@tanstack/query-async-storage-persister`). It goes in
+  local storage under `meridian-saved-data`, at most once a second, and is restored on the next
+  visit before any query runs. Local storage holds this data easily (far under its 5 MB limit).
+- **Restored data counts as out of date.** It is only the last copy the device saved, and saving
+  trails each change by up to a second. Screens show it at once and fetch it again whenever there
+  is a connection, so a reload never passes an older copy off as current.
+- **Kept for 7 days without use** (the owner's choice). Every save renews it, so regular use keeps
+  it, and a week without opening the app drops it. The queries' `gcTime` is the same 7 days, so an
+  unused query is not dropped from the saved copy sooner.
+- **Dropped when the API contract changes.** `next.config.ts` puts a hash of `openapi.yaml` into
+  the bundle as the saved copy's version. Data saved in an older shape is never shown to code that
+  expects the new one.
+- **Emptied on logout, on account deletion, when a session expires, and before any login**, so a
+  shared phone never shows one person's data to the next. Clearing the cache removes its queries
+  one at a time, and each removal saves the cache. Those saves leave every query out; otherwise
+  they would write the rest back after the copy was removed. An empty copy is all that remains.
+- **Offline, queries pause.** TanStack Query assumes it is online until an event says otherwise, so
+  the app sets its starting state from `navigator.onLine`. An app opened without a connection then
+  shows saved data instead of retrying and failing.
+- **Screens say what they cannot show.** A banner says the data is what's saved on the device and
+  that changes need a connection. Anything with no saved copy says "Not saved on this device yet"
+  instead of loading forever, and with no saved account the offline screen shows.
+- **Changes fail at once offline** (`networkMode: "always"` for mutations), so the form shows its
+  error and keeps what was typed. Step 4 replaces this with a queue.
+- **The signed-in pages are kept too.** Today and Money now read `?date=`, `?month=` and `?view=` in
+  the browser, so all six signed-in pages are static: the same for everyone and free of personal
+  data. The worker keeps them and answers any address of a kept page from the device, whatever its
+  query, except Next's own data requests (marked `_rsc`), which must never get a page back. After a
+  deploy, pages update from the next page load, once the new worker has taken over.
+- **Known limit:** on a connection that is up but too weak to work, the browser still reports
+  online. Requests then fail after their retries and screens show their usual load error.
+
 ## Consequences
 
 - The app installs from Chrome on Android (**Install app**) and from Safari on iPhone (**Share →
@@ -60,6 +96,8 @@ Steps 2 to 4 record their decisions here or in their own ADR when they start.
 - iPhone has no background sync, and Safari can clear stored data for sites that are not on the
   home screen. Offline use (steps 2 to 4) is meant for the installed app.
 - A theme picked in Settings does not change the status bar colour; only the system setting does.
+- Personal data now stays on the device for up to 7 days after the app was last used. Anyone with
+  the unlocked phone or browser profile could read it there. Logging out removes it.
 - A native app remains the plan for push reminders, widgets and biometric unlock. The mobile plan is
   updated to match.
 - Serwist and its build helpers are new dependencies. Confirm they are on Skillprompt's approved

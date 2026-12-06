@@ -1,4 +1,8 @@
+"use client";
+
+import { useIsRestoring } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { useIsOffline } from "@/lib/use-is-offline";
 
 type Tone = "surface" | "hero";
 
@@ -22,13 +26,23 @@ export function SkeletonBar({
 
 /**
  * Placeholder shapes for something that is loading. Screen readers hear `label` once (a status
- * message), not the shapes.
+ * message), not the shapes. Offline, once saved data is restored, anything still loading has no
+ * copy on the device and cannot arrive, so it says so instead of pulsing forever (ADR 0025).
  */
 export function Loading({
   label,
   children,
   className = "",
 }: Readonly<{ label: string; children: ReactNode; className?: string }>) {
+  const isOffline = useIsOffline();
+  const isRestoring = useIsRestoring();
+  if (isOffline && !isRestoring) {
+    return (
+      <p role="status" className={`text-sm opacity-75 ${className}`}>
+        Not saved on this device yet. It loads when you&apos;re back online.
+      </p>
+    );
+  }
   return (
     <div role="status" className={className}>
       <span className="sr-only">{label}</span>

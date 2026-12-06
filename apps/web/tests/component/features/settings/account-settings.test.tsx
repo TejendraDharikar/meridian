@@ -9,6 +9,7 @@ import { problem, PROBLEM_HEADERS, TEST_USER } from "@tests/support/fixtures";
 import { server } from "@tests/support/msw-server";
 import { routerMock } from "@tests/support/next-navigation-mock";
 import { renderWithProviders } from "@tests/support/render-with-providers";
+import { saveDataOnDevice, savedDataOnDevice } from "@tests/support/saved-data";
 
 const CURRENT_PASSWORD = "a-long-enough-password";
 const NEW_PASSWORD = "a-brand-new-password!";
@@ -152,25 +153,29 @@ describe("AccountSettings", () => {
     ).toBeInTheDocument();
   });
 
-  it("logs out and goes to the login page", async () => {
+  it("logs out, removes the data saved on this device and goes to the login page", async () => {
     server.use(http.post(apiUrl("/v1/auth/logout"), () => new HttpResponse(null, { status: 204 })));
     renderWithProviders(<AccountSettings />);
+    await saveDataOnDevice();
 
     await userEvent.setup().click(await screen.findByRole("button", { name: "Log out" }));
 
     await waitFor(() => {
       expect(routerMock.replace).toHaveBeenCalledWith("/login");
     });
+    expect(await savedDataOnDevice()).toBeUndefined();
   });
 
-  it("still goes to the login page when the logout call fails", async () => {
+  it("still removes the saved data and goes to the login page when the logout call fails", async () => {
     server.use(http.post(apiUrl("/v1/auth/logout"), () => HttpResponse.error()));
     renderWithProviders(<AccountSettings />);
+    await saveDataOnDevice();
 
     await userEvent.setup().click(await screen.findByRole("button", { name: "Log out" }));
 
     await waitFor(() => {
       expect(routerMock.replace).toHaveBeenCalledWith("/login");
     });
+    expect(await savedDataOnDevice()).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signUp, uniqueEmail } from "../support/accounts.js";
+import { logOut, signUp, uniqueEmail } from "../support/accounts.js";
 import { expectNoAccessibilityViolations } from "../support/accessibility.js";
 
 // playwright.config.ts blocks service workers for every other spec.
@@ -10,6 +10,9 @@ const MANIFEST_ICONS = [
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
 ];
+const KEPT_APP_PAGES = ["/today", "/money", "/plans", "/projects", "/metrics", "/settings"];
+// apps/web/src/lib/saved-data.ts
+const SAVED_DATA_KEY = "meridian-saved-data";
 
 /** Waits until the worker has downloaded the app (it activates only after that) and runs the page. */
 async function waitForServiceWorker(page: Page) {
@@ -19,6 +22,15 @@ async function waitForServiceWorker(page: Page) {
   await expect
     .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null))
     .toBe(true);
+}
+
+/** The app's saved copy of its data on this device, or null when there is none. */
+function savedDataOnDevice(page: Page): Promise<string | null> {
+  return page.evaluate((key) => localStorage.getItem(key), SAVED_DATA_KEY);
+}
+
+function activityCheckbox(page: Page, title: string) {
+  return page.getByRole("checkbox", { name: title, exact: true });
 }
 
 /** Every URL in the page's cache storage, across all caches. */
@@ -50,27 +62,73 @@ test("offline: the app installs with its name, start page and icons", async ({ p
   }
 });
 
-test("offline: a page that cannot load shows the offline screen until the connection returns", async ({
+test("offline: a page that is not kept shows the offline screen until the connection returns", async ({
   page,
   context,
 }) => {
-  await page.goto("/login");
+  await page.goto("/register");
   await waitForServiceWorker(page);
 
   await context.setOffline(true);
-  await page.goto("/today");
+  await page.goto("/login");
 
   // The app's own page, served by the worker, not the browser's error page.
   await expect(page).toHaveTitle("Offline · Meridian");
   await expect(page.getByRole("heading", { name: "You're offline", level: 1 })).toBeVisible();
   // The address stays on the page that failed, so "Try again" loads it.
-  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expectNoAccessibilityViolations(page, "offline screen");
 
   await context.setOffline(false);
   await page.getByRole("button", { name: "Try again" }).click();
-  // Signed out, so Today sends the visitor on to log in.
-  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByRole("heading", { name: "Welcome back", level: 1 })).toBeVisible();
+});
+
+test("offline: saved data opens without a connection, and logging out removes it", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  // Screens fade in; the accessibility check must see their final colours.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page, request, uniqueEmail(testInfo));
+  await waitForServiceWorker(page);
+  const quickAdd = page.getByLabel("New activity title");
+  await quickAdd.fill("Read 20 pages");
+  await quickAdd.press("Enter");
+  await expect(activityCheckbox(page, "Read 20 pages")).toBeVisible();
+  // The app saves its data at most once a second.
+  await expect.poll(() => savedDataOnDevice(page)).toContain("Read 20 pages");
+
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(
+    page.getByText("You're offline. You're seeing what's saved on this device"),
+  ).toBeVisible();
+  await expect(activityCheckbox(page, "Read 20 pages")).toBeVisible();
+  await expectNoAccessibilityViolations(page, "Today offline");
+
+  // A change cannot be sent: it fails at once and keeps what was typed.
+  await quickAdd.fill("Stretch");
+  await quickAdd.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "Could not add it" })).toBeVisible();
+  await expect(quickAdd).toHaveValue("Stretch");
+
+  // The day before was never loaded, so it says so instead of loading forever.
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await expect(page).toHaveURL(/\/today\?date=/);
+  await expect(page.getByText("Not saved on this device yet").first()).toBeVisible();
+
+  // Any address of a kept page opens from the device, whatever its query.
+  await page.goto("/money?view=trends");
+  await expect(page).toHaveTitle("Money · Meridian");
+  await expect(page.getByText("Not saved on this device yet").first()).toBeVisible();
+
+  await context.setOffline(false);
+  await logOut(page);
+  // Clearing the cache saves it once more, a second later at most, with none of the data in it.
+  await expect.poll(() => savedDataOnDevice(page)).toContain('"queries":[]');
 });
 
 test("offline: the service worker keeps the app's files but never personal data", async ({
@@ -85,9 +143,7 @@ test("offline: the service worker keeps the app's files but never personal data"
 
   const urls = await cachedUrls(page);
 
-  expect(urls).toContain("/offline");
+  expect(urls).toEqual(expect.arrayContaining(["/offline", ...KEPT_APP_PAGES]));
   expect(urls.some((url) => url.startsWith("/_next/static/"))).toBe(true);
   expect(urls.filter((url) => url.startsWith("/v1/"))).toEqual([]);
-  // Pages are not kept yet: their data needs the network (ADR 0025).
-  expect(urls).not.toContain("/today");
 });

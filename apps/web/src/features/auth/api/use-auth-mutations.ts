@@ -3,23 +3,28 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { components } from "@meridian/contract";
 import { useApiClient } from "@/lib/api-client-context";
+import { forgetSavedData } from "@/lib/saved-data";
 import { authQueries } from "./auth-queries";
 
 type User = components["schemas"]["User"];
 
-/** After any call that logs the user in, the API returns the user, so seed the cache. */
-function useStoreCurrentUser() {
+/**
+ * After any call that logs a user in: drop what an earlier user left in the cache and saved on
+ * this device, then seed the cache with the user the API returned.
+ */
+function useBeginSession() {
   const api = useApiClient();
   const queryClient = useQueryClient();
   return (user: User) => {
+    forgetSavedData(queryClient);
     queryClient.setQueryData(authQueries.currentUser(api).queryKey, user);
   };
 }
 
 export function useLogin() {
-  const storeCurrentUser = useStoreCurrentUser();
+  const beginSession = useBeginSession();
   return useApiClient().queryHooks.useMutation("post", "/v1/auth/login", {
-    onSuccess: storeCurrentUser,
+    onSuccess: beginSession,
   });
 }
 
@@ -35,9 +40,9 @@ export function useVerifyEmail() {
 
 /** Sign-up step 3: the password. Logs the user in. */
 export function useCompleteRegistration() {
-  const storeCurrentUser = useStoreCurrentUser();
+  const beginSession = useBeginSession();
   return useApiClient().queryHooks.useMutation("post", "/v1/auth/complete-registration", {
-    onSuccess: storeCurrentUser,
+    onSuccess: beginSession,
   });
 }
 
@@ -57,18 +62,18 @@ export function useVerifyPasswordResetCode() {
 
 /** Reset step 3: the new password. Logs the user in. */
 export function useConfirmPasswordReset() {
-  const storeCurrentUser = useStoreCurrentUser();
+  const beginSession = useBeginSession();
   return useApiClient().queryHooks.useMutation("post", "/v1/auth/password-reset/confirm", {
-    onSuccess: storeCurrentUser,
+    onSuccess: beginSession,
   });
 }
 
-/** Logs out and drops every cached query so the next user never sees this user's data. */
+/** Logs out and drops the cache and the device's saved copy, so the next user sees none of it. */
 export function useLogout() {
   const queryClient = useQueryClient();
   return useApiClient().queryHooks.useMutation("post", "/v1/auth/logout", {
     onSettled: () => {
-      queryClient.clear();
+      forgetSavedData(queryClient);
     },
   });
 }

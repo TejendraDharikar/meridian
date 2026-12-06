@@ -7,6 +7,7 @@ import { problem, PROBLEM_HEADERS, TEST_USER } from "@tests/support/fixtures";
 import { server } from "@tests/support/msw-server";
 import { routerMock } from "@tests/support/next-navigation-mock";
 import { renderWithProviders } from "@tests/support/render-with-providers";
+import { saveDataOnDevice, savedDataOnDevice } from "@tests/support/saved-data";
 import { LoginForm } from "@/features/auth/components/login-form";
 
 async function fillAndSubmit(email: string, password: string) {
@@ -54,6 +55,21 @@ describe("LoginForm", () => {
         .getAll()
         .map((query) => query.state.data),
     ).toContainEqual(TEST_USER);
+  });
+
+  it("drops whatever an earlier user left on this device", async () => {
+    server.use(http.post(apiUrl("/v1/auth/login"), () => HttpResponse.json(TEST_USER)));
+    const { queryClient } = renderWithProviders(<LoginForm />);
+    queryClient.setQueryData(["get", "/v1/activities"], [{ title: "An earlier user's activity" }]);
+    await saveDataOnDevice();
+
+    await fillAndSubmit("asha@example.com", "a-long-enough-password");
+
+    await waitFor(() => {
+      expect(routerMock.replace).toHaveBeenCalledWith("/today");
+    });
+    expect(queryClient.getQueryData(["get", "/v1/activities"])).toBeUndefined();
+    expect(await savedDataOnDevice()).toBeUndefined();
   });
 
   it("shows the API's message for wrong credentials and stays on the page", async () => {

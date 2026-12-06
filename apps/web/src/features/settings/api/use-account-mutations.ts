@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { components } from "@meridian/contract";
 import { authQueries } from "@/features/auth/api/auth-queries";
 import { useApiClient } from "@/lib/api-client-context";
+import { forgetSavedData } from "@/lib/saved-data";
 
 type User = components["schemas"]["User"];
 
@@ -37,12 +38,12 @@ export function useConfirmEmailChange() {
   });
 }
 
-/** Deletes the account. Every cached query is dropped so nothing of it stays on screen. */
+/** Deletes the account. The cache and the device's saved copy go too, so nothing of it stays. */
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
   return useApiClient().queryHooks.useMutation("delete", "/v1/me", {
     onSuccess: () => {
-      queryClient.clear();
+      forgetSavedData(queryClient);
     },
   });
 }
