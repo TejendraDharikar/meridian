@@ -132,6 +132,9 @@ pnpm test:e2e
 The `meridian_e2e` database is created by `docker/postgres/init` when the Postgres volume is first
 created.
 
+Service workers are blocked in every spec except `offline.spec.ts`, which tests the installed app's
+offline screen (ADR 0025).
+
 ## Configuration
 
 The API validates its environment with Zod at startup and exits if anything is missing or invalid.
@@ -158,7 +161,8 @@ Not built yet; each becomes an ADR when work starts:
 
 - [AI roadmap](docs/AI_ROADMAP.md): quick add from a typed sentence, weekly reviews.
 - [Pricing plan](docs/PRICING_PLAN.md): free core tracking, paid AI and insights.
-- [Mobile app plan](docs/MOBILE_APP_PLAN.md): installable web app first, then an Expo app.
+- [Mobile app plan](docs/MOBILE_APP_PLAN.md): the web app installs on phones and is gaining offline
+  use in steps ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)); an Expo app later.
 
 ## Git workflow
 

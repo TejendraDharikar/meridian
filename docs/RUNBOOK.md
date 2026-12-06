@@ -202,6 +202,17 @@ in about a second on top. The cron-job.org ping (step 9) keeps the API awake, so
 the ping has stopped: check the job's history on cron-job.org. Neon still sleeps by design, which
 adds only about a second.
 
+### Install it on your phone
+
+- **Android (Chrome):** open the site, then the menu → **Install app**.
+- **iPhone (Safari):** open the site, then **Share → Add to Home Screen**.
+
+It opens full screen on Today. Without a connection, pages show "You're offline" instead of a
+browser error; data still needs the network (ADR 0025).
+
+A deploy reaches the installed app on its next visit, as it does for the website. The app downloads
+the new files in the background, about 1.3 MB.
+
 ### Logs
 
 - API: Render → the service → **Logs** (one JSON line per request, with a request ID).

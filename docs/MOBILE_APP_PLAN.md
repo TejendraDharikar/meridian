@@ -1,31 +1,35 @@
 # Mobile app plan
 
-How Meridian could reach phones. Nothing here is built yet. When work starts, the decisions go into
-an ADR in `docs/adr/`, and this file is updated to point at it.
+How Meridian reaches phones. The installable web app is being built, with offline use added in
+steps ([ADR 0025](adr/0025-installable-offline-web-app.md)). The native app is not started; when it
+starts, its decisions go into an ADR in `docs/adr/`, and this file is updated to point at it.
 
 Store fees and rules were written down on 2026-11-29. Check them before starting.
 
 ## Recommendation: installable web app first, native app second
 
-| Option                                         | Effort | Verdict                                                                                                                                                                            |
-| ---------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1. Installable web app (PWA)**               | Days   | **Do first.** The site already works on phones (the e2e tests run a phone project). An icon on the home screen covers most of what people want.                                    |
-| **2. Native app with Expo (React Native)**     | Months | **Do second**, once push reminders, home-screen widgets or offline logging are worth paying for. It's TypeScript and React, like the web app, and it can share the contract types. |
-| Wrap the website in a native shell (Capacitor) | Weeks  | Skip. It looks like an app but behaves like a website, and still needs the store work of option 2.                                                                                 |
-| Fully native (Swift and Kotlin)                | Most   | Skip. Two new languages and two codebases for one person to maintain.                                                                                                              |
+| Option                                         | Effort | Verdict                                                                                                                                                                             |
+| ---------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Installable web app (PWA)**               | Weeks  | **In progress** (ADR 0025). An icon on the home screen covers most of what people want, and offline logging comes to it in steps, without a new sign-in design.                     |
+| **2. Native app with Expo (React Native)**     | Months | **Do second**, once push reminders, home-screen widgets or biometric unlock are worth paying for. It's TypeScript and React, like the web app, and it can share the contract types. |
+| Wrap the website in a native shell (Capacitor) | Weeks  | Skip. It looks like an app but behaves like a website, and still needs the store work of option 2.                                                                                  |
+| Fully native (Swift and Kotlin)                | Most   | Skip. Two new languages and two codebases for one person to maintain.                                                                                                               |
 
-## Phase 1: Installable web app
+## Phase 1: Installable web app that works offline
 
-The website becomes installable, with its own icon, opening full screen without browser bars.
+The steps and their decisions are in [ADR 0025](adr/0025-installable-offline-web-app.md).
 
-- Add a web app manifest (`apps/web/src/app/manifest.ts`): name, colours from the theme tokens, and
-  icons made from `docs/brand/meridian-mark.svg`.
-- Add a small service worker that caches the app shell, so the app opens instantly and shows a clear
-  "You're offline" screen instead of a browser error. Data stays online-only in this phase.
-- Point the "Add to Home Screen" hint at phone users once, after they've logged a few entries.
+1. **Done:** the app installs, with its own icon, opens full screen on Today, and shows an offline
+   screen instead of a browser error. Data is still online-only.
+2. Offline reads: the last loaded data shows without a connection.
+3. Client-made IDs (or an idempotency key) on the create endpoints, contract first, so a retried
+   save never creates a duplicate.
+4. Offline writes for Today and Money: entries saved on the phone are sent in order when online.
+   Edits and deletes made offline start with "last write wins", with a note when the server's copy
+   was newer.
 
-Done when the app installs on Android (Chrome) and iPhone (Safari), opens full screen, shows the
-offline screen without a connection, and the accessibility tests still pass.
+Not yet done: a one-time "Add to Home Screen" hint for phone users after they've logged a few
+entries. It waits until someone other than the owner uses the app.
 
 ## Phase 2: Native app with Expo
 
@@ -35,8 +39,10 @@ What justifies a native app, in order of value:
    in [PRICING_PLAN.md](PRICING_PLAN.md).
 2. **Quick add from anywhere:** a home-screen widget or share target ("spent 450 on momo") that goes
    straight to AI quick add, from [AI_ROADMAP.md](AI_ROADMAP.md).
-3. **Offline logging:** entries saved on the phone and sent when the connection returns.
-4. **Biometric unlock** (fingerprint or face) for the money screen.
+3. **Biometric unlock** (fingerprint or face) for the money screen.
+
+Offline logging was on this list; the web app now covers it (Phase 1). A native app would reuse its
+client-made IDs and sync rules.
 
 ### Where it lives
 
@@ -72,14 +78,6 @@ Either way:
   address, so the sign-in limit could block unrelated people. Consider limiting per account as well
   as per IP.
 
-### Offline logging
-
-- New entries are stored on the phone and sent in order when online. Each entry carries an id made
-  on the phone, so a retry never creates a duplicate. The API needs to accept a client-made id (or
-  an idempotency key) on create.
-- Edits and deletes made offline: start with "last write wins" and show a note when the server's
-  copy was newer. Decide this in the ADR.
-
 ### Push notifications
 
 - Expo's push service, which forwards to Apple and Google.
@@ -105,10 +103,10 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 
 ## Before starting Phase 2
 
-- [ ] Phase 1 is live, and users are asking for reminders or offline use.
+- [ ] Phase 1 is live, and users are asking for reminders, widgets or biometric unlock.
 - [ ] Confirm Expo and React Native are on Skillprompt's approved technology list.
 - [ ] Write the ADR for mobile sign-in (option A or B above) and get it approved.
-- [ ] Add client-made ids or idempotency keys to the create endpoints, contract first.
+- [ ] Client-made IDs on the create endpoints (Phase 1, step 3) are in place.
 - [ ] Create the Apple and Google developer accounts.
 - [ ] Prepare store listings: screenshots, a privacy policy, and the data-safety answers both stores
       ask for (Meridian stores financial data, which the forms ask about).
