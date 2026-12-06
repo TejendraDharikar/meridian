@@ -207,8 +207,9 @@ adds only about a second.
 - **Android (Chrome):** open the site, then the menu → **Install app**.
 - **iPhone (Safari):** open the site, then **Share → Add to Home Screen**.
 
-It opens full screen on Today. Without a connection, pages show "You're offline" instead of a
-browser error; data still needs the network (ADR 0025).
+It opens full screen on Today. Without a connection it shows the data saved on the phone: whatever
+was last loaded, kept for 7 days without use. Changes need a connection for now. Logging out
+removes the saved data (ADR 0025).
 
 A deploy reaches the installed app on its next visit, as it does for the website. The app downloads
 the new files in the background, about 1.3 MB.

@@ -21,7 +21,8 @@ The steps and their decisions are in [ADR 0025](adr/0025-installable-offline-web
 
 1. **Done:** the app installs, with its own icon, opens full screen on Today, and shows an offline
    screen instead of a browser error. Data is still online-only.
-2. Offline reads: the last loaded data shows without a connection.
+2. **Done:** offline reads. The last loaded data shows without a connection, kept for 7 days without
+   use and removed on logout.
 3. Client-made IDs (or an idempotency key) on the create endpoints, contract first, so a retried
    save never creates a duplicate.
 4. Offline writes for Today and Money: entries saved on the phone are sent in order when online.
