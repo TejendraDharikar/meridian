@@ -128,7 +128,10 @@ test("the web proxy passes the sign-in attempts left through to the browser", as
   });
 
   expect(response.status()).toBe(401);
-  expect(response.headers().ratelimit).toMatch(/^"credentials"; r=\d+; t=\d+$/);
+  // One policy per limit: this address's and this account's (ADR 0026).
+  expect(response.headers().ratelimit).toMatch(
+    /^"credentials"; r=\d+; t=\d+, "account"; r=\d+; t=\d+$/,
+  );
 });
 
 test("a logged-out visitor is sent from Today to login", async ({ page }) => {
