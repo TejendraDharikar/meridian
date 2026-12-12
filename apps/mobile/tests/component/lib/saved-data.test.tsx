@@ -1,10 +1,13 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, screen, waitFor } from "@testing-library/react-native";
+import { MoneyScreen } from "@/features/money/money-screen";
 import { TodayScreen } from "@/features/today/today-screen";
+import { todayInTimeZone } from "@/lib/dates";
 import { SAVED_DATA_KEY } from "@/lib/saved-data";
-import { makeActivity, USER } from "@tests/support/api-data";
+import { makeActivity, makeCategory, makeTransaction, USER } from "@tests/support/api-data";
 import { createFakeDeviceStorage } from "@tests/support/device-storage";
 import { json, type SentRequest } from "@tests/support/fake-fetch";
+import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
 import { waitForListUpdates, waitInAct } from "@tests/support/wait";
@@ -103,5 +106,41 @@ describe("data saved on the phone", () => {
     // A save already on its way may still land, but it holds nothing.
     await waitInAct(SAVE_WAIT_MS);
     expect(deviceStorage.items.get(SAVED_DATA_KEY) ?? "").not.toContain("Run");
+  });
+
+  it("opens Money offline with its categories, which are saved as plain data", async () => {
+    const food = makeCategory({ name: "Food", kind: "EXPENSE" });
+    const fake = createFakeMoney({
+      categories: [food],
+      transactions: [
+        makeTransaction({
+          date: todayInTimeZone(USER.timeZone),
+          categoryId: food.id,
+          note: "momo",
+          amountMinor: 45_000,
+        }),
+      ],
+    });
+    const momoRow = "Food, expense, NPR\u00a0450.00, momo";
+    const deviceStorage = createFakeDeviceStorage();
+    await renderScreen(<MoneyScreen />, {
+      session: makeSession(),
+      answer: fake.answer,
+      deviceStorage,
+    });
+    await screen.findByLabelText(momoRow);
+    await waitInAct(SAVE_WAIT_MS);
+    await screen.unmount();
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    await renderScreen(<MoneyScreen />, {
+      session: makeSession(),
+      answer: fake.answer,
+      deviceStorage,
+    });
+
+    expect(await screen.findByLabelText(momoRow)).toBeOnTheScreen();
   });
 });

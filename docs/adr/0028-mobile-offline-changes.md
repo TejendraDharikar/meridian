@@ -29,6 +29,11 @@ The app follows the website's design. The code is copied, not shared, and each c
   ends, and before any sign-in.
 - **The contract hash comes from `app.config.ts`**, which hashes `openapi.yaml` at build time into
   `extra.apiContractHash`, read with `expo-constants`. The app gains `@types/node` for that file.
+  A format number in `saved-data.ts` goes with it, raised when the app changes what it caches
+  without a contract change.
+- **The cache holds only plain JSON data.** It is saved as JSON, so a `Map` or `Date` would come
+  back as something else after a restart. Lookups such as categories by ID are built on read with
+  `select`.
 - **Saved at once when the app goes to the background.** Android may end a background app at any
   time, and the usual save trails each change by up to a second.
 - **Waiting changes:** adding, ticking, editing and deleting activities; adding, editing and

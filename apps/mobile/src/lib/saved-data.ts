@@ -23,6 +23,12 @@ const SAVED_DATA_DAYS = 7;
 export const SAVED_DATA_KEY = "meridian.saved-data";
 
 /**
+ * Raise it when the app changes the shape of what it caches without an API contract change, so
+ * copies saved in the old shape are dropped. 2: categories are cached as a list, not a Map.
+ */
+const SAVED_DATA_FORMAT = 2;
+
+/**
  * Data saved on the phone is dropped after a week without opening the app, as on the website.
  * Every change to the cache saves it again, so regular use keeps it.
  */
@@ -79,14 +85,15 @@ function markRestoredDataOutOfDate(queryClient: QueryClient): void {
 }
 
 /**
- * @param buster A hash of the API contract the app was built with. Data saved in an older shape
- *   is dropped instead of being shown to code that expects the new one.
+ * @param contractHash A hash of the API contract the app was built with. Data saved in an older
+ *   shape is dropped instead of being shown to code that expects the new one.
  */
 export function createSavedData(
   queryClient: QueryClient,
   storage: DeviceStorage,
-  buster: string,
+  contractHash: string,
 ): SavedData {
+  const buster = `${String(SAVED_DATA_FORMAT)}:${contractHash}`;
   // True only while forget clears the cache.
   let isForgetting = false;
 

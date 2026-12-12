@@ -58,7 +58,14 @@ export function useMonthTransactions(month: CalendarMonth | undefined) {
   });
 }
 
-/** Every category, by ID, to name each transaction's. */
+function categoriesById(categories: readonly Category[]): ReadonlyMap<string, Category> {
+  return new Map(categories.map((category) => [category.id, category]));
+}
+
+/**
+ * Every category, by ID, to name each transaction's. The cache holds the plain list and the map
+ * is built on read: the cache is saved on the phone as JSON, which cannot hold a Map.
+ */
 export function useCategoriesById() {
   const { api } = useServices();
   return useQuery({
@@ -67,7 +74,8 @@ export function useCategoriesById() {
       const answer = await api.GET("/v1/categories", {
         params: { query: { limit: CATEGORY_PAGE_SIZE } },
       });
-      return new Map(dataOrThrow(answer).items.map((category) => [category.id, category]));
+      return dataOrThrow(answer).items;
     },
+    select: categoriesById,
   });
 }
