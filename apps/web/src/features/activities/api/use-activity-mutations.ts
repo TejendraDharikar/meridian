@@ -1,104 +1,88 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useMutation, useQueryClient } from "@tanstack/react-query";
+import { v7 as uuidv7 } from "uuid";
 import { useApiClient } from "@/lib/api-client-context";
-import type { CalendarDate } from "@/lib/calendar-date";
-import { tickInPage, tickInSummary } from "../optimistic-tick";
+import { sendOrQueue, type SendOrQueueCallbacks } from "@/lib/offline-writes";
 import type { Activity } from "../types";
-import { activityQueries } from "./activity-queries";
+import {
+  activityWrites,
+  type CreateActivityVariables,
+  type DeleteActivityVariables,
+  type NewActivityBody,
+  refreshActivities,
+  type UpdateActivityVariables,
+} from "./activity-writes";
 
-/** Refetches every day list and summary: an edit can move an activity to another day. */
-function useInvalidateActivities() {
-  const queryClient = useQueryClient();
-  return () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: activityQueries.allDays() }),
-      queryClient.invalidateQueries({ queryKey: activityQueries.allSummaries() }),
-    ]);
+/** Today's saves, which wait for a connection when offline (ADR 0025, step 4). */
+function useActivityWrites() {
+  return activityWrites(useApiClient(), useQueryClient());
 }
 
+/**
+ * Adds an activity. It gets its ID on this device, so a save retried after a lost answer is
+ * saved once, and offline it is queued and shown at once.
+ */
 export function useCreateActivity() {
-  const invalidate = useInvalidateActivities();
-  return useApiClient().queryHooks.useMutation("post", "/v1/activities", {
-    onSuccess: invalidate,
-  });
+  const mutation = useMutation(useActivityWrites().create);
+  return {
+    ...mutation,
+    save: (body: Omit<NewActivityBody, "id">, callbacks?: SendOrQueueCallbacks) => {
+      const variables: CreateActivityVariables = { body: { ...body, id: uuidv7() } };
+      sendOrQueue(mutation, variables, callbacks);
+    },
+  };
 }
 
 export function useUpdateActivity() {
-  const invalidate = useInvalidateActivities();
-  return useApiClient().queryHooks.useMutation("patch", "/v1/activities/{activityId}", {
-    onSuccess: invalidate,
-  });
+  const mutation = useMutation(useActivityWrites().update);
+  return {
+    ...mutation,
+    save: (variables: UpdateActivityVariables, callbacks?: SendOrQueueCallbacks) => {
+      sendOrQueue(mutation, variables, callbacks);
+    },
+  };
 }
 
 export function useDeleteActivity() {
-  const invalidate = useInvalidateActivities();
-  return useApiClient().queryHooks.useMutation("delete", "/v1/activities/{activityId}", {
-    onSuccess: invalidate,
-  });
+  const mutation = useMutation(useActivityWrites().delete);
+  return {
+    ...mutation,
+    save: (variables: DeleteActivityVariables, callbacks?: SendOrQueueCallbacks) => {
+      sendOrQueue(mutation, variables, callbacks);
+    },
+  };
 }
 
-/** Moves every activity not done on one day to another, e.g. yesterday's onto today. */
+/** Moves every activity not done on one day to another. Needs a connection. */
 export function useMoveUnfinished() {
-  const invalidate = useInvalidateActivities();
+  const queryClient = useQueryClient();
   return useApiClient().queryHooks.useMutation("post", "/v1/activities/move-unfinished", {
-    onSuccess: invalidate,
+    onSuccess: () => refreshActivities(queryClient),
   });
 }
 
 /**
- * Ticks an activity done or not done. The list and the progress ring update at once; if the
- * request fails both roll back, and either way the day is refetched to match the server.
+ * Ticks an activity done or not done. The list and the progress ring show the tick at once,
+ * because they include waiting saves; if the server refuses it, it drops out of them again.
  */
-export function useTickActivity(date: CalendarDate) {
-  const api = useApiClient();
-  const queryClient = useQueryClient();
-  const dayKey = activityQueries.day(api, date).queryKey;
-  const summaryKey = activityQueries.summary(api, date).queryKey;
-
-  const mutation = api.queryHooks.useMutation("patch", "/v1/activities/{activityId}", {
-    onMutate: async ({ params, body }) => {
-      const previousDay = queryClient.getQueryData(dayKey);
-      const previousSummary = queryClient.getQueryData(summaryKey);
-      const activity = previousDay?.items.find((item) => item.id === params.path.activityId);
-      const isDone = body.isDone;
-      // Write first so the checkbox never snaps back while a refetch is being cancelled.
-      if (previousDay && activity && isDone !== undefined) {
-        queryClient.setQueryData(dayKey, tickInPage(previousDay, activity.id, isDone));
-        if (previousSummary) {
-          queryClient.setQueryData(summaryKey, tickInSummary(previousSummary, activity, isDone));
-        }
-      }
-      // Stop refetches already in flight from overwriting the tick. `revert: false` keeps the
-      // optimistic data instead of restoring what the cache held when that refetch started.
-      await Promise.all([
-        queryClient.cancelQueries({ queryKey: dayKey }, { revert: false }),
-        queryClient.cancelQueries({ queryKey: summaryKey }, { revert: false }),
-      ]);
-      return { previousDay, previousSummary };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousDay) queryClient.setQueryData(dayKey, context.previousDay);
-      if (context?.previousSummary) queryClient.setQueryData(summaryKey, context.previousSummary);
-    },
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: dayKey }),
-        queryClient.invalidateQueries({ queryKey: summaryKey }),
-      ]),
-  });
-
+export function useTickActivity() {
+  const mutation = useMutation(useActivityWrites().update);
   return {
     ...mutation,
-    /** Resolves once the tick is saved or rolled back; failures surface through `isError`. */
+    /** Resolves once the tick is saved, refused or queued; a refusal shows through `isError`. */
     tick: async (activity: Activity, isDone: boolean): Promise<void> => {
+      const variables = { params: { path: { activityId: activity.id } }, body: { isDone } };
+      if (!onlineManager.isOnline()) {
+        sendOrQueue(mutation, variables);
+        return;
+      }
       try {
-        await mutation.mutateAsync({
-          params: { path: { activityId: activity.id } },
-          body: { isDone },
-        });
+        // mutateAsync, not mutate: quick ticks on several rows share this hook, and each must
+        // settle even after a later tick took over the hook's state.
+        await mutation.mutateAsync(variables);
       } catch {
-        // Already rolled back in onError and shown by the list through `isError`.
+        // Shown by the list through `isError`.
       }
     },
   };

@@ -1,10 +1,12 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TodayScreen } from "@/features/activities/components/today-screen";
 import { EXERCISE, makeActivity, TEST_DAY } from "@tests/support/activity-fixtures";
 import { apiUrl } from "@tests/support/api-url";
+import { ANY_CLIENT_ID } from "@tests/support/client-id";
 import { useFakeActivityApi } from "@tests/support/fake-activity-api";
 import { problem, PROBLEM_HEADERS } from "@tests/support/fixtures";
 import { server } from "@tests/support/msw-server";
@@ -205,7 +207,7 @@ describe("TodayScreen", () => {
     expect(api.requests).toContainEqual({
       method: "POST",
       path: "/v1/activities",
-      body: { date: TEST_DAY, title: "Call the bank" },
+      body: { id: ANY_CLIENT_ID, date: TEST_DAY, title: "Call the bank" },
     });
     // No minutes or category yet, so the row shows neither.
     expect(within(activityList()).queryByText("0m")).not.toBeInTheDocument();
@@ -271,5 +273,69 @@ describe("TodayScreen", () => {
 
     expect(await screen.findByText(/Nothing planned for this day yet/)).toBeInTheDocument();
     expect(screen.queryByText(/not done yesterday/)).not.toBeInTheDocument();
+  });
+});
+
+describe("TodayScreen offline (ADR 0025, step 4)", () => {
+  function goOffline() {
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+  }
+
+  function goOnline() {
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+  }
+
+  it("adds and ticks offline, shows them waiting, and sends them in order once online", async () => {
+    const api = useFakeActivityApi({ activities: [makeActivity({ title: "Run", minutes: 30 })] });
+    renderDay();
+    expect(await screen.findByRole("img", { name: "0 of 1 activities done" })).toBeInTheDocument();
+    const user = userEvent.setup();
+    goOffline();
+
+    const field = screen.getByLabelText("New activity title");
+    await user.type(field, "Stretch{Enter}");
+    await user.click(within(activityList()).getByLabelText("Run"));
+
+    expect(field).toHaveValue("");
+    expect(within(activityList()).getByLabelText("Stretch")).toBeInTheDocument();
+    expect(within(activityList()).getAllByText("Waiting to send")).toHaveLength(2);
+    expect(screen.getByRole("img", { name: "1 of 2 activities done" })).toBeInTheDocument();
+    expect(api.requests.filter((request) => request.method !== "GET")).toEqual([]);
+
+    goOnline();
+
+    await waitFor(() => {
+      expect(within(activityList()).queryByText("Waiting to send")).not.toBeInTheDocument();
+    });
+    expect(api.requests.map((request) => `${request.method} ${request.path}`)).toEqual([
+      "POST /v1/activities",
+      expect.stringMatching(/^PATCH \/v1\/activities\//),
+    ]);
+    expect(api.requests[0]?.body).toEqual({ id: ANY_CLIENT_ID, date: TEST_DAY, title: "Stretch" });
+    expect(screen.getByRole("img", { name: "1 of 2 activities done" })).toBeInTheDocument();
+  });
+
+  it("drops a queued save the server refuses, so the list matches the server again", async () => {
+    useFakeActivityApi({});
+    server.use(
+      http.post(apiUrl("/v1/activities"), () =>
+        HttpResponse.json(problem(409, "Conflict"), { status: 409, headers: PROBLEM_HEADERS }),
+      ),
+    );
+    renderDay();
+    expect(await screen.findByText(/Nothing planned for this day yet/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    goOffline();
+
+    await user.type(screen.getByLabelText("New activity title"), "Stretch{Enter}");
+    expect(within(activityList()).getByLabelText("Stretch")).toBeInTheDocument();
+
+    goOnline();
+
+    expect(await screen.findByText(/Nothing planned for this day yet/)).toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { useCategories } from "@/features/categories/api/use-categories";
 import type { Category } from "@/features/categories/types";
 import type { CalendarDate } from "@/lib/calendar-date";
-import { useDayActivities } from "../api/use-activities";
+import { useDayActivities, useWaitingActivityIds } from "../api/use-activities";
 import { useTickActivity } from "../api/use-activity-mutations";
 import { ActivityItem } from "./activity-item";
 
@@ -22,7 +22,8 @@ export function ActivityList({
 }: Readonly<{ date: CalendarDate; today: CalendarDate }>) {
   const activities = useDayActivities(date);
   const categoriesById = useActivityCategoriesById();
-  const tickActivity = useTickActivity(date);
+  const tickActivity = useTickActivity();
+  const waitingIds = useWaitingActivityIds();
 
   if (activities.isPending) {
     return <ListSkeleton label="Loading activities…" />;
@@ -56,6 +57,7 @@ export function ActivityList({
             activity={activity}
             category={activity.categoryId ? categoriesById.get(activity.categoryId) : undefined}
             today={today}
+            isWaiting={waitingIds.has(activity.id)}
             onTick={tickActivity.tick}
           />
         ))}

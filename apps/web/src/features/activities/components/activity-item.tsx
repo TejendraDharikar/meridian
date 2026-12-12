@@ -3,6 +3,7 @@
 import { useId, useOptimistic, useState, useTransition } from "react";
 import { RowActions, TEXT_BUTTON_CLASSES } from "@/components/ui/row-actions";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
+import { WaitingLabel } from "@/components/ui/waiting-label";
 import type { Category } from "@/features/categories/types";
 import { addDays, type CalendarDate } from "@/lib/calendar-date";
 import { formatMinutes } from "@/lib/duration";
@@ -16,7 +17,9 @@ interface ActivityItemProps {
   category: Category | undefined;
   /** Today in the user's time zone, which decides where "Move" sends an unfinished activity. */
   today: CalendarDate;
-  /** Resolves once the tick is saved or rolled back. */
+  /** True while a save of this activity waits to reach the server (ADR 0025). */
+  isWaiting: boolean;
+  /** Resolves once the tick is saved, refused or queued. */
   onTick: (activity: Activity, isDone: boolean) => Promise<void>;
 }
 
@@ -69,7 +72,7 @@ function ConfirmActivityDelete({
           : undefined
       }
       onConfirm={() => {
-        deleteActivity.mutate({ params: { path: { activityId: activity.id } } });
+        deleteActivity.save({ params: { path: { activityId: activity.id } } });
       }}
       onCancel={onCancel}
     >
@@ -94,7 +97,7 @@ function MoveButton({ activity, today }: Readonly<{ activity: Activity; today: C
       aria-label={`${label}: ${activity.title}`}
       disabled={updateActivity.isPending}
       onClick={() => {
-        updateActivity.mutate({
+        updateActivity.save({
           params: { path: { activityId: activity.id } },
           body: { date: target },
         });
@@ -108,7 +111,7 @@ function MoveButton({ activity, today }: Readonly<{ activity: Activity; today: C
 type RowMode = "view" | "edit" | "confirmDelete";
 
 /** One activity: tick it done, edit it in place, or delete it after a confirmation. */
-export function ActivityItem({ activity, category, today, onTick }: ActivityItemProps) {
+export function ActivityItem({ activity, category, today, isWaiting, onTick }: ActivityItemProps) {
   const [mode, setMode] = useState<RowMode>("view");
   const checkboxId = useId();
   // The cache update lands a tick after the click, so without this the box flickers back.
@@ -160,6 +163,7 @@ export function ActivityItem({ activity, category, today, onTick }: ActivityItem
           >
             {activity.title}
           </label>
+          {isWaiting ? <WaitingLabel /> : null}
           <ActivityDetails activity={activity} category={category} />
           <div className="-ml-3 flex flex-wrap">
             <RowActions

@@ -17,7 +17,13 @@ function renderItem(
   const onTick = vi.fn(() => Promise.resolve());
   renderWithProviders(
     <ul>
-      <ActivityItem activity={activity} category={EXERCISE} today={today} onTick={onTick} />
+      <ActivityItem
+        activity={activity}
+        category={EXERCISE}
+        today={today}
+        isWaiting={false}
+        onTick={onTick}
+      />
     </ul>,
   );
   return { activity, onTick };

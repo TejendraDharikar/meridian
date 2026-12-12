@@ -109,11 +109,12 @@ test("offline: saved data opens without a connection, and logging out removes it
   await expect(activityCheckbox(page, "Read 20 pages")).toBeVisible();
   await expectNoAccessibilityViolations(page, "Today offline");
 
-  // A change cannot be sent: it fails at once and keeps what was typed.
+  // A new activity waits on the device and shows at once (ADR 0025, step 4).
   await quickAdd.fill("Stretch");
   await quickAdd.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "Could not add it" })).toBeVisible();
-  await expect(quickAdd).toHaveValue("Stretch");
+  await expect(quickAdd).toHaveValue("");
+  await expect(activityCheckbox(page, "Stretch")).toBeVisible();
+  await expect(page.getByText("Waiting to send")).toBeVisible();
 
   // The day before was never loaded, so it says so instead of loading forever.
   await page.getByRole("button", { name: "Previous day" }).click();
@@ -125,7 +126,11 @@ test("offline: saved data opens without a connection, and logging out removes it
   await expect(page).toHaveTitle("Money · Meridian");
   await expect(page.getByText("Not saved on this device yet").first()).toBeVisible();
 
+  // Back online, the waiting activity is sent.
   await context.setOffline(false);
+  await page.goto("/today");
+  await expect(activityCheckbox(page, "Stretch")).toBeVisible();
+  await expect(page.getByText("Waiting to send")).toHaveCount(0);
   await logOut(page);
   // Clearing the cache saves it once more, a second later at most, with none of the data in it.
   await expect.poll(() => savedDataOnDevice(page)).toContain('"queries":[]');

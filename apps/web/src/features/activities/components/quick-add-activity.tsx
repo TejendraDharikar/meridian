@@ -33,10 +33,10 @@ export function QuickAddActivity({ date }: Readonly<{ date: CalendarDate }>) {
       onSubmit={(event) => {
         event.preventDefault();
         if (trimmed === "") return;
-        createActivity.mutate(
-          { body: { date, title: trimmed } },
+        createActivity.save(
+          { date, title: trimmed },
           {
-            onSuccess: () => {
+            onDone: () => {
               setTitle("");
             },
           },
