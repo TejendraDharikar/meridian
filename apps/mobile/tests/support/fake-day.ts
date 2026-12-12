@@ -1,5 +1,5 @@
 import type { components } from "@meridian/contract";
-import { USER } from "./api-data";
+import { problem, USER } from "./api-data";
 import { json, type SentRequest } from "./fake-fetch";
 
 type Activity = components["schemas"]["Activity"];
@@ -32,13 +32,19 @@ function readCreate(body: string): Activity {
   };
 }
 
-/** The changes a PATCH asks for; only the tick so far. */
+/** The changes a PATCH asks for: the tick, the title and the minutes. */
 function readChanges(body: string): Partial<Activity> {
   const changes: unknown = JSON.parse(body);
   if (typeof changes !== "object" || changes === null) return {};
-  return "isDone" in changes && typeof changes.isDone === "boolean"
-    ? { isDone: changes.isDone }
-    : {};
+  return {
+    ...("isDone" in changes && typeof changes.isDone === "boolean"
+      ? { isDone: changes.isDone }
+      : {}),
+    ...("title" in changes && typeof changes.title === "string" ? { title: changes.title } : {}),
+    ...("minutes" in changes && typeof changes.minutes === "number"
+      ? { minutes: changes.minutes }
+      : {}),
+  };
 }
 
 /**
@@ -68,6 +74,11 @@ export function createFakeDay(
     }
     const id = ACTIVITY_PATH.exec(request.path)?.[1];
     const activity = id === undefined ? undefined : saved.get(id);
+    if (id !== undefined && request.method === "DELETE") {
+      return saved.delete(id)
+        ? new Response(null, { status: 204 })
+        : problem(404, "Not Found", "No such activity.");
+    }
     if (activity && request.method === "PATCH") {
       const updated = { ...activity, ...readChanges(request.body) };
       saved.set(activity.id, updated);

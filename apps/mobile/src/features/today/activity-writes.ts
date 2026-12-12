@@ -1,8 +1,12 @@
 import type { components } from "@meridian/contract";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/lib/api-client";
-import { dataOrThrow } from "@/lib/api-result";
-import { offlineWriteOptions, type OfflineWriteVariables } from "@/lib/offline-writes";
+import { dataOrThrow, throwIfProblem } from "@/lib/api-result";
+import {
+  isAlreadyGone,
+  offlineWriteOptions,
+  type OfflineWriteVariables,
+} from "@/lib/offline-writes";
 
 type Schemas = components["schemas"];
 
@@ -18,10 +22,15 @@ export interface UpdateActivityVariables extends OfflineWriteVariables {
   body: Schemas["UpdateActivityRequest"];
 }
 
+export interface DeleteActivityVariables extends OfflineWriteVariables {
+  params: { path: { activityId: string } };
+}
+
 /** Names of the activity saves that can wait offline, as stored with each waiting save. */
 export const ACTIVITY_WRITE = {
   create: "createActivity",
   update: "updateActivity",
+  delete: "deleteActivity",
 } as const;
 
 /** First part of every day's activities key (see dayActivitiesKey). */
@@ -42,6 +51,16 @@ export function activityWrites(api: ApiClient, queryClient: QueryClient) {
       refresh,
       send: async ({ params, body }: UpdateActivityVariables) =>
         dataOrThrow(await api.PATCH("/v1/activities/{activityId}", { params, body })),
+    }),
+    delete: offlineWriteOptions({
+      name: ACTIVITY_WRITE.delete,
+      refresh,
+      send: async ({ params }: DeleteActivityVariables) => {
+        const answer = await api.DELETE("/v1/activities/{activityId}", { params });
+        // Deleted on another device, or by an earlier send whose answer was lost: done either way.
+        if (isAlreadyGone(answer.response)) return;
+        throwIfProblem(answer);
+      },
     }),
   };
 }

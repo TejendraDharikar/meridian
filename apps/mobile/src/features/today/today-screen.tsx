@@ -1,67 +1,26 @@
 import { useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
-import { addDays, describeDay, formatMinutes } from "@/lib/dates";
+import { addDays, describeDay } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
-import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
-import { AddActivityForm } from "./add-activity-form";
-import { useActivitiesWithWaitingSaves, useTickActivity } from "./use-activity-writes";
+import { SPACING, useColors } from "@/lib/theme";
+import { ActivityForm } from "./activity-form";
+import { ActivityRow } from "./activity-row";
+import {
+  useActivitiesWithWaitingSaves,
+  useDeleteActivity,
+  useTickActivity,
+} from "./use-activity-writes";
 import { useDayActivities, useMe, useToday, type Activity } from "./use-today";
 
 const LOAD_FAILED = "Could not load this day's activities. Pull down to try again.";
 const TICK_FAILED = "Could not save that tick. Please try again.";
-
-/** "Run, 30m": what a screen reader says for a row, before its checked state. */
-function describeActivity(activity: Activity): string {
-  return activity.minutes > 0
-    ? `${activity.title}, ${formatMinutes(activity.minutes)}`
-    : activity.title;
-}
-
-interface ActivityRowProps {
-  activity: Activity;
-  onToggle: (activity: Activity) => void;
-}
-
-function ActivityRow({ activity, onToggle }: Readonly<ActivityRowProps>) {
-  const colors = useColors();
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: activity.isDone }}
-      accessibilityLabel={describeActivity(activity)}
-      onPress={() => {
-        onToggle(activity);
-      }}
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Text style={[styles.mark, { color: activity.isDone ? colors.accent : colors.inkMuted }]}>
-        {activity.isDone ? "✓" : "○"}
-      </Text>
-      <Text
-        style={[
-          styles.rowTitle,
-          { color: activity.isDone ? colors.inkMuted : colors.ink },
-          activity.isDone && styles.doneTitle,
-        ]}
-      >
-        {activity.title}
-      </Text>
-      {activity.minutes > 0 ? (
-        <Text style={{ color: colors.inkMuted }}>{formatMinutes(activity.minutes)}</Text>
-      ) : null}
-    </Pressable>
-  );
-}
+const DELETE_FAILED = "Could not delete the activity. Please try again.";
 
 /** One day's activities, today first; the arrows step through other days. */
 export function TodayScreen() {
@@ -73,7 +32,9 @@ export function TodayScreen() {
   const date = today ? addDays(today, dayOffset) : undefined;
   const activities = useDayActivities(date);
   const tick = useTickActivity();
+  const deleteActivity = useDeleteActivity();
   const [isAdding, setIsAdding] = useState(false);
+  const [editing, setEditing] = useState<Activity | undefined>();
   const shown = useActivitiesWithWaitingSaves(date, activities.data);
   const items = shown ?? [];
   const doneCount = items.filter((activity) => activity.isDone).length;
@@ -83,6 +44,7 @@ export function TodayScreen() {
   const showDay = (offset: number) => {
     // A half-typed activity belongs to the day it was started on.
     setIsAdding(false);
+    setEditing(undefined);
     setDayOffset(offset);
   };
 
@@ -99,8 +61,15 @@ export function TodayScreen() {
         renderItem={({ item }) => (
           <ActivityRow
             activity={item}
-            onToggle={(activity) => {
-              void tick.tick(activity, !activity.isDone);
+            onToggle={() => {
+              void tick.tick(item, !item.isDone);
+            }}
+            onEdit={() => {
+              setIsAdding(false);
+              setEditing(item);
+            }}
+            onDelete={() => {
+              deleteActivity.remove(item);
             }}
           />
         )}
@@ -148,21 +117,35 @@ export function TodayScreen() {
             <OfflineNotice />
             <WaitingSaves />
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
+            {date && editing ? (
+              <ActivityForm
+                // A new form per activity, so its fields start from that activity.
+                key={editing.id}
+                date={date}
+                activity={editing}
+                onClose={() => {
+                  setEditing(undefined);
+                }}
+              />
+            ) : null}
             {date && isAdding ? (
-              <AddActivityForm
+              <ActivityForm
                 date={date}
                 onClose={() => {
                   setIsAdding(false);
                 }}
               />
             ) : null}
-            {date && !isAdding ? (
+            {date && !isAdding && !editing ? (
               <Button
                 label="Add activity"
                 onPress={() => {
                   setIsAdding(true);
                 }}
               />
+            ) : null}
+            {deleteActivity.isError ? (
+              <Notice message={requestErrorMessage(deleteActivity.error, DELETE_FAILED)} />
             ) : null}
             {tick.isError ? (
               <Notice message={requestErrorMessage(tick.error, TICK_FAILED)} />
@@ -187,17 +170,4 @@ const styles = StyleSheet.create({
   header: { gap: SPACING.xs, marginBottom: SPACING.md },
   title: { fontSize: 28, fontWeight: "700" },
   progress: { fontSize: 16, fontWeight: "600", marginTop: SPACING.sm },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: RADIUS,
-    borderWidth: 1,
-    minHeight: MIN_TOUCH_SIZE,
-  },
-  mark: { fontSize: 18, width: 20, textAlign: "center" },
-  rowTitle: { flex: 1, fontSize: 16 },
-  doneTitle: { textDecorationLine: "line-through" },
-  pressed: { opacity: 0.7 },
 });

@@ -10,7 +10,7 @@ const WHOLE_NUMBER = /^\d+$/;
 const NO_MINUTES = 0;
 
 /** Title and minutes as typed; minutes arrive as text from the number pad. */
-export const addActivityFormSchema = z.object({
+export const activityFormSchema = z.object({
   title: z
     .string()
     .trim()
@@ -26,5 +26,3 @@ export const addActivityFormSchema = z.object({
   Pick<components["schemas"]["CreateActivityRequest"], "title" | "minutes">,
   { title: string; minutes: string }
 >;
-
-export type AddActivityValues = z.output<typeof addActivityFormSchema>;

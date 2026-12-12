@@ -62,6 +62,39 @@ export function useTickActivity() {
   };
 }
 
+/** Changes an activity's title and minutes. Offline it is queued and the form closes. */
+export function useEditActivity() {
+  const mutation = useMutation(useActivityWrites().update);
+  return {
+    ...mutation,
+    save: (
+      activity: Activity,
+      changes: { title: string; minutes: number },
+      callbacks?: SendOrQueueCallbacks,
+    ) => {
+      sendOrQueue(
+        mutation,
+        { params: { path: { activityId: activity.id } }, body: changes },
+        callbacks,
+      );
+    },
+  };
+}
+
+/**
+ * Deletes an activity. It goes from the list at once, because the list includes waiting saves,
+ * and comes back if the server refuses.
+ */
+export function useDeleteActivity() {
+  const mutation = useMutation(useActivityWrites().delete);
+  return {
+    ...mutation,
+    remove: (activity: Activity) => {
+      sendOrQueue(mutation, { params: { path: { activityId: activity.id } } });
+    },
+  };
+}
+
 /** Activity saves not yet confirmed by the server, oldest first: queued offline or being sent. */
 function usePendingActivityWrites(): PendingActivityWrite[] {
   const writes = useMutationState({
