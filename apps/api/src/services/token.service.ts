@@ -14,6 +14,12 @@ export interface TokenServiceConfig {
   accessTokenTtlSeconds: number;
 }
 
+export interface IssuedAccessToken {
+  token: string;
+  /** The token's `exp`, so the mobile app knows when to refresh (ADR 0026). */
+  expiresAt: Date;
+}
+
 export interface GeneratedRefreshToken {
   /** Goes to the user's cookie only. */
   token: string;
@@ -33,16 +39,18 @@ export class TokenService {
   }
 
   /** Signs a short-lived JWT whose subject is the user ID. */
-  async issueAccessToken(userId: string): Promise<string> {
+  async issueAccessToken(userId: string): Promise<IssuedAccessToken> {
     const issuedAtSeconds = Math.floor(this.clock.now().getTime() / MS_PER_SECOND);
-    return new SignJWT({})
+    const expiresAtSeconds = issuedAtSeconds + this.config.accessTokenTtlSeconds;
+    const token = await new SignJWT({})
       .setProtectedHeader({ alg: ALGORITHM })
       .setSubject(userId)
       .setIssuer(ISSUER)
       .setAudience(AUDIENCE)
       .setIssuedAt(issuedAtSeconds)
-      .setExpirationTime(issuedAtSeconds + this.config.accessTokenTtlSeconds)
+      .setExpirationTime(expiresAtSeconds)
       .sign(this.key);
+    return { token, expiresAt: new Date(expiresAtSeconds * MS_PER_SECOND) };
   }
 
   /** Returns the user ID from a valid access token, or throws UnauthorizedError. */

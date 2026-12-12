@@ -1,21 +1,13 @@
 import type { Request, Response } from "express";
 import { UnauthorizedError } from "../errors/app-errors.js";
 import { getContractBody } from "../http/contract-types.js";
-import {
-  clearSessionCookies,
-  clearTicketCookie,
-  readRefreshToken,
-  readTicket,
-  type SessionCookieConfig,
-  setSessionCookies,
-  setTicketCookie,
-} from "../http/session-cookies.js";
+import { createClientSession } from "../http/client-session.js";
+import type { SessionCookieConfig } from "../http/session-cookies.js";
 import type { AuthService } from "../services/auth.service.js";
 import type { PasswordResetService } from "../services/password-reset.service.js";
 import type { RegistrationService } from "../services/registration.service.js";
 import type { AuthResult } from "../services/session.js";
 import type { SessionService } from "../services/session.service.js";
-import { TICKET_TTL_MS } from "../services/verification-code.service.js";
 import { toUserResponse } from "./user-response.js";
 
 const HTTP_ACCEPTED = 202;
@@ -48,20 +40,15 @@ export function createAuthController(
   services: AuthControllerServices,
   cookieConfig: SessionCookieConfig,
 ): AuthController {
-  const sendLoggedIn = (res: Response, { user, session }: AuthResult) => {
-    clearTicketCookie(res, cookieConfig);
-    setSessionCookies(res, session, cookieConfig);
-    res.json(toUserResponse(user));
-  };
+  const client = createClientSession(cookieConfig);
 
-  const sendTicket = (res: Response, ticket: string) => {
-    setTicketCookie(res, ticket, { ...cookieConfig, ticketTtlMs: TICKET_TTL_MS });
-    res.status(HTTP_NO_CONTENT).end();
+  const sendLoggedIn = (req: Request, res: Response, { user, session }: AuthResult) => {
+    client.sendSignedIn(req, res, toUserResponse(user), session);
   };
 
   /** The ticket from the code step, or 401 telling the user to start that step again. */
   const requireTicket = (req: Request): string => {
-    const ticket = readTicket(req);
+    const ticket = client.readTicket(req);
     if (!ticket) throw new UnauthorizedError("This step has expired. Please start again.");
     return ticket;
   };
@@ -74,12 +61,13 @@ export function createAuthController(
 
     verifyEmail: async (req, res) => {
       const { email, code } = getContractBody<"verifyEmail">(req);
-      sendTicket(res, await services.registration.verifyEmail(email, code));
+      client.sendTicket(req, res, await services.registration.verifyEmail(email, code));
     },
 
     completeRegistration: async (req, res) => {
       const { password } = getContractBody<"completeRegistration">(req);
       sendLoggedIn(
+        req,
         res,
         await services.registration.completeRegistration(requireTicket(req), password),
       );
@@ -92,25 +80,24 @@ export function createAuthController(
 
     login: async (req, res) => {
       const { email, password } = getContractBody<"login">(req);
-      sendLoggedIn(res, await services.auth.login(email, password));
+      sendLoggedIn(req, res, await services.auth.login(email, password));
     },
 
     refresh: async (req, res) => {
-      const refreshToken = readRefreshToken(req);
+      const refreshToken = client.readRefreshToken(req);
       if (!refreshToken) throw new UnauthorizedError("Not logged in");
       try {
-        setSessionCookies(res, await services.sessions.refresh(refreshToken), cookieConfig);
+        client.sendRefreshed(req, res, await services.sessions.refresh(refreshToken));
       } catch (error) {
         // A dead refresh token should not linger in the browser.
-        clearSessionCookies(res, cookieConfig);
+        client.clear(req, res);
         throw error;
       }
-      res.status(HTTP_NO_CONTENT).end();
     },
 
     logout: async (req, res) => {
-      await services.sessions.end(readRefreshToken(req));
-      clearSessionCookies(res, cookieConfig);
+      await services.sessions.end(client.readRefreshToken(req));
+      client.clear(req, res);
       res.status(HTTP_NO_CONTENT).end();
     },
 
@@ -121,12 +108,16 @@ export function createAuthController(
 
     verifyPasswordResetCode: async (req, res) => {
       const { email, code } = getContractBody<"verifyPasswordResetCode">(req);
-      sendTicket(res, await services.passwordReset.verifyCode(email, code));
+      client.sendTicket(req, res, await services.passwordReset.verifyCode(email, code));
     },
 
     confirmPasswordReset: async (req, res) => {
       const { password } = getContractBody<"confirmPasswordReset">(req);
-      sendLoggedIn(res, await services.passwordReset.confirmReset(requireTicket(req), password));
+      sendLoggedIn(
+        req,
+        res,
+        await services.passwordReset.confirmReset(requireTicket(req), password),
+      );
     },
   };
 }

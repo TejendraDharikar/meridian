@@ -1,8 +1,9 @@
 import type { UserRecord } from "../repositories/user.repository.js";
 
-/** Tokens for one logged-in browser. Controllers turn this into cookies. */
+/** Tokens for one logged-in browser or phone. Controllers send them as cookies or in the body. */
 export interface Session {
   accessToken: string;
+  accessTokenExpiresAt: Date;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
 }

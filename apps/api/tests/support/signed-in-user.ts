@@ -25,6 +25,6 @@ export async function createSignedInUser(
       emailVerifiedAt: new Date(),
     },
   });
-  const accessToken = await services.tokens.issueAccessToken(user.id);
+  const { token: accessToken } = await services.tokens.issueAccessToken(user.id);
   return { userId: user.id, cookie: `${ACCESS_TOKEN_COOKIE}=${accessToken}` };
 }
