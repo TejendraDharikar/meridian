@@ -1,8 +1,8 @@
 # Mobile app plan
 
 How Meridian reaches phones. The installable web app is being built, with offline use added in
-steps ([ADR 0025](adr/0025-installable-offline-web-app.md)). The native app is not started; when it
-starts, its decisions go into an ADR in `docs/adr/`, and this file is updated to point at it.
+steps ([ADR 0025](adr/0025-installable-offline-web-app.md)). The native app has started, Android
+first: how it signs in is decided in [ADR 0026](adr/0026-mobile-app-sign-in.md).
 
 Store fees and rules were written down on 2026-11-29. Check them before starting.
 
@@ -63,7 +63,8 @@ Today's design is built for a browser, and a native app cannot use it as is:
   website's server holds (ADR 0012). A secret built into an app can be extracted, so the app cannot
   carry it.
 
-Options, to settle in an ADR before writing mobile code:
+Settled in [ADR 0026](adr/0026-mobile-app-sign-in.md): option A, with the sign-in limit counted per
+account as well as per IP. The options were:
 
 | Option                                                                                 | Notes                                                                                                                                                                                                                                                                 |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -105,14 +106,17 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 ## Before starting Phase 2
 
 - [ ] Phase 1 is live, and users are asking for reminders, widgets or biometric unlock.
-- [ ] Write the ADR for mobile sign-in (option A or B above) and get it approved.
+- [x] Write the ADR for mobile sign-in (option A or B above) and get it approved: ADR 0026.
 - [ ] Client-made IDs on the create endpoints (Phase 1, step 3) are in place.
 - [ ] Create the Apple and Google developer accounts.
 - [ ] Prepare store listings: screenshots, a privacy policy, and the data-safety answers both stores
       ask for (Meridian stores financial data, which the forms ask about).
 
+## Decided
+
+- Android first, iPhone later (decided 2026-12-12). Android is the larger market in Nepal.
+
 ## Open questions
 
-- iPhone and Android at the same time, or Android first? Android is the larger market in Nepal.
 - Should the money screen require biometric unlock by default?
 - How long should offline entries be kept on the phone if they cannot be sent?
