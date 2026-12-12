@@ -2,7 +2,10 @@
   "extends": ["@meridian/config/tsconfig/base.json", "expo/tsconfig.base"],
   "compilerOptions": {
     "types": ["jest"],
-    "paths": { "@/*": ["./src/*"], "@tests/*": ["./tests/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@tests/*": ["./tests/*"]
+    }
   },
-  "include": ["src", "tests", "jest.config.js", "expo-env.d.ts"]
+  "include": ["src", "tests", "jest.config.js"]
 }
