@@ -100,5 +100,3 @@ Steps 2 to 4 record their decisions here or in their own ADR when they start.
   the unlocked phone or browser profile could read it there. Logging out removes it.
 - A native app remains the plan for push reminders, widgets and biometric unlock. The mobile plan is
   updated to match.
-- Serwist and its build helpers are new dependencies. Confirm they are on Skillprompt's approved
-  technology list, as the mobile plan already asks for Expo.

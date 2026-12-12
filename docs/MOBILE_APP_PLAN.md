@@ -105,7 +105,6 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 ## Before starting Phase 2
 
 - [ ] Phase 1 is live, and users are asking for reminders, widgets or biometric unlock.
-- [ ] Confirm Expo and React Native are on Skillprompt's approved technology list.
 - [ ] Write the ADR for mobile sign-in (option A or B above) and get it approved.
 - [ ] Client-made IDs on the create endpoints (Phase 1, step 3) are in place.
 - [ ] Create the Apple and Google developer accounts.

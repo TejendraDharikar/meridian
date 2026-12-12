@@ -131,7 +131,6 @@ web quick-add box
 
 ## Before starting
 
-- [ ] Confirm `@anthropic-ai/sdk` is on Skillprompt's approved technology list.
 - [ ] Create an API key with a monthly spend limit, store it on Render, and write the key's rotation
       steps in `docs/RUNBOOK.md`.
 - [ ] Collect 30 to 50 real sentences, with the expected form values, as a test set for accuracy.
