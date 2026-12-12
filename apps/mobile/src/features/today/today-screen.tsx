@@ -91,6 +91,9 @@ export function TodayScreen() {
           />
         )}
         contentContainerStyle={styles.content}
+        // The add form opens with the keyboard up; without this, the first tap on a button or
+        // choice only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
