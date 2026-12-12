@@ -1,21 +1,95 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Notice } from "@/components/notice";
 import { LogoutButton } from "@/features/auth/logout-button";
+import { useToday } from "@/features/today/use-today";
+import { formatMonth, monthOf } from "@/lib/dates";
+import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
+import { MoneySummary } from "./money-summary";
+import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
+import { TransactionRow } from "./transaction-row";
+import { useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
 
-/** This month's money. Log out lives here until there is a settings screen. */
+const LOAD_FAILED = "Could not load this month's money. Pull down to try again.";
+
+/** This month's totals and transactions, by day. Log out lives here until there is a settings screen. */
 export function MoneyScreen() {
   const colors = useColors();
+  const today = useToday();
+  const month = today ? monthOf(today) : undefined;
+  const summary = useMonthSummary(month);
+  const transactions = useMonthTransactions(month);
+  const categories = useCategoriesById();
+  const items = transactions.data?.pages.flatMap((page) => page.items) ?? [];
+  const sections = groupByDay(items).map((day) => ({
+    title: today ? dayHeading(day.date, today) : day.date,
+    net: formatDayNet(day.transactions),
+    data: day.transactions,
+  }));
+  const error = summary.error ?? transactions.error ?? categories.error;
+  const isRefreshing = summary.isRefetching || transactions.isRefetching;
+
+  const refresh = () => {
+    void summary.refetch();
+    void transactions.refetch();
+    void categories.refetch();
+  };
+
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
-          Money
-        </Text>
-        <View style={styles.footer}>
-          <LogoutButton />
-        </View>
-      </ScrollView>
+      <SectionList
+        testID="transactions"
+        sections={sections}
+        keyExtractor={(transaction) => transaction.id}
+        renderItem={({ item }) => (
+          <TransactionRow
+            transaction={item}
+            category={item.categoryId ? categories.data?.get(item.categoryId) : undefined}
+          />
+        )}
+        renderSectionHeader={({ section }) => (
+          <View style={styles.dayHeader}>
+            <Text accessibilityRole="header" style={[styles.dayTitle, { color: colors.ink }]}>
+              {section.title}
+            </Text>
+            <Text style={{ color: colors.inkMuted }}>{section.net}</Text>
+          </View>
+        )}
+        contentContainerStyle={styles.content}
+        stickySectionHeadersEnabled={false}
+        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+        onEndReached={() => {
+          if (transactions.hasNextPage && !transactions.isFetchingNextPage) {
+            void transactions.fetchNextPage();
+          }
+        }}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
+              Money
+            </Text>
+            {month ? <Text style={{ color: colors.inkMuted }}>{formatMonth(month)}</Text> : null}
+            {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
+            {summary.data ? <MoneySummary totals={summary.data} /> : null}
+          </View>
+        }
+        ListEmptyComponent={
+          error && !transactions.data ? undefined : (
+            <Text style={{ color: colors.inkMuted }}>
+              {transactions.data ? "No transactions this month yet." : "Loading…"}
+            </Text>
+          )
+        }
+        ListFooterComponent={
+          <View style={styles.footer}>
+            {transactions.isFetchingNextPage ? (
+              <Text style={{ color: colors.inkMuted }}>Loading more…</Text>
+            ) : null}
+            <LogoutButton />
+          </View>
+        }
+      />
     </SafeAreaView>
   );
 }
@@ -23,6 +97,14 @@ export function MoneyScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: SPACING.lg, gap: SPACING.sm },
+  header: { gap: SPACING.sm, marginBottom: SPACING.sm },
   title: { fontSize: 28, fontWeight: "700" },
-  footer: { marginTop: SPACING.lg },
+  dayHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginTop: SPACING.md,
+  },
+  dayTitle: { fontSize: 17, fontWeight: "600" },
+  footer: { marginTop: SPACING.lg, gap: SPACING.md },
 });

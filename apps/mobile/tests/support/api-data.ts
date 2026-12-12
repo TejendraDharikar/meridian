@@ -42,3 +42,40 @@ export function problem(
     headers: { "Content-Type": "application/problem+json", ...headers },
   });
 }
+
+type Transaction = components["schemas"]["Transaction"];
+type Category = components["schemas"]["Category"];
+
+let nextTransaction = 1;
+
+export function makeTransaction(overrides: Partial<Transaction> = {}): Transaction {
+  const id = `0199d5b2-6c7a-7f00-9000-${String(nextTransaction++).padStart(12, "0")}`;
+  return {
+    id,
+    type: "EXPENSE",
+    amountMinor: 45_000,
+    currency: "NPR",
+    date: "2026-12-12",
+    categoryId: null,
+    note: null,
+    recurringTransactionId: null,
+    createdAt: "2026-12-12T01:00:00.000Z",
+    updatedAt: "2026-12-12T01:00:00.000Z",
+    ...overrides,
+  };
+}
+
+let nextCategory = 1;
+
+export function makeCategory(overrides: Partial<Category> = {}): Category {
+  const id = `0199d5b2-6c7a-7f00-a000-${String(nextCategory++).padStart(12, "0")}`;
+  return {
+    id,
+    kind: "EXPENSE",
+    name: "Food",
+    color: "#0e7c86",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}

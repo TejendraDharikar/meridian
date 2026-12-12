@@ -1,4 +1,13 @@
-import { formatMinutes, todayInTimeZone } from "@/lib/dates";
+import {
+  addDays,
+  addMonths,
+  formatMinutes,
+  formatMonth,
+  formatShortDate,
+  monthOf,
+  monthRange,
+  todayInTimeZone,
+} from "@/lib/dates";
 
 describe("todayInTimeZone", () => {
   // 20:00 UTC on the 11th is already 01:45 on the 12th in Kathmandu (UTC+5:45).
@@ -18,5 +27,23 @@ describe("formatMinutes", () => {
     [90, "1h 30m"],
   ])("shows %i minutes as %s", (minutes, shown) => {
     expect(formatMinutes(minutes)).toBe(shown);
+  });
+});
+
+describe("month helpers", () => {
+  it("finds a month's first and last day, leap years included", () => {
+    expect(monthRange("2026-12")).toEqual({ first: "2026-12-01", last: "2026-12-31" });
+    expect(monthRange("2028-02")).toEqual({ first: "2028-02-01", last: "2028-02-29" });
+  });
+
+  it("steps across a year end", () => {
+    expect(addMonths("2026-12", 1)).toBe("2027-01");
+    expect(addDays("2027-01-01", -1)).toBe("2026-12-31");
+    expect(monthOf("2026-12-12")).toBe("2026-12");
+  });
+
+  it("formats months and short dates for headings", () => {
+    expect(formatMonth("2026-12")).toBe("December 2026");
+    expect(formatShortDate("2026-11-20")).toBe("Fri 20 Nov");
   });
 });

@@ -3,6 +3,8 @@ export type CalendarDate = string;
 
 // en-CA formats dates as YYYY-MM-DD.
 const ISO_DATE_LOCALE = "en-CA";
+const DISPLAY_LOCALE = "en-GB";
+const MS_PER_DAY = 86_400_000;
 const MINUTES_PER_HOUR = 60;
 
 /** Today's date where the user lives, which may differ from the phone's own time zone. */
@@ -22,4 +24,52 @@ export function formatMinutes(totalMinutes: number): string {
   if (hours === 0) return `${String(minutes)}m`;
   if (minutes === 0) return `${String(hours)}h`;
   return `${String(hours)}h ${String(minutes)}m`;
+}
+
+// The month helpers below are copies from apps/web/src/lib/calendar-date.ts. A day has no time
+// zone, so arithmetic happens at UTC midnight, which never shifts the day.
+
+/** A calendar month as `YYYY-MM`, matching the API's CalendarMonth. */
+export type CalendarMonth = string;
+
+function toUtcDate(date: CalendarDate): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+export function addDays(date: CalendarDate, days: number): CalendarDate {
+  return new Date(toUtcDate(date).getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+export function monthOf(date: CalendarDate): CalendarMonth {
+  return date.slice(0, 7);
+}
+
+export function addMonths(month: CalendarMonth, months: number): CalendarMonth {
+  const value = toUtcDate(`${month}-01`);
+  value.setUTCMonth(value.getUTCMonth() + months);
+  return value.toISOString().slice(0, 7);
+}
+
+/** First and last day of a month, for date-range queries. */
+export function monthRange(month: CalendarMonth): { first: CalendarDate; last: CalendarDate } {
+  return { first: `${month}-01`, last: addDays(`${addMonths(month, 1)}-01`, -1) };
+}
+
+/** For headings, e.g. "November 2026". */
+export function formatMonth(month: CalendarMonth): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(toUtcDate(`${month}-01`));
+}
+
+/** For list headings, e.g. "Sat 28 Nov". */
+export function formatShortDate(date: CalendarDate): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(toUtcDate(date));
 }
