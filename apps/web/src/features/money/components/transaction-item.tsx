@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RowActions } from "@/components/ui/row-actions";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
+import { WaitingLabel } from "@/components/ui/waiting-label";
 import type { Category } from "@/features/categories/types";
 import { formatShortDate } from "@/lib/calendar-date";
 import { formatMoney } from "@/lib/money";
@@ -17,6 +18,8 @@ interface TransactionItemProps {
   category: Category | undefined;
   /** How often the rule that recorded it repeats, if a rule did. */
   repeatFrequency?: RecurrenceFrequency | undefined;
+  /** True while a save of this transaction waits to reach the server (ADR 0025). */
+  isWaiting?: boolean;
 }
 
 /** "−NPR 500.00" for money out, "+NPR 500.00" for money in. */
@@ -52,7 +55,7 @@ function ConfirmTransactionDelete({
           : undefined
       }
       onConfirm={() => {
-        deleteTransaction.mutate({ params: { path: { transactionId: transaction.id } } });
+        deleteTransaction.save({ params: { path: { transactionId: transaction.id } } });
       }}
       onCancel={onCancel}
     >
@@ -64,7 +67,12 @@ function ConfirmTransactionDelete({
 type RowMode = "view" | "edit" | "confirmDelete";
 
 /** One transaction: amount, category, date and note, with edit in place and confirmed delete. */
-export function TransactionItem({ transaction, category, repeatFrequency }: TransactionItemProps) {
+export function TransactionItem({
+  transaction,
+  category,
+  repeatFrequency,
+  isWaiting = false,
+}: TransactionItemProps) {
   const [mode, setMode] = useState<RowMode>("view");
   const description = describeTransaction(transaction, category);
   const showView = () => {
@@ -117,6 +125,7 @@ export function TransactionItem({ transaction, category, repeatFrequency }: Tran
               {repeatsTag(repeatFrequency)}
             </span>
           ) : null}
+          {isWaiting ? <WaitingLabel /> : null}
         </p>
         {transaction.note ? <p className="text-sm break-words">{transaction.note}</p> : null}
         <RowActions

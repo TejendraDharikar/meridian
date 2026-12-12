@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import { TransactionForm } from "@/features/money/components/transaction-form";
 import { apiUrl } from "@tests/support/api-url";
+import { ANY_CLIENT_ID } from "@tests/support/client-id";
 import { useFakeMoneyApi } from "@tests/support/fake-money-api";
 import { problem, PROBLEM_HEADERS } from "@tests/support/fixtures";
 import { FOOD, makeTransaction, SALARY } from "@tests/support/money-fixtures";
@@ -66,8 +67,10 @@ describe("TransactionForm (add)", () => {
           method: "POST",
           path: "/v1/transactions",
           body: {
+            id: ANY_CLIENT_ID,
             type: "EXPENSE",
             amountMinor: 125_050,
+            currency: "NPR",
             date: DATE,
             categoryId: FOOD.id,
             note: "Lunch",
@@ -95,7 +98,13 @@ describe("TransactionForm (add)", () => {
     await user.type(screen.getByLabelText("Amount (NPR)"), "500");
     await user.click(screen.getByRole("button", { name: "Add transaction" }));
     await waitFor(() => {
-      expect(requests[0]?.body).toEqual({ type: "INCOME", amountMinor: 50_000, date: DATE });
+      expect(requests[0]?.body).toEqual({
+        id: ANY_CLIENT_ID,
+        type: "INCOME",
+        amountMinor: 50_000,
+        currency: "NPR",
+        date: DATE,
+      });
     });
   });
 

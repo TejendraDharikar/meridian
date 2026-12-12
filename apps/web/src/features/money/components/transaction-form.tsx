@@ -122,7 +122,7 @@ export function TransactionForm({
       showServerFieldErrors(error, setError);
     };
     if (transaction) {
-      updateTransaction.mutate(
+      updateTransaction.save(
         {
           params: { path: { transactionId: transaction.id } },
           body: {
@@ -133,22 +133,22 @@ export function TransactionForm({
             note: note || null,
           },
         },
-        { onSuccess: () => onClose?.(), onError },
+        { onDone: () => onClose?.(), onError },
       );
       return;
     }
-    createTransaction.mutate(
+    createTransaction.save(
       {
-        body: {
-          type: values.type,
-          amountMinor,
-          date: values.date,
-          ...(values.categoryId ? { categoryId: values.categoryId } : {}),
-          ...(note ? { note } : {}),
-        },
+        type: values.type,
+        amountMinor,
+        // Sent even though the server would default to it, so a waiting entry shows it too.
+        currency: amountCurrency,
+        date: values.date,
+        ...(values.categoryId ? { categoryId: values.categoryId } : {}),
+        ...(note ? { note } : {}),
       },
       {
-        onSuccess: () => {
+        onDone: () => {
           reset({ ...defaultValuesFor(undefined, values.date), type: values.type });
           onClose?.();
         },
