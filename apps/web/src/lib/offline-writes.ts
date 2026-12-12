@@ -1,0 +1,108 @@
+import { type Mutation, type MutationOptions, onlineManager } from "@tanstack/react-query";
+
+/**
+ * Saves that can wait for a connection (ADR 0025, step 4). Offline they pause instead of failing,
+ * are kept on the device with the saved data, and are sent one at a time, in the order they were
+ * made, once the connection returns.
+ */
+
+/** First part of every waiting save's mutation key, so they can be found in the mutation cache. */
+export const OFFLINE_WRITE_KEY = "offline-write";
+
+/** Saves in one scope run one at a time, so "add, then edit" reaches the server in that order. */
+const OFFLINE_WRITE_SCOPE = { id: OFFLINE_WRITE_KEY };
+
+/** A dropped connection is retried a few times before the save fails; the server's "no" is not. */
+const MAX_NETWORK_RETRIES = 3;
+
+/** Variables every waiting save carries, so the app can tell queued saves from live ones. */
+export interface OfflineWriteVariables {
+  /**
+   * True when the save was made offline and queued. Its form had closed by the time the server
+   * answered, so a refusal is shown in the app-wide notice instead.
+   */
+  queuedWhileOffline?: boolean;
+}
+
+export type OfflineWriteKey = readonly [typeof OFFLINE_WRITE_KEY, string];
+
+export function offlineWriteKey(name: string): OfflineWriteKey {
+  return [OFFLINE_WRITE_KEY, name];
+}
+
+/** fetch rejects with a TypeError when the request never reached the server. */
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError;
+}
+
+/** A dropped connection is worth retrying; the server's answer would only be the same again. */
+export function shouldRetryOfflineWrite(failureCount: number, error: unknown): boolean {
+  return isNetworkError(error) && failureCount < MAX_NETWORK_RETRIES;
+}
+
+export interface OfflineWriteDefinition<Variables extends OfflineWriteVariables, Data> {
+  name: string;
+  send: (variables: Variables) => Promise<Data>;
+  /** Refetches what the save changed. Runs whether the server accepted or refused it. */
+  refresh: () => Promise<unknown>;
+}
+
+/**
+ * The options for one kind of waiting save. Hooks use them directly, and the app registers them
+ * as mutation defaults so saves restored after a reload still know how to send themselves.
+ */
+export function offlineWriteOptions<Variables extends OfflineWriteVariables, Data>({
+  name,
+  send,
+  refresh,
+}: OfflineWriteDefinition<Variables, Data>): MutationOptions<Data, Error, Variables> {
+  return {
+    mutationKey: offlineWriteKey(name),
+    mutationFn: send,
+    networkMode: "online",
+    scope: OFFLINE_WRITE_SCOPE,
+    retry: shouldRetryOfflineWrite,
+    // Awaited, so the save counts as waiting until the refreshed data holds it: the screen never
+    // shows a gap between the two.
+    onSettled: refresh,
+  };
+}
+
+export function isOfflineWrite(mutation: Mutation): boolean {
+  return mutation.options.mutationKey?.[0] === OFFLINE_WRITE_KEY;
+}
+
+/** The parts of a mutation hook that `sendOrQueue` needs. */
+interface MutationHandle<Variables> {
+  mutate: (
+    variables: Variables,
+    callbacks: { onSuccess?: () => void; onError?: (error: unknown) => void },
+  ) => void;
+  reset: () => void;
+}
+
+export interface SendOrQueueCallbacks {
+  /** Saved, or queued to be sent later: either way the form can close. */
+  onDone?: () => void;
+  /** The server refused a live save; the form shows why. */
+  onError?: (error: unknown) => void;
+}
+
+/**
+ * Sends a save now, or, offline, queues it and lets the form move on at once. A queued save is
+ * detached from the form (`reset`), so the form does not stay busy, and a later refusal shows in
+ * the app-wide notice rather than in a form that has closed.
+ */
+export function sendOrQueue<Variables extends OfflineWriteVariables>(
+  mutation: MutationHandle<Variables>,
+  variables: Variables,
+  { onDone, onError }: SendOrQueueCallbacks = {},
+): void {
+  if (onlineManager.isOnline()) {
+    mutation.mutate(variables, { onSuccess: onDone, onError });
+    return;
+  }
+  mutation.mutate({ ...variables, queuedWhileOffline: true }, {});
+  mutation.reset();
+  onDone?.();
+}
