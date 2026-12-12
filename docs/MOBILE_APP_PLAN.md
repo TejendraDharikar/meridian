@@ -112,7 +112,12 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 3. **Done:** adding and ticking activities on Today. A tick shows at once and goes back if the save
    fails; a new activity carries an ID made on the phone, so a retry cannot add it twice. Changes
    need a connection for now.
-4. Next: Money. Then offline changes on the phone, as the website keeps them (ADR 0025).
+4. **Done:** Money, behind Today and Money tabs. It shows this month's totals per currency and its
+   transactions by day, with more loaded on scroll. Adding one (expense or income, amount, optional
+   category and note) shows at once with a phone-made ID; a long press deletes one after a confirm,
+   and it comes back if the delete fails. Other months, editing, budgets and recurring are left for
+   later. Changes need a connection for now.
+5. Next: offline changes on the phone, as the website keeps them (ADR 0025).
 
 ## Before starting Phase 2
 
