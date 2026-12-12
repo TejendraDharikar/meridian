@@ -24,7 +24,7 @@ Offline support comes to the web app first, in steps:
 3. **Client-made IDs on create endpoints**, contract first, so a retried save never makes a
    duplicate (below).
 4. **Offline writes for Today and Money:** saves wait on the device and are sent in order when the
-   connection returns.
+   connection returns (below).
 
 Steps 2 to 4 record their decisions here or in their own ADR when they start.
 
@@ -115,6 +115,40 @@ and, with server-made IDs, saves the entry twice.
   between a lost answer and its retry, the retry saves it again. That needs both within seconds,
   so there are no tombstones for it.
 
+### Step 4: offline writes for Today and Money
+
+Adding, editing, ticking and deleting activities and transactions work offline. Moving unfinished
+activities, routines and every other screen still need a connection, as the offline notice says.
+
+- **Saves are TanStack Query mutations that pause offline.** Each kind of save is registered as a
+  mutation default (`apps/web/src/lib/offline-writes.ts`), so one restored after a reload still
+  knows how to send itself. All of them share one scope, so they run one at a time in the order
+  they were made: "add, then edit" never reaches the server as "edit, then add".
+- **They are kept with the saved data** from step 2, and resumed once it is restored. The copy is
+  written at most once a second, and at once when the page is left (`pagehide`), so closing the app
+  right after a change does not lose it.
+- **A save on its way when the page is left is kept as waiting** and sent again on the next visit.
+  Its answer may never have arrived. Sending twice is safe: a new entry carries its device-made ID
+  (step 3), an edit sets the same values again, and a delete treats 404 as done.
+- **Screens lay waiting saves over the server's data** instead of writing them into the cache.
+  The cached data stays exactly what the server sent, and a save the server refuses simply drops
+  out of the overlay. Waiting rows say "Waiting to send".
+- **Retries:** a dropped connection is retried up to 3 times; the server's "no" is not retried.
+- **Refused saves are shown, not lost silently.** A save queued offline that the server later
+  refuses appears in an app-wide notice naming the screen and the reason, until dismissed.
+- **A bar counts the changes still waiting,** and logging out with changes waiting asks first:
+  logging out deletes them from the device.
+- **Last write wins.** An edit made offline replaces whatever the server has, even if another
+  device changed it in between. There is no "the server's copy was newer" note yet; it comes when
+  two devices editing the same entry offline is a real problem.
+- **Known limits:**
+  - A deploy that changes the API contract drops the saved data, waiting saves included (the
+    buster from step 2). Saves made offline just before such a deploy are lost.
+  - When the session has expired, the saved data is cleared on the next call, waiting saves too.
+  - A save sent online whose connection then drops is retried, but is not marked as queued, so a
+    later refusal shows on its form only while the form is open.
+  - Money's totals and budgets change only once the server has the transaction.
+
 ## Consequences
 
 - The app installs from Chrome on Android (**Install app**) and from Safari on iPhone (**Share →
@@ -123,6 +157,8 @@ and, with server-made IDs, saves the entry twice.
 - iPhone has no background sync, and Safari can clear stored data for sites that are not on the
   home screen. Offline use (steps 2 to 4) is meant for the installed app.
 - A theme picked in Settings does not change the status bar colour; only the system setting does.
+- Changes made offline on Today and Money stay on the device until they are sent, and are lost if
+  the person logs out first (they are warned) or a contract change is deployed meanwhile.
 - Personal data now stays on the device for up to 7 days after the app was last used. Anyone with
   the unlocked phone or browser profile could read it there. Logging out removes it.
 - A native app remains the plan for push reminders, widgets and biometric unlock. The mobile plan is
