@@ -15,6 +15,12 @@ const OFFLINE_WRITE_SCOPE = { id: OFFLINE_WRITE_KEY };
 /** A dropped connection is retried a few times before the save fails; the server's "no" is not. */
 const MAX_NETWORK_RETRIES = 3;
 
+/**
+ * How long a finished save stays in memory. A refused one is shown until dismissed, so it must
+ * outlast the default 5 minutes for someone who put the phone away. Successful ones are tiny.
+ */
+const FINISHED_SAVE_KEPT_MS = 24 * 60 * 60 * 1000;
+
 /** Variables every waiting save carries, so the app can tell queued saves from live ones. */
 export interface OfflineWriteVariables {
   /**
@@ -62,6 +68,7 @@ export function offlineWriteOptions<Variables extends OfflineWriteVariables, Dat
     networkMode: "online",
     scope: OFFLINE_WRITE_SCOPE,
     retry: shouldRetryOfflineWrite,
+    gcTime: FINISHED_SAVE_KEPT_MS,
     // Awaited, so the save counts as waiting until the refreshed data holds it: the screen never
     // shows a gap between the two.
     onSettled: refresh,
@@ -70,6 +77,15 @@ export function offlineWriteOptions<Variables extends OfflineWriteVariables, Dat
 
 export function isOfflineWrite(mutation: Mutation): boolean {
   return mutation.options.mutationKey?.[0] === OFFLINE_WRITE_KEY;
+}
+
+/** Whether a save was queued offline (see `OfflineWriteVariables`). */
+export function wasQueuedWhileOffline(variables: unknown): boolean {
+  return (
+    typeof variables === "object" &&
+    variables !== null &&
+    Reflect.get(variables, "queuedWhileOffline") === true
+  );
 }
 
 /** The parts of a mutation hook that `sendOrQueue` needs. */

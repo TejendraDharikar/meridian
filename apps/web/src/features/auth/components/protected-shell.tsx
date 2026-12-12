@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { AppTabs } from "@/components/app-tabs";
 import { BrandMark } from "@/components/brand-mark";
 import { OfflineNotice } from "@/components/offline-notice";
+import { WaitingSaves } from "@/features/offline/components/waiting-saves";
 import { OfflineScreen } from "@/components/offline-screen";
 import { LoadError } from "@/components/ui/load-error";
 import { useIsOffline } from "@/lib/use-is-offline";
@@ -73,6 +74,7 @@ export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) 
         </div>
       </header>
       <OfflineNotice />
+      <WaitingSaves />
       <AppTabs />
       {/* tabIndex -1 lets the skip link move focus here, not only scroll. */}
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 focus:outline-none">

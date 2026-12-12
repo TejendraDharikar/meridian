@@ -17,7 +17,8 @@ describe("OfflineNotice", () => {
       onlineManager.setOnline(false);
     });
     expect(screen.getByRole("status")).toHaveTextContent(
-      "You're offline. You're seeing what's saved on this device, and changes need a connection.",
+      "You're offline. You're seeing what's saved on this device. Changes on Today and Money are " +
+        "kept and sent when you're back online; other changes need a connection.",
     );
 
     act(() => {
