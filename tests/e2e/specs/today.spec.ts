@@ -28,6 +28,8 @@ async function addActivity(page: Page, title: string, minutes: number, category?
   await form.getByLabel("Minutes").fill(String(minutes));
   if (category) await form.getByLabel("Category").selectOption({ label: category });
   await form.getByRole("button", { name: "Add activity" }).click();
+  // The row shows while the save is still on its way; the form closes once it is saved.
+  await expect(form).toHaveCount(0);
   await expect(activityCheckbox(page, title)).toBeVisible();
 }
 
