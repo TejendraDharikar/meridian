@@ -33,9 +33,9 @@ export interface OfflineWriteVariables {
   queuedWhileOffline?: boolean;
 }
 
-export type OfflineWriteKey = readonly [typeof OFFLINE_WRITE_KEY, string];
+type OfflineWriteKey = readonly [typeof OFFLINE_WRITE_KEY, string];
 
-export function offlineWriteKey(name: string): OfflineWriteKey {
+function offlineWriteKey(name: string): OfflineWriteKey {
   return [OFFLINE_WRITE_KEY, name];
 }
 

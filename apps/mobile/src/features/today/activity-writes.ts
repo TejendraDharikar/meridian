@@ -2,11 +2,7 @@ import type { components } from "@meridian/contract";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/lib/api-client";
 import { dataOrThrow } from "@/lib/api-result";
-import {
-  offlineWriteKey,
-  offlineWriteOptions,
-  type OfflineWriteVariables,
-} from "@/lib/offline-writes";
+import { offlineWriteOptions, type OfflineWriteVariables } from "@/lib/offline-writes";
 
 type Schemas = components["schemas"];
 
@@ -27,11 +23,6 @@ export const ACTIVITY_WRITE = {
   create: "createActivity",
   update: "updateActivity",
 } as const;
-
-export const ACTIVITY_WRITE_KEYS = {
-  create: offlineWriteKey(ACTIVITY_WRITE.create),
-  update: offlineWriteKey(ACTIVITY_WRITE.update),
-};
 
 /** First part of every day's activities key (see dayActivitiesKey). */
 const ALL_DAYS_KEY = ["activities"] as const;

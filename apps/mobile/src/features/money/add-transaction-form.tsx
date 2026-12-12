@@ -4,7 +4,7 @@ import { Button } from "@/components/button";
 import { ChoiceGroup, type Choice } from "@/components/choice-group";
 import { Notice } from "@/components/notice";
 import { TextField } from "@/components/text-field";
-import { monthOf, type CalendarDate } from "@/lib/dates";
+import type { CalendarDate } from "@/lib/dates";
 import { checkForm, type FieldErrors } from "@/lib/forms";
 import { makeClientId } from "@/lib/ids";
 import { getBodyFieldErrors, requestErrorMessage } from "@/lib/problem";
@@ -16,7 +16,8 @@ import {
   type TransactionType,
 } from "./transaction-form-schema";
 import type { Category } from "./use-money";
-import { useAddTransaction, type AddTransactionVariables } from "./use-transaction-writes";
+import type { NewTransactionBody } from "./transaction-writes";
+import { useAddTransaction } from "./use-transaction-writes";
 
 const ADD_FAILED = "Could not add the transaction. Please try again.";
 
@@ -45,10 +46,12 @@ function toRequest(
   { type, amount, categoryId, note }: TransactionFormOutput,
   id: string,
   date: CalendarDate,
-): AddTransactionVariables["body"] {
+  currency: string,
+): NewTransactionBody {
   return {
     id,
     type,
+    currency,
     amountMinor: amount,
     date,
     ...(categoryId === NO_CATEGORY ? {} : { categoryId }),
@@ -56,14 +59,17 @@ function toRequest(
   };
 }
 
-/** Type, amount, category and note for a new transaction today. Closes once it is saved. */
+/**
+ * Type, amount, category and note for a new transaction today. Closes once it is saved, or
+ * queued offline.
+ */
 export function AddTransactionForm({
   date,
   currency,
   categories,
   onClose,
 }: Readonly<AddTransactionFormProps>) {
-  const addTransaction = useAddTransaction(monthOf(date));
+  const addTransaction = useAddTransaction();
   const [type, setType] = useState<TransactionType>("EXPENSE");
   const [amount, setAmount] = useState("");
   const [categoryId, setCategoryId] = useState(NO_CATEGORY);
@@ -85,10 +91,7 @@ export function AddTransactionForm({
     const checked = checkForm(schema, { type, amount, categoryId, note });
     setFieldErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
-    addTransaction.mutate(
-      { body: toRequest(checked.values, draftId, date), currency },
-      { onSuccess: onClose },
-    );
+    addTransaction.save(toRequest(checked.values, draftId, date, currency), { onDone: onClose });
   };
 
   return (

@@ -6,6 +6,7 @@ import { createFakeDay } from "@tests/support/fake-day";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
+import { RETRY_WAIT_MS } from "@tests/support/wait";
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -33,9 +34,6 @@ async function addActivity(title: string, minutes = "") {
   if (minutes) await user.type(screen.getByLabelText("Minutes (optional)"), minutes);
   await user.press(screen.getByRole("button", { name: "Add" }));
 }
-
-// Longer than the first retry's one-second wait.
-const RETRY_WAIT_MS = 2500;
 
 describe("adding an activity on Today", () => {
   it("adds it to today with an ID made on the phone, then closes the form", async () => {

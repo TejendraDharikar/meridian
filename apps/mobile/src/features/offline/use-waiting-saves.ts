@@ -1,4 +1,5 @@
 import { useIsMutating, useMutationState, useQueryClient } from "@tanstack/react-query";
+import { TRANSACTION_WRITE } from "@/features/money/transaction-writes";
 import { ACTIVITY_WRITE } from "@/features/today/activity-writes";
 import { isOfflineWrite, wasQueuedWhileOffline } from "@/lib/offline-writes";
 import { getBodyFieldErrors, getProblemMessage } from "@/lib/problem";
@@ -8,9 +9,10 @@ export function useWaitingSaveCount(): number {
   return useIsMutating({ predicate: isOfflineWrite });
 }
 
-const SCREEN_BY_SAVE: ReadonlyMap<unknown, string> = new Map(
-  Object.values(ACTIVITY_WRITE).map((name) => [name, "Today"] as const),
-);
+const SCREEN_BY_SAVE: ReadonlyMap<unknown, string> = new Map([
+  ...Object.values(ACTIVITY_WRITE).map((name) => [name, "Today"] as const),
+  ...Object.values(TRANSACTION_WRITE).map((name) => [name, "Money"] as const),
+]);
 
 /** The server's explanation: its detail, else its first field error. */
 function reasonFor(error: unknown): string {

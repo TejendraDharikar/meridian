@@ -4,6 +4,7 @@ import { makeActivity, problem } from "@tests/support/api-data";
 import { createFakeDay } from "@tests/support/fake-day";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
+import { RETRY_WAIT_MS } from "@tests/support/wait";
 
 async function renderDay(day: ReturnType<typeof createFakeDay>) {
   const app = await renderScreen(<TodayScreen />, { session: makeSession(), answer: day.answer });
@@ -14,9 +15,6 @@ async function renderDay(day: ReturnType<typeof createFakeDay>) {
 async function tick(name: string) {
   await userEvent.setup().press(screen.getByRole("checkbox", { name }));
 }
-
-// Longer than the first retry's one-second wait.
-const RETRY_WAIT_MS = 2500;
 
 describe("ticking activities on Today", () => {
   it("ticks an activity done and saves it", async () => {

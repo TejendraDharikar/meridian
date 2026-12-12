@@ -14,3 +14,6 @@ export async function waitInAct(ms: number): Promise<void> {
 export function waitForListUpdates(): Promise<void> {
   return waitInAct(LIST_UPDATE_WAIT_MS);
 }
+
+/** Longer than an offline save's first automatic retry, one second after a dropped connection. */
+export const RETRY_WAIT_MS = 2500;

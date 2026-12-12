@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
@@ -14,7 +14,7 @@ import { AddTransactionForm } from "./add-transaction-form";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
 import { TransactionRow } from "./transaction-row";
-import { useDeleteTransaction } from "./use-transaction-writes";
+import { useDeleteTransaction, useTransactionsWithWaitingSaves } from "./use-transaction-writes";
 import { useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
 
 const DELETE_FAILED = "Could not delete the transaction. Please try again.";
@@ -28,10 +28,15 @@ export function MoneyScreen() {
   const [isAdding, setIsAdding] = useState(false);
   const month = today ? monthOf(today) : undefined;
   const summary = useMonthSummary(month);
-  const deleteTransaction = useDeleteTransaction(month);
+  const deleteTransaction = useDeleteTransaction();
   const transactions = useMonthTransactions(month);
   const categories = useCategoriesById();
-  const items = transactions.data?.pages.flatMap((page) => page.items) ?? [];
+  const loaded = useMemo(
+    () => transactions.data?.pages.flatMap((page) => page.items),
+    [transactions.data],
+  );
+  const shown = useTransactionsWithWaitingSaves(month, loaded);
+  const items = shown ?? [];
   const sections = groupByDay(items).map((day) => ({
     title: today ? dayHeading(day.date, today) : day.date,
     net: formatDayNet(day.transactions),
@@ -57,7 +62,7 @@ export function MoneyScreen() {
             transaction={item}
             category={item.categoryId ? categories.data?.get(item.categoryId) : undefined}
             onDelete={(transaction) => {
-              deleteTransaction.mutate(transaction);
+              deleteTransaction.remove(transaction);
             }}
           />
         )}
@@ -116,7 +121,7 @@ export function MoneyScreen() {
         ListEmptyComponent={
           error && !transactions.data ? undefined : (
             <Text style={{ color: colors.inkMuted }}>
-              {transactions.data ? "No transactions this month yet." : "Loading…"}
+              {shown ? "No transactions this month yet." : "Loading…"}
             </Text>
           )
         }

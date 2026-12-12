@@ -6,7 +6,7 @@ import type { SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney, readFields } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
-import { waitForListUpdates } from "@tests/support/wait";
+import { RETRY_WAIT_MS, waitForListUpdates } from "@tests/support/wait";
 
 const TODAY = todayInTimeZone(USER.timeZone);
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -68,6 +68,7 @@ describe("adding a transaction", () => {
       id: fields.id,
       type: "EXPENSE",
       amountMinor: 125_050,
+      currency: "NPR",
       date: TODAY,
       categoryId: FOOD.id,
       note: "momo",
@@ -92,6 +93,7 @@ describe("adding a transaction", () => {
     ).toBeOnTheScreen();
     expect(Object.keys(readFields(sent.find(isCreate)?.body ?? "")).sort()).toEqual([
       "amountMinor",
+      "currency",
       "date",
       "id",
       "type",
@@ -158,14 +160,14 @@ describe("adding a transaction", () => {
     await screen.findByRole("button", { name: "Add transaction" });
 
     await addTransaction({ amount: "450" });
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not reach Meridian. Check your connection and try again.",
-    );
-    await userEvent.setup().press(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Amount (NPR)")).not.toBeOnTheScreen();
-    });
+    // Retried by itself after a second.
+    await waitFor(
+      () => {
+        expect(screen.queryByLabelText("Amount (NPR)")).not.toBeOnTheScreen();
+      },
+      { timeout: RETRY_WAIT_MS },
+    );
     const ids = sent.filter(isCreate).map((request) => readFields(request.body).id);
     expect(ids).toHaveLength(2);
     expect(ids[0]).toBe(ids[1]);
