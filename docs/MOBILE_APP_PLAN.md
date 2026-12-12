@@ -23,8 +23,8 @@ The steps and their decisions are in [ADR 0025](adr/0025-installable-offline-web
    screen instead of a browser error. Data is still online-only.
 2. **Done:** offline reads. The last loaded data shows without a connection, kept for 7 days without
    use and removed on logout.
-3. Client-made IDs (or an idempotency key) on the create endpoints, contract first, so a retried
-   save never creates a duplicate.
+3. **Done:** device-made IDs on creating activities and transactions, so a retried save is saved
+   once. Other create endpoints get them when needed.
 4. Offline writes for Today and Money: entries saved on the phone are sent in order when online.
    Edits and deletes made offline start with "last write wins", with a note when the server's copy
    was newer.
@@ -107,7 +107,7 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 
 - [ ] Phase 1 is live, and users are asking for reminders, widgets or biometric unlock.
 - [x] Write the ADR for mobile sign-in (option A or B above) and get it approved: ADR 0026.
-- [ ] Client-made IDs on the create endpoints (Phase 1, step 3) are in place.
+- [x] Client-made IDs on the create endpoints (Phase 1, step 3) are in place.
 - [ ] Create the Apple and Google developer accounts.
 - [ ] Prepare store listings: screenshots, a privacy policy, and the data-safety answers both stores
       ask for (Meridian stores financial data, which the forms ask about).

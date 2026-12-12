@@ -22,7 +22,7 @@ Offline support comes to the web app first, in steps:
 2. **Offline reads:** TanStack Query's data kept on the device, so screens show the last loaded data
    (below).
 3. **Client-made IDs on create endpoints**, contract first, so a retried save never makes a
-   duplicate.
+   duplicate (below).
 4. **Offline writes for Today and Money:** saves wait on the device and are sent in order when the
    connection returns.
 
@@ -87,6 +87,33 @@ Steps 2 to 4 record their decisions here or in their own ADR when they start.
   deploy, pages update from the next page load, once the new worker has taken over.
 - **Known limit:** on a connection that is up but too weak to work, the browser still reports
   online. Requests then fail after their retries and screens show their usual load error.
+
+### Step 3: device-made IDs, so a retried save is saved once
+
+A save can reach the server while its answer is lost on a weak connection. The device then retries
+and, with server-made IDs, saves the entry twice.
+
+- **The device may send the ID.** `createActivity` and `createTransaction` take an optional `id`,
+  a lowercase UUID v7, so lists still sort by creation time. Without one, the server makes the ID
+  as before. The website does not send one yet; step 4's queue will.
+- **Only Today and Money.** Those are the screens step 4 makes work offline. Other create endpoints
+  get the field when something needs it.
+- **Device IDs over an idempotency key.** With its own ID, the device can show, edit or delete an
+  entry made offline before the server has seen it. A key would need a table of stored answers
+  and still leave the device without the entry's real ID.
+- **What a retry gets back:**
+  - an ID this user saved before: **200** with the saved entry, unchanged. The first save wins and
+    the retry's body is not compared, because edits go through `PATCH`;
+  - an ID another account uses, or a deleted transaction's: **409**, so a retry cannot bring a
+    deleted transaction back;
+  - an ID in another format: **400** from the contract.
+- **Simultaneous retries.** The ID is the primary key, so the database lets exactly one insert
+  through. The others look the entry up and answer 200 (`apps/api/src/services/create-once.ts`).
+- **The saved entry is looked up before the body is checked,** so a retry still succeeds if the
+  body no longer passes, for example after its category was deleted.
+- **Known limit:** activities are deleted outright. If an activity is deleted on another device
+  between a lost answer and its retry, the retry saves it again. That needs both within seconds,
+  so there are no tombstones for it.
 
 ## Consequences
 
