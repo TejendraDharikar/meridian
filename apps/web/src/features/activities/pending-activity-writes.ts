@@ -115,6 +115,8 @@ export function withPendingActivityWrites(
   let result = [...items];
   for (const write of writes) {
     if (write.kind === "create") {
+      // The server may hold it already: a save is resent when its first answer never arrived.
+      result = result.filter((activity) => activity.id !== write.activity.id);
       if (write.activity.date === date) result.push(newActivity(write.activity, write.submittedAt));
     } else if (write.kind === "delete") {
       result = result.filter((activity) => activity.id !== write.activityId);

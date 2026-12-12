@@ -41,6 +41,16 @@ export function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError;
 }
 
+const HTTP_NOT_FOUND = 404;
+
+/**
+ * A delete answered "not found" did what was asked. It happens when a delete is sent again after
+ * a reload because the first answer never arrived (see keepSendsWaiting in saved-data.ts).
+ */
+export function isAlreadyGone(response: Response): boolean {
+  return response.status === HTTP_NOT_FOUND;
+}
+
 /** A dropped connection is worth retrying; the server's answer would only be the same again. */
 export function shouldRetryOfflineWrite(failureCount: number, error: unknown): boolean {
   return isNetworkError(error) && failureCount < MAX_NETWORK_RETRIES;

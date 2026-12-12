@@ -12,6 +12,7 @@ import {
   createSavedDataOptions,
   forgetSavedData,
   markRestoredDataOutOfDate,
+  saveWhenLeaving,
 } from "@/lib/saved-data";
 
 // The browser calls the API on this app's own origin; Next.js forwards /v1/* (see next.config.ts).
@@ -48,6 +49,7 @@ export function Providers({ children }: Readonly<{ children: ReactNode }>) {
       persistOptions={persistOptions}
       onSuccess={() => {
         markRestoredDataOutOfDate(queryClient);
+        saveWhenLeaving(queryClient);
         // Saves still waiting from the last visit; offline they wait for the connection.
         void queryClient.resumePausedMutations();
       }}

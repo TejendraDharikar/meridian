@@ -2,6 +2,7 @@ import type { components } from "@meridian/contract";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/lib/api-client";
 import {
+  isAlreadyGone,
   offlineWriteKey,
   offlineWriteOptions,
   type OfflineWriteVariables,
@@ -76,11 +77,14 @@ export function transactionWrites(api: ApiClient, queryClient: QueryClient) {
       name: TRANSACTION_WRITE.delete,
       refresh,
       send: async ({ params }: DeleteTransactionVariables) => {
-        const { error } = await api.fetchClient.DELETE("/v1/transactions/{transactionId}", {
-          params,
-        });
+        const { error, response } = await api.fetchClient.DELETE(
+          "/v1/transactions/{transactionId}",
+          {
+            params,
+          },
+        );
         // eslint-disable-next-line @typescript-eslint/only-throw-error -- problem details, not an Error
-        if (error) throw error;
+        if (error && !isAlreadyGone(response)) throw error;
       },
     }),
   };

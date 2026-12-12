@@ -1,6 +1,7 @@
 import { onlineManager } from "@tanstack/react-query";
 import { describe, expect, it, vi } from "vitest";
 import {
+  isAlreadyGone,
   isNetworkError,
   OFFLINE_WRITE_KEY,
   offlineWriteOptions,
@@ -24,6 +25,13 @@ describe("offlineWriteOptions", () => {
       scope: { id: OFFLINE_WRITE_KEY },
       retry: shouldRetryOfflineWrite,
     });
+  });
+});
+
+describe("isAlreadyGone", () => {
+  it("counts a delete answered 'not found' as done, and nothing else", () => {
+    expect(isAlreadyGone(new Response(null, { status: 404 }))).toBe(true);
+    expect(isAlreadyGone(new Response(null, { status: 403 }))).toBe(false);
   });
 });
 

@@ -81,6 +81,14 @@ describe("withPendingActivityWrites", () => {
     });
   });
 
+  it("shows a new activity once when the server already has it from an earlier send", () => {
+    const saved = makeActivity({ id: NEW_ID, title: "Stretch" });
+
+    const items = withPendingActivityWrites([saved], [create()], TEST_DAY);
+
+    expect(items.map((activity) => activity.id)).toEqual([NEW_ID]);
+  });
+
   it("leaves out a new activity for another day", () => {
     expect(withPendingActivityWrites([], [create({ date: "2026-11-29" })], TEST_DAY)).toEqual([]);
   });

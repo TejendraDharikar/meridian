@@ -2,6 +2,7 @@ import type { components } from "@meridian/contract";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "@/lib/api-client";
 import {
+  isAlreadyGone,
   offlineWriteKey,
   offlineWriteOptions,
   type OfflineWriteVariables,
@@ -78,9 +79,11 @@ export function activityWrites(api: ApiClient, queryClient: QueryClient) {
       name: ACTIVITY_WRITE.delete,
       refresh,
       send: async ({ params }: DeleteActivityVariables) => {
-        const { error } = await api.fetchClient.DELETE("/v1/activities/{activityId}", { params });
+        const { error, response } = await api.fetchClient.DELETE("/v1/activities/{activityId}", {
+          params,
+        });
         // eslint-disable-next-line @typescript-eslint/only-throw-error -- problem details, not an Error
-        if (error) throw error;
+        if (error && !isAlreadyGone(response)) throw error;
       },
     }),
   };
