@@ -1,5 +1,6 @@
 import type { components } from "@meridian/contract";
 import { useQuery } from "@tanstack/react-query";
+import { dataOrThrow } from "@/lib/api-result";
 import { todayInTimeZone, type CalendarDate } from "@/lib/dates";
 import { useServices } from "@/lib/services";
 
@@ -8,15 +9,17 @@ export type Activity = components["schemas"]["Activity"];
 // The website loads a day the same way: one page covers any real day's plan.
 const DAY_PAGE_SIZE = 100;
 
+/** The cache key of one day's activities, shared by the list and the writes that change it. */
+export function dayActivitiesKey(date: CalendarDate | undefined) {
+  return ["activities", date] as const;
+}
+
 export function useMe() {
   const { api } = useServices();
   return useQuery({
     queryKey: ["me"],
     queryFn: async () => {
-      const { data, error } = await api.GET("/v1/me");
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- problem details, not an Error
-      if (error) throw error;
-      return data;
+      return dataOrThrow(await api.GET("/v1/me"));
     },
   });
 }
@@ -24,15 +27,13 @@ export function useMe() {
 export function useDayActivities(date: CalendarDate | undefined) {
   const { api } = useServices();
   return useQuery({
-    queryKey: ["activities", date],
+    queryKey: dayActivitiesKey(date),
     enabled: date !== undefined,
     queryFn: async () => {
-      const { data, error } = await api.GET("/v1/activities", {
+      const answer = await api.GET("/v1/activities", {
         params: { query: { date: date ?? "", limit: DAY_PAGE_SIZE } },
       });
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- problem details, not an Error
-      if (error) throw error;
-      return data.items;
+      return dataOrThrow(answer).items;
     },
   });
 }

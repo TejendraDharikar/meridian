@@ -26,8 +26,10 @@ describe("TodayScreen", () => {
     });
 
     expect(await screen.findByText("1 of 2 done")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Run, 30m, done")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Read, 1h 30m, not done")).toBeOnTheScreen();
+    expect(screen.getByRole("checkbox", { name: "Run, 30m", checked: true })).toBeOnTheScreen();
+    expect(
+      screen.getByRole("checkbox", { name: "Read, 1h 30m", checked: false }),
+    ).toBeOnTheScreen();
     expect(screen.getByText("Hello, Sita")).toBeOnTheScreen();
     const list = sent.find((request) => request.path === "/v1/activities");
     expect(list?.headers.get("Authorization")).toBe("Bearer access-first");

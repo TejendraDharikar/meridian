@@ -29,6 +29,17 @@ export function getProblemMessage(error: unknown, fallback: string): string {
   return isProblem(error) && error.detail ? error.detail : fallback;
 }
 
+const UNREACHABLE = "Could not reach Meridian. Check your connection and try again.";
+
+/**
+ * A message for a failed request: "could not reach" when the request never got an answer (fetch
+ * and the timeout reject with a TypeError), otherwise the API's detail or the fallback.
+ */
+export function requestErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof TypeError) return UNREACHABLE;
+  return getProblemMessage(error, fallback);
+}
+
 /** Field errors keyed by body field name, e.g. `/body/email` becomes `email`. */
 export function getBodyFieldErrors(error: unknown): Map<string, string> {
   const fieldErrors = new Map<string, string>();

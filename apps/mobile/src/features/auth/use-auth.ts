@@ -1,6 +1,7 @@
 import type { components } from "@meridian/contract";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { dataOrThrow } from "@/lib/api-result";
 import { parseAuthAttempts, RATE_LIMIT_HEADER, type AuthAttempts } from "@/lib/auth-attempts";
 import { useServices } from "@/lib/services";
 import type { SessionKeeper } from "@/lib/session";
@@ -10,24 +11,11 @@ type EmailBody = Schemas["EmailOnlyRequest"];
 type CodeBody = Schemas["VerifyCodeRequest"];
 type PasswordBody = Schemas["ChoosePasswordRequest"];
 
-/** The API answered without a session or ticket, which only happens if the mobile header was lost. */
+/** The API answered without a session, which only happens if the mobile header was lost. */
 export class MissingSessionError extends Error {
   constructor() {
     super("The server did not hand the app what it needs to sign in.");
   }
-}
-
-interface ApiResult<Data> {
-  data?: Data;
-  error?: unknown;
-}
-
-/** The answer's data, or the server's problem thrown so the mutation shows it. */
-function dataOrThrow<Data>({ data, error }: ApiResult<Data>): Data {
-  // eslint-disable-next-line @typescript-eslint/only-throw-error -- problem details, not an Error
-  if (error !== undefined) throw error;
-  if (data === undefined) throw new MissingSessionError();
-  return data;
 }
 
 /** Keeps the session a sign-in step started; the root layout then shows the signed-in screens. */
