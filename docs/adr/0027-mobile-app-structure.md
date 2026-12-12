@@ -34,6 +34,13 @@ shape.
   `Map`.
 - **Shared code is copied until a third use** (CLAUDE.md). The problem helpers, the `RateLimit`
   parser, the date helpers and the login checks are copies of the website's, each marked as such.
+- **Sign-up and reset tickets stay in memory only.** The ticket from the code step lives in a
+  React context around each flow, never in secure storage: it is short-lived and only good for one
+  step. Closing the app in between means asking for a new code. The email moves between steps as a
+  route parameter.
+- **Typed routes are off.** Expo writes their types into `.expo/` on the developer's machine only,
+  so CI would type-check different code. Links take Expo Router's plain `Href`, and route paths are
+  named constants (`AUTH_ROUTES`).
 - **The Android package id is `app.meridian.mobile`** for now. It cannot change once the app is on
   Play, so confirm it before the first store upload.
 

@@ -107,7 +107,9 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 
 1. **Done:** the app skeleton ([ADR 0027](adr/0027-mobile-app-structure.md)): Expo with Expo Router,
    login, a read-only Today and logout, with the session in secure storage.
-2. Next: sign-up and password reset, then adding and ticking activities on Today, then Money.
+2. **Done:** sign-up and password reset, three steps each like the website: email, a 6-digit code,
+   then a password that signs in.
+3. Next: adding and ticking activities on Today, then Money.
 
 ## Before starting Phase 2
 
