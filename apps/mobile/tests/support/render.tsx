@@ -3,6 +3,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { render } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { createApiClient } from "@/lib/api-client";
 import { createSavedData } from "@/lib/saved-data";
 import { ServicesProvider } from "@/lib/services";
@@ -62,6 +63,7 @@ export async function createTestApp({
     onSignedOut: jest.fn(),
     fetch,
   });
+  registerOfflineWrites(api, queryClient);
   function Providers({ children }: Readonly<{ children: ReactNode }>) {
     const screens = (
       <ServicesProvider services={{ api, session: keeper, savedData }}>{children}</ServicesProvider>

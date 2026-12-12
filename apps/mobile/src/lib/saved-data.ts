@@ -11,6 +11,7 @@ import type {
   PersistQueryClientOptions,
 } from "@tanstack/react-query-persist-client";
 import { AppState } from "react-native";
+import { isOfflineWrite } from "./offline-writes";
 
 /**
  * The query cache saved on the phone, so screens open without a connection (ADR 0028, after the
@@ -37,13 +38,35 @@ export interface DeviceStorage {
 export interface SavedData {
   /** For PersistQueryClientProvider. */
   persistOptions: Omit<PersistQueryClientOptions, "queryClient">;
-  /** Call once the saved copy is restored: before that, the cache is empty. */
+  /**
+   * Call once the saved copy is restored: before that, the cache is empty. Sends the saves still
+   * waiting from the last run, so register their mutation defaults before restoring.
+   */
   afterRestore: () => void;
   /**
    * Drops every cached query and the phone's saved copy, so the next person to sign in on this
    * phone sees none of it.
    */
   forget: () => Promise<void>;
+}
+
+/**
+ * A waiting save that is being sent when the app is closed may never reach the server. So it is
+ * saved as still waiting, and the next start sends it again. Sending twice is safe: a new entry
+ * carries its phone-made ID, which the server answers with the entry it already has, a tick sets
+ * the same value again, and a delete treats "already gone" as done.
+ */
+function keepSendsWaiting(saved: PersistedClient): PersistedClient {
+  const mutations = saved.clientState.mutations.map((mutation) =>
+    mutation.state.status === "pending"
+      ? { ...mutation, state: { ...mutation.state, isPaused: true } }
+      : mutation,
+  );
+  return { ...saved, clientState: { ...saved.clientState, mutations } };
+}
+
+function serializeSavedData(saved: PersistedClient): string {
+  return JSON.stringify(keepSendsWaiting(saved));
 }
 
 /**
@@ -69,8 +92,11 @@ export function createSavedData(
 
   const savedParts: DehydrateOptions = {
     shouldDehydrateQuery: (query) => !isForgetting && defaultShouldDehydrateQuery(query),
+    // Paused saves, which the defaults keep, plus waiting saves already on their way.
     shouldDehydrateMutation: (mutation) =>
-      !isForgetting && defaultShouldDehydrateMutation(mutation),
+      !isForgetting &&
+      (defaultShouldDehydrateMutation(mutation) ||
+        (isOfflineWrite(mutation) && mutation.state.status === "pending")),
   };
 
   const saveNow = async () => {
@@ -79,18 +105,24 @@ export function createSavedData(
       timestamp: Date.now(),
       clientState: dehydrate(queryClient, savedParts),
     };
-    await storage.setItem(SAVED_DATA_KEY, JSON.stringify(saved)).catch(() => undefined);
+    await storage.setItem(SAVED_DATA_KEY, serializeSavedData(saved)).catch(() => undefined);
   };
 
   return {
     persistOptions: {
-      persister: createAsyncStoragePersister({ storage, key: SAVED_DATA_KEY }),
+      persister: createAsyncStoragePersister({
+        storage,
+        key: SAVED_DATA_KEY,
+        serialize: serializeSavedData,
+      }),
       maxAge: SAVED_DATA_MAX_AGE_MS,
       buster,
       dehydrateOptions: savedParts,
     },
     afterRestore() {
       markRestoredDataOutOfDate(queryClient);
+      // Saves still waiting from the last run; offline they wait for the connection.
+      void queryClient.resumePausedMutations();
       // The usual save trails each change by up to a second; Android may end an app in the
       // background at any time, so save at once when it goes there.
       AppState.addEventListener("change", (status) => {

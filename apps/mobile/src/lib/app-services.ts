@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { QueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { z } from "zod";
+import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { createApiClient } from "./api-client";
 import { appConfig } from "./config";
 import { createSavedData } from "./saved-data";
@@ -31,5 +32,7 @@ export function createAppServices(queryClient: QueryClient): Services {
       void savedData.forget();
     },
   });
+  // Before the saved data is restored, so waiting saves in it know how to send themselves.
+  registerOfflineWrites(api, queryClient);
   return { api, session, savedData };
 }

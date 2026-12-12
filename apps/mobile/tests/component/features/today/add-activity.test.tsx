@@ -34,6 +34,9 @@ async function addActivity(title: string, minutes = "") {
   await user.press(screen.getByRole("button", { name: "Add" }));
 }
 
+// Longer than the first retry's one-second wait.
+const RETRY_WAIT_MS = 2500;
+
 describe("adding an activity on Today", () => {
   it("adds it to today with an ID made on the phone, then closes the form", async () => {
     const day = createFakeDay([makeActivity({ title: "Run", isDone: true })]);
@@ -135,14 +138,14 @@ describe("adding an activity on Today", () => {
     await screen.findByRole("button", { name: "Add activity" });
 
     await addActivity("Read", "45");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not reach Meridian. Check your connection and try again.",
-    );
-    await userEvent.setup().press(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Title")).not.toBeOnTheScreen();
-    });
+    // Retried by itself after a second.
+    await waitFor(
+      () => {
+        expect(screen.queryByLabelText("Title")).not.toBeOnTheScreen();
+      },
+      { timeout: RETRY_WAIT_MS },
+    );
     const ids = sent.filter(isCreate).map((request) => createdFields(request).id);
     expect(ids).toHaveLength(2);
     expect(ids[0]).toBe(ids[1]);

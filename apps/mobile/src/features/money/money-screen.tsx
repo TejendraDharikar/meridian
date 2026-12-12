@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
+import { WaitingSaves } from "@/features/offline/waiting-saves";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { useMe, useToday } from "@/features/today/use-today";
 import { formatMonth, monthOf } from "@/lib/dates";
@@ -86,6 +87,7 @@ export function MoneyScreen() {
             </Text>
             {month ? <Text style={{ color: colors.inkMuted }}>{formatMonth(month)}</Text> : null}
             <OfflineNotice />
+            <WaitingSaves />
             {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
             {deleteTransaction.isError ? (
               <Notice message={requestErrorMessage(deleteTransaction.error, DELETE_FAILED)} />

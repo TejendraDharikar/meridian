@@ -1,93 +1,89 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { dataOrThrow } from "@/lib/api-result";
+import {
+  onlineManager,
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useMemo } from "react";
 import type { CalendarDate } from "@/lib/dates";
+import { isOfflineWrite, sendOrQueue, type SendOrQueueCallbacks } from "@/lib/offline-writes";
 import { useServices } from "@/lib/services";
-import type { AddActivityValues } from "./activity-form-schema";
-import { dayActivitiesKey, type Activity } from "./use-today";
+import { activityWrites, type NewActivityBody } from "./activity-writes";
+import {
+  readPendingActivityWrite,
+  withPendingActivityWrites,
+  type PendingActivityWrite,
+} from "./pending-activity-writes";
+import type { Activity } from "./use-today";
 
-interface AddVariables extends AddActivityValues {
-  /** Made by the form once per draft, so pressing Add again after a failure cannot add twice. */
-  id: string;
-}
-
-/** The row to show while the save is on its way; the reload after it brings the saved one. */
-function draftActivity({ id, title, minutes }: AddVariables, date: CalendarDate): Activity {
-  const now = new Date().toISOString();
-  return {
-    id,
-    date,
-    title,
-    minutes,
-    categoryId: null,
-    isDone: false,
-    doneAt: null,
-    routineId: null,
-    createdAt: now,
-    updatedAt: now,
-  };
-}
-
-/** Adds an activity to the day. It shows at once, and goes again if the save fails. */
-export function useAddActivity(date: CalendarDate) {
+/** Today's saves, which wait for a connection when offline (ADR 0028). */
+function useActivityWrites() {
   const { api } = useServices();
-  const queryClient = useQueryClient();
-  const queryKey = dayActivitiesKey(date);
-
-  return useMutation({
-    mutationFn: async ({ id, title, minutes }: AddVariables) =>
-      dataOrThrow(await api.POST("/v1/activities", { body: { id, date, title, minutes } })),
-    onMutate: async (variables) => {
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData<Activity[]>(queryKey, (activities = []) => [
-        ...activities.filter((activity) => activity.id !== variables.id),
-        draftActivity(variables, date),
-      ]);
-    },
-    onError: (_error, { id }) => {
-      queryClient.setQueryData<Activity[]>(queryKey, (activities) =>
-        activities?.filter((activity) => activity.id !== id),
-      );
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
-  });
-}
-
-interface SetDoneVariables {
-  activity: Activity;
-  isDone: boolean;
+  return activityWrites(api, useQueryClient());
 }
 
 /**
- * Ticks an activity done or not done. The tick shows at once; if the save fails, only that
- * activity's tick goes back, so a failure never undoes other ticks made meanwhile.
+ * Adds an activity. It shows at once, because the list includes waiting saves; offline it is
+ * queued and the form closes. The ID comes from the form, once per draft, so pressing Add again
+ * after a failure cannot add twice.
  */
-export function useSetActivityDone(date: CalendarDate | undefined) {
-  const { api } = useServices();
-  const queryClient = useQueryClient();
-  const queryKey = dayActivitiesKey(date);
-
-  const showDone = (id: string, isDone: boolean) => {
-    queryClient.setQueryData<Activity[]>(queryKey, (activities) =>
-      activities?.map((activity) => (activity.id === id ? { ...activity, isDone } : activity)),
-    );
+export function useAddActivity() {
+  const mutation = useMutation(useActivityWrites().create);
+  return {
+    ...mutation,
+    save: (body: NewActivityBody, callbacks?: SendOrQueueCallbacks) => {
+      sendOrQueue(mutation, { body }, callbacks);
+    },
   };
+}
 
-  return useMutation({
-    mutationFn: async ({ activity, isDone }: SetDoneVariables) =>
-      dataOrThrow(
-        await api.PATCH("/v1/activities/{activityId}", {
-          params: { path: { activityId: activity.id } },
-          body: { isDone },
-        }),
+/**
+ * Ticks an activity done or not done. The tick shows at once, because the list includes waiting
+ * saves; if the server refuses it, it drops out again and `isError` says so.
+ */
+export function useTickActivity() {
+  const mutation = useMutation(useActivityWrites().update);
+  return {
+    ...mutation,
+    tick: async (activity: Activity, isDone: boolean): Promise<void> => {
+      const variables = { params: { path: { activityId: activity.id } }, body: { isDone } };
+      if (!onlineManager.isOnline()) {
+        sendOrQueue(mutation, variables);
+        return;
+      }
+      try {
+        // mutateAsync, not mutate: quick ticks on several rows share this hook, and each must
+        // settle even after a later tick took over the hook's state.
+        await mutation.mutateAsync(variables);
+      } catch {
+        // Shown by the screen through `isError`.
+      }
+    },
+  };
+}
+
+/** Activity saves not yet confirmed by the server, oldest first: queued offline or being sent. */
+function usePendingActivityWrites(): PendingActivityWrite[] {
+  const writes = useMutationState({
+    filters: { status: "pending", predicate: isOfflineWrite },
+    select: (mutation) =>
+      readPendingActivityWrite(
+        mutation.options.mutationKey?.[1],
+        mutation.state.variables,
+        mutation.state.submittedAt,
       ),
-    onMutate: async ({ activity, isDone }) => {
-      // A load already on its way would overwrite the new tick with the old one.
-      await queryClient.cancelQueries({ queryKey });
-      showDone(activity.id, isDone);
-    },
-    onError: (_error, { activity, isDone }) => {
-      showDone(activity.id, !isDone);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
+  return useMemo(() => writes.filter((write) => write !== undefined), [writes]);
+}
+
+/** A day's loaded activities with every waiting save laid over them. */
+export function useActivitiesWithWaitingSaves(
+  date: CalendarDate | undefined,
+  items: readonly Activity[] | undefined,
+): Activity[] | undefined {
+  const writes = usePendingActivityWrites();
+  return useMemo(
+    () => (items && date ? withPendingActivityWrites(items, writes, date) : undefined),
+    [items, writes, date],
+  );
 }

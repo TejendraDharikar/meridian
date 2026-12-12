@@ -4,11 +4,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
+import { WaitingSaves } from "@/features/offline/waiting-saves";
 import { formatMinutes } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
 import { AddActivityForm } from "./add-activity-form";
-import { useSetActivityDone } from "./use-activity-writes";
+import { useActivitiesWithWaitingSaves, useTickActivity } from "./use-activity-writes";
 import { useDayActivities, useMe, useToday, type Activity } from "./use-today";
 
 const LOAD_FAILED = "Could not load today's activities. Pull down to try again.";
@@ -66,9 +67,10 @@ export function TodayScreen() {
   const me = useMe();
   const today = useToday();
   const activities = useDayActivities(today);
-  const setDone = useSetActivityDone(today);
+  const tick = useTickActivity();
   const [isAdding, setIsAdding] = useState(false);
-  const items = activities.data ?? [];
+  const shown = useActivitiesWithWaitingSaves(today, activities.data);
+  const items = shown ?? [];
   const doneCount = items.filter((activity) => activity.isDone).length;
   const error = me.error ?? activities.error;
   const isRefreshing = me.isRefetching || activities.isRefetching;
@@ -87,7 +89,7 @@ export function TodayScreen() {
           <ActivityRow
             activity={item}
             onToggle={(activity) => {
-              setDone.mutate({ activity, isDone: !activity.isDone });
+              void tick.tick(activity, !activity.isDone);
             }}
           />
         )}
@@ -104,12 +106,13 @@ export function TodayScreen() {
             {me.data ? (
               <Text style={{ color: colors.inkMuted }}>Hello, {me.data.displayName}</Text>
             ) : null}
-            {activities.data && items.length > 0 ? (
+            {shown && items.length > 0 ? (
               <Text style={[styles.progress, { color: colors.ink }]}>
                 {doneCount} of {items.length} done
               </Text>
             ) : null}
             <OfflineNotice />
+            <WaitingSaves />
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
             {today && isAdding ? (
               <AddActivityForm
@@ -127,15 +130,15 @@ export function TodayScreen() {
                 }}
               />
             ) : null}
-            {setDone.isError ? (
-              <Notice message={requestErrorMessage(setDone.error, TICK_FAILED)} />
+            {tick.isError ? (
+              <Notice message={requestErrorMessage(tick.error, TICK_FAILED)} />
             ) : null}
           </View>
         }
         ListEmptyComponent={
           error && !activities.data ? undefined : (
             <Text style={{ color: colors.inkMuted }}>
-              {activities.data ? "Nothing planned for this day yet." : "Loading…"}
+              {shown ? "Nothing planned for this day yet." : "Loading…"}
             </Text>
           )
         }

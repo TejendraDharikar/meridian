@@ -18,9 +18,9 @@ interface AddActivityFormProps {
   onClose: () => void;
 }
 
-/** Title and minutes for a new activity on the day. Closes once it is saved. */
+/** Title and minutes for a new activity on the day. Closes once it is saved, or queued offline. */
 export function AddActivityForm({ date, onClose }: Readonly<AddActivityFormProps>) {
-  const addActivity = useAddActivity(date);
+  const addActivity = useAddActivity();
   const [title, setTitle] = useState("");
   const [minutes, setMinutes] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -33,7 +33,7 @@ export function AddActivityForm({ date, onClose }: Readonly<AddActivityFormProps
     const checked = checkForm(addActivityFormSchema, { title, minutes });
     setFieldErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
-    addActivity.mutate({ id: draftId, ...checked.values }, { onSuccess: onClose });
+    addActivity.save({ id: draftId, date, ...checked.values }, { onDone: onClose });
   };
 
   return (

@@ -1,0 +1,52 @@
+import { useIsMutating, useMutationState, useQueryClient } from "@tanstack/react-query";
+import { ACTIVITY_WRITE } from "@/features/today/activity-writes";
+import { isOfflineWrite, wasQueuedWhileOffline } from "@/lib/offline-writes";
+import { getBodyFieldErrors, getProblemMessage } from "@/lib/problem";
+
+/** How many saves are waiting to reach the server: queued offline or being sent. */
+export function useWaitingSaveCount(): number {
+  return useIsMutating({ predicate: isOfflineWrite });
+}
+
+const SCREEN_BY_SAVE: ReadonlyMap<unknown, string> = new Map(
+  Object.values(ACTIVITY_WRITE).map((name) => [name, "Today"] as const),
+);
+
+/** The server's explanation: its detail, else its first field error. */
+function reasonFor(error: unknown): string {
+  const [firstFieldError] = getBodyFieldErrors(error).values();
+  return getProblemMessage(error, firstFieldError ?? "The server did not accept it.");
+}
+
+export interface RefusedSave {
+  mutationId: number;
+  /** "Today" or "Money", so the user knows where to look. */
+  screen: string;
+  reason: string;
+}
+
+/**
+ * Saves made offline that the server refused once they were sent, for example because the entry
+ * was deleted on another device. Their forms had closed, so they are shown until dismissed.
+ */
+export function useRefusedSaves() {
+  const queryClient = useQueryClient();
+  const refused = useMutationState({
+    filters: {
+      status: "error",
+      predicate: (mutation) =>
+        isOfflineWrite(mutation) && wasQueuedWhileOffline(mutation.state.variables),
+    },
+    select: (mutation): RefusedSave => ({
+      mutationId: mutation.mutationId,
+      screen: SCREEN_BY_SAVE.get(mutation.options.mutationKey?.[1]) ?? "Meridian",
+      reason: reasonFor(mutation.state.error),
+    }),
+  });
+  const dismiss = (mutationId: number) => {
+    const cache = queryClient.getMutationCache();
+    const mutation = cache.getAll().find((candidate) => candidate.mutationId === mutationId);
+    if (mutation) cache.remove(mutation);
+  };
+  return { refused, dismiss };
+}
