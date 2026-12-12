@@ -17,5 +17,8 @@ export default {
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
     "^@tests/(.*)$": "<rootDir>/tests/$1",
+    // Native modules Expo's preset does not mock; each package ships its own Jest mock.
+    "^@react-native-community/netinfo$":
+      "<rootDir>/node_modules/@react-native-community/netinfo/jest/netinfo-mock.js",
   },
 };

@@ -3,6 +3,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "rea
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
+import { OfflineNotice } from "@/components/offline-notice";
 import { formatMinutes } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
@@ -108,6 +109,7 @@ export function TodayScreen() {
                 {doneCount} of {items.length} done
               </Text>
             ) : null}
+            <OfflineNotice />
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
             {today && isAdding ? (
               <AddActivityForm

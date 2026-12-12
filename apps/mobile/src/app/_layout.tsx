@@ -4,12 +4,17 @@ import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppStack } from "@/components/app-stack";
 import { createAppServices } from "@/lib/app-services";
+import { followAppFocus, followDeviceConnection } from "@/lib/connection";
 import { createQueryClient } from "@/lib/query-client";
 import { ServicesProvider } from "@/lib/services";
 
 /** Loads the stored session once, then shows the screens it allows. */
 export default function RootLayout() {
-  const [queryClient] = useState(createQueryClient);
+  const [queryClient] = useState(() => {
+    followDeviceConnection();
+    followAppFocus();
+    return createQueryClient();
+  });
   const [services] = useState(() => createAppServices(queryClient));
   const { session } = services;
   const [hasLoadedSession, setHasLoadedSession] = useState(false);
