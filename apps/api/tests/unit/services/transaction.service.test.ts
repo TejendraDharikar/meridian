@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { NotFoundError, ValidationError } from "../../../src/errors/app-errors.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/errors/app-errors.js";
 import { encodeCursor } from "../../../src/lib/cursor.js";
 import type { CategoryKind } from "../../../src/repositories/category.repository.js";
 import { TransactionService } from "../../../src/services/transaction.service.js";
@@ -10,6 +10,8 @@ import { InMemoryUserRepository } from "../../support/fakes/in-memory-user.repos
 
 const NOW = new Date("2026-11-28T09:00:00Z");
 const DAY = "2026-11-28";
+/** A device-made UUID v7, as the offline app sends. */
+const CLIENT_ID = "019ac9a0-1c00-7000-8000-000000000001";
 
 let clock: FakeClock;
 let categories: InMemoryCategoryRepository;
@@ -33,7 +35,9 @@ function createCategory(owner: string, kind: CategoryKind, name = `${kind} cat`)
 }
 
 function expense(overrides: Partial<Parameters<TransactionService["create"]>[1]> = {}) {
-  return service.create(userId, { type: "EXPENSE", amountMinor: 50_000, date: DAY, ...overrides });
+  return service
+    .create(userId, { type: "EXPENSE", amountMinor: 50_000, date: DAY, ...overrides })
+    .then(({ record }) => record);
 }
 
 describe("create", () => {
@@ -107,7 +111,11 @@ describe("update", () => {
   });
 
   it("treats another user's or a deleted transaction as not found", async () => {
-    const others = await service.create(otherUserId, { type: "INCOME", amountMinor: 1, date: DAY });
+    const { record: others } = await service.create(otherUserId, {
+      type: "INCOME",
+      amountMinor: 1,
+      date: DAY,
+    });
     const deleted = await expense();
     await service.delete(userId, deleted.id);
 
@@ -173,5 +181,38 @@ describe("list", () => {
     await expect(
       service.list(userId, { cursor: encodeCursor(["bad", NOW.toISOString(), "id"]), limit: 10 }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe("create with a device-made ID", () => {
+  const withId = { id: CLIENT_ID, type: "EXPENSE", amountMinor: 45_000, date: DAY } as const;
+
+  it("saves with that ID and reports it as new", async () => {
+    const result = await service.create(userId, withId);
+
+    expect(result).toMatchObject({ isNew: true, record: { id: CLIENT_ID, amountMinor: 45_000 } });
+  });
+
+  it("returns the saved transaction unchanged when the same save is retried", async () => {
+    await service.create(userId, withId);
+
+    const retry = await service.create(userId, { ...withId, amountMinor: 1 });
+
+    expect(retry).toMatchObject({ isNew: false, record: { id: CLIENT_ID, amountMinor: 45_000 } });
+    expect((await service.list(userId, { limit: 50 })).items).toHaveLength(1);
+  });
+
+  it("does not bring back a deleted transaction", async () => {
+    await service.create(userId, withId);
+    await service.delete(userId, CLIENT_ID);
+
+    await expect(service.create(userId, withId)).rejects.toBeInstanceOf(ConflictError);
+    expect((await service.list(userId, { limit: 50 })).items).toHaveLength(0);
+  });
+
+  it("refuses an ID another user already has", async () => {
+    await service.create(otherUserId, withId);
+
+    await expect(service.create(userId, withId)).rejects.toBeInstanceOf(ConflictError);
   });
 });

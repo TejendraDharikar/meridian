@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { NotFoundError, ValidationError } from "../../../src/errors/app-errors.js";
+import { ConflictError, NotFoundError, ValidationError } from "../../../src/errors/app-errors.js";
 import { encodeCursor } from "../../../src/lib/cursor.js";
 import { ActivityService } from "../../../src/services/activity.service.js";
 import { FakeClock } from "../../support/fakes/fake-clock.js";
@@ -10,6 +10,8 @@ const USER = "user-1";
 const OTHER_USER = "user-2";
 const DAY = "2026-11-28";
 const NOW = new Date("2026-11-28T09:00:00Z");
+/** A device-made UUID v7, as the offline app sends. */
+const CLIENT_ID = "019ac9a0-1c00-7000-8000-000000000001";
 
 let clock: FakeClock;
 let activities: InMemoryActivityRepository;
@@ -29,7 +31,7 @@ function createCategory(userId: string, kind: "ACTIVITY" | "EXPENSE" = "ACTIVITY
 
 describe("create", () => {
   it("trims the title and defaults to 0 minutes, not done", async () => {
-    const activity = await service.create(USER, { date: DAY, title: "  Run " });
+    const { record: activity } = await service.create(USER, { date: DAY, title: "  Run " });
 
     expect(activity).toMatchObject({
       title: "Run",
@@ -41,7 +43,11 @@ describe("create", () => {
   });
 
   it("records when an activity is created already done", async () => {
-    const activity = await service.create(USER, { date: DAY, title: "Run", isDone: true });
+    const { record: activity } = await service.create(USER, {
+      date: DAY,
+      title: "Run",
+      isDone: true,
+    });
 
     expect(activity.doneAt).toEqual(NOW);
   });
@@ -49,7 +55,7 @@ describe("create", () => {
   it("accepts the user's own activity category", async () => {
     const category = await createCategory(USER);
 
-    const activity = await service.create(USER, {
+    const { record: activity } = await service.create(USER, {
       date: DAY,
       title: "Run",
       categoryId: category.id,
@@ -89,7 +95,7 @@ describe("create", () => {
 
 describe("update", () => {
   it("sets doneAt on tick, keeps it on a repeat tick and clears it on untick", async () => {
-    const activity = await service.create(USER, { date: DAY, title: "Run" });
+    const { record: activity } = await service.create(USER, { date: DAY, title: "Run" });
 
     const ticked = await service.update(USER, activity.id, { isDone: true });
     clock.advanceMs(60_000);
@@ -103,7 +109,7 @@ describe("update", () => {
 
   it("edits fields and removes the category with null", async () => {
     const category = await createCategory(USER);
-    const activity = await service.create(USER, {
+    const { record: activity } = await service.create(USER, {
       date: DAY,
       title: "Run",
       categoryId: category.id,
@@ -125,7 +131,7 @@ describe("update", () => {
   });
 
   it("treats another user's activity as not found", async () => {
-    const activity = await service.create(OTHER_USER, { date: DAY, title: "Run" });
+    const { record: activity } = await service.create(OTHER_USER, { date: DAY, title: "Run" });
 
     await expect(service.update(USER, activity.id, { isDone: true })).rejects.toBeInstanceOf(
       NotFoundError,
@@ -134,7 +140,7 @@ describe("update", () => {
   });
 
   it("rejects a category that is not one of the user's activity categories", async () => {
-    const activity = await service.create(USER, { date: DAY, title: "Run" });
+    const { record: activity } = await service.create(USER, { date: DAY, title: "Run" });
     const expenseCategory = await createCategory(USER, "EXPENSE");
 
     await expect(
@@ -145,7 +151,7 @@ describe("update", () => {
 
 describe("delete", () => {
   it("removes the activity", async () => {
-    const activity = await service.create(USER, { date: DAY, title: "Run" });
+    const { record: activity } = await service.create(USER, { date: DAY, title: "Run" });
 
     await service.delete(USER, activity.id);
 
@@ -209,9 +215,9 @@ describe("summarizeDay", () => {
 
 describe("moveUnfinished", () => {
   it("moves only the day's unfinished activities of this user", async () => {
-    const left = await service.create(USER, { date: DAY, title: "Left over" });
-    const done = await service.create(USER, { date: DAY, title: "Done", isDone: true });
-    const theirs = await service.create(OTHER_USER, { date: DAY, title: "Theirs" });
+    const { record: left } = await service.create(USER, { date: DAY, title: "Left over" });
+    const { record: done } = await service.create(USER, { date: DAY, title: "Done", isDone: true });
+    const { record: theirs } = await service.create(OTHER_USER, { date: DAY, title: "Theirs" });
 
     await expect(service.moveUnfinished(USER, DAY, "2026-11-29")).resolves.toBe(1);
 
@@ -223,5 +229,51 @@ describe("moveUnfinished", () => {
   it("refuses the same day twice and impossible days", async () => {
     await expect(service.moveUnfinished(USER, DAY, DAY)).rejects.toThrow(ValidationError);
     await expect(service.moveUnfinished(USER, "2026-02-30", DAY)).rejects.toThrow(ValidationError);
+  });
+});
+
+describe("create with a device-made ID", () => {
+  it("saves with that ID and reports it as new", async () => {
+    const result = await service.create(USER, { id: CLIENT_ID, date: DAY, title: "Run" });
+
+    expect(result).toMatchObject({ isNew: true, record: { id: CLIENT_ID, title: "Run" } });
+  });
+
+  it("returns the saved activity unchanged when the same save is retried", async () => {
+    await service.create(USER, { id: CLIENT_ID, date: DAY, title: "Run" });
+
+    const retry = await service.create(USER, { id: CLIENT_ID, date: DAY, title: "Changed" });
+
+    expect(retry).toMatchObject({ isNew: false, record: { id: CLIENT_ID, title: "Run" } });
+    expect((await service.list(USER, { date: DAY, limit: 50 })).items).toHaveLength(1);
+  });
+
+  it("still answers a retry after the activity's category was deleted", async () => {
+    const category = await createCategory(USER);
+    await service.create(USER, { id: CLIENT_ID, date: DAY, title: "Run", categoryId: category.id });
+    await categories.delete(USER, category.id);
+
+    const retry = await service.create(USER, {
+      id: CLIENT_ID,
+      date: DAY,
+      title: "Run",
+      categoryId: category.id,
+    });
+
+    expect(retry.isNew).toBe(false);
+  });
+
+  it("refuses an ID another user already has", async () => {
+    await service.create(OTHER_USER, { id: CLIENT_ID, date: DAY, title: "Theirs" });
+
+    await expect(
+      service.create(USER, { id: CLIENT_ID, date: DAY, title: "Mine" }),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("checks the body as usual for a new ID", async () => {
+    await expect(
+      service.create(USER, { id: CLIENT_ID, date: DAY, title: "  " }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 });

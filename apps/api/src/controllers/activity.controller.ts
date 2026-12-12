@@ -6,6 +6,7 @@ import { getAuthenticatedUserId } from "../middleware/require-auth.js";
 import type { ActivityService } from "../services/activity.service.js";
 import { toActivityResponse } from "./activity-response.js";
 
+const HTTP_OK = 200;
 const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
 
@@ -45,8 +46,9 @@ export function createActivityController(service: ActivityService): ActivityCont
 
     create: async (req, res) => {
       const input = getContractBody<"createActivity">(req);
-      const activity = await service.create(getAuthenticatedUserId(req), input);
-      res.status(HTTP_CREATED).json(toActivityResponse(activity));
+      const { record, isNew } = await service.create(getAuthenticatedUserId(req), input);
+      // 200 tells a retrying device its earlier save went through (ADR 0025).
+      res.status(isNew ? HTTP_CREATED : HTTP_OK).json(toActivityResponse(record));
     },
 
     update: async (req, res) => {

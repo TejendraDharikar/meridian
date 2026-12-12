@@ -62,16 +62,30 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   }
 
   create(userId: string, transaction: NewTransaction): Promise<TransactionRecord> {
+    return Promise.resolve(this.store(userId, randomUUID(), transaction));
+  }
+
+  /** Like the database, a soft-deleted transaction still holds its ID. */
+  createWithId(
+    userId: string,
+    id: string,
+    transaction: NewTransaction,
+  ): Promise<TransactionRecord | undefined> {
+    if (this.transactions.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.store(userId, id, transaction));
+  }
+
+  private store(userId: string, id: string, transaction: NewTransaction): TransactionRecord {
     const createdAt = new Date(this.nextCreatedAt++);
     const record = {
-      id: randomUUID(),
+      id,
       createdAt,
       updatedAt: createdAt,
       recurringTransactionId: null,
       ...transaction,
     };
     this.transactions.set(record.id, { userId, deletedAt: null, record });
-    return Promise.resolve(record);
+    return record;
   }
 
   async update(

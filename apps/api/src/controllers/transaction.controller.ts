@@ -7,6 +7,7 @@ import type { TransactionType } from "../repositories/transaction.repository.js"
 import type { TransactionService } from "../services/transaction.service.js";
 import { toTransactionResponse } from "./transaction-response.js";
 
+const HTTP_OK = 200;
 const HTTP_CREATED = 201;
 const HTTP_NO_CONTENT = 204;
 const TRANSACTION_TYPES: readonly TransactionType[] = ["EXPENSE", "INCOME"];
@@ -44,8 +45,9 @@ export function createTransactionController(service: TransactionService): Transa
 
     create: async (req, res) => {
       const input = getContractBody<"createTransaction">(req);
-      const transaction = await service.create(getAuthenticatedUserId(req), input);
-      res.status(HTTP_CREATED).json(toTransactionResponse(transaction));
+      const { record, isNew } = await service.create(getAuthenticatedUserId(req), input);
+      // 200 tells a retrying device its earlier save went through (ADR 0025).
+      res.status(isNew ? HTTP_CREATED : HTTP_OK).json(toTransactionResponse(record));
     },
 
     update: async (req, res) => {

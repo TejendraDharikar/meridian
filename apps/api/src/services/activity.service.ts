@@ -8,9 +8,11 @@ import type {
   ActivityPosition,
   ActivityRecord,
   ActivityRepository,
+  NewActivity,
 } from "../repositories/activity.repository.js";
 import type { CategoryRepository } from "../repositories/category.repository.js";
 import { assertCategoryOfKind } from "./category-rules.js";
+import { createOnce, type CreateResult } from "./create-once.js";
 import { requireCalendarDate } from "./date-rules.js";
 import { requireNonBlank } from "./text-rules.js";
 
@@ -28,6 +30,8 @@ export interface ActivityListInput {
 }
 
 export interface CreateActivityInput {
+  /** A device-made UUID v7, so a retried save is not saved twice (ADR 0025). */
+  id?: string | undefined;
   date: CalendarDate;
   title: string;
   categoryId?: string | undefined;
@@ -79,19 +83,30 @@ export class ActivityService {
     return toPage(rows, input.limit, (activity) => [activity.createdAt.toISOString(), activity.id]);
   }
 
-  async create(userId: string, input: CreateActivityInput): Promise<ActivityRecord> {
+  /** Logs an activity, once per device-made ID: a retry gets the saved one back. */
+  async create(userId: string, input: CreateActivityInput): Promise<CreateResult<ActivityRecord>> {
+    const { activities } = this.deps;
+    return createOnce(input.id, {
+      findSaved: (id) => activities.findById(userId, id),
+      create: async () => activities.create(userId, await this.toNewActivity(userId, input)),
+      createWithId: async (id) =>
+        activities.createWithId(userId, id, await this.toNewActivity(userId, input)),
+    });
+  }
+
+  private async toNewActivity(userId: string, input: CreateActivityInput): Promise<NewActivity> {
     const date = requireCalendarDate(input.date, BODY_DATE_PATH);
     const title = requireNonBlank(input.title, TITLE_PATH, TITLE_LABEL);
     if (input.categoryId !== undefined) await this.assertActivityCategory(userId, input.categoryId);
     const isDone = input.isDone ?? false;
-    return this.deps.activities.create(userId, {
+    return {
       date,
       title,
       categoryId: input.categoryId ?? null,
       minutes: input.minutes ?? DEFAULT_MINUTES,
       isDone,
       doneAt: isDone ? this.deps.clock.now() : null,
-    });
+    };
   }
 
   async update(
