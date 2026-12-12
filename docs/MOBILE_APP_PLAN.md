@@ -110,14 +110,18 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 2. **Done:** sign-up and password reset, three steps each like the website: email, a 6-digit code,
    then a password that signs in.
 3. **Done:** adding and ticking activities on Today. A tick shows at once and goes back if the save
-   fails; a new activity carries an ID made on the phone, so a retry cannot add it twice. Changes
-   need a connection for now.
+   fails; a new activity carries an ID made on the phone, so a retry cannot add it twice.
 4. **Done:** Money, behind Today and Money tabs. It shows this month's totals per currency and its
    transactions by day, with more loaded on scroll. Adding one (expense or income, amount, optional
    category and note) shows at once with a phone-made ID; a long press deletes one after a confirm,
    and it comes back if the delete fails. Other months, editing, budgets and recurring are left for
-   later. Changes need a connection for now.
-5. Next: offline changes on the phone, as the website keeps them (ADR 0025).
+   later.
+5. **Done:** offline on the phone ([ADR 0028](adr/0028-mobile-offline-changes.md)). The last
+   loaded Today and Money open without a connection. Adding and ticking activities, and adding and
+   deleting transactions, wait on the phone, survive closing the app, and are sent in order once
+   it is back online. Both screens say how many changes are waiting, and show any the server
+   refused.
+6. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 
