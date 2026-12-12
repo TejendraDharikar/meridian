@@ -1,6 +1,6 @@
-import { screen } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { TodayScreen } from "@/features/today/today-screen";
-import { todayInTimeZone } from "@/lib/dates";
+import { addDays, todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "@tests/support/api-data";
 import { json, type SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
@@ -54,5 +54,60 @@ describe("TodayScreen", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side.");
     expect(screen.queryByText("Loading…")).not.toBeOnTheScreen();
+  });
+
+  it("steps to other days and back to today", async () => {
+    const today = todayInTimeZone(USER.timeZone);
+    const yesterday = addDays(today, -1);
+    const { sent } = await renderScreen(<TodayScreen />, {
+      session: makeSession(),
+      answer: (request) => {
+        if (request.path === "/v1/me") return json(USER);
+        const title = request.query.get("date") === yesterday ? "Yesterday's run" : "Read";
+        return json({ items: [makeActivity({ title, minutes: 0 })], nextCursor: null });
+      },
+    });
+    await screen.findByRole("checkbox", { name: "Read" });
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("button", { name: "Previous day" }));
+
+    expect(screen.getByRole("header", { name: "Yesterday" })).toBeOnTheScreen();
+    expect(await screen.findByRole("checkbox", { name: "Yesterday's run" })).toBeOnTheScreen();
+    expect(sent.map((request) => request.query.get("date"))).toContain(yesterday);
+
+    await user.press(screen.getByRole("button", { name: "Next day" }));
+    await user.press(screen.getByRole("button", { name: "Next day" }));
+    expect(screen.getByRole("header", { name: "Tomorrow" })).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "Back to today" }));
+
+    expect(screen.getByRole("header", { name: "Today" })).toBeOnTheScreen();
+    expect(await screen.findByRole("checkbox", { name: "Read" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Back to today" })).not.toBeOnTheScreen();
+  });
+
+  it("adds an activity to the day shown", async () => {
+    const tomorrow = addDays(todayInTimeZone(USER.timeZone), 1);
+    const { sent } = await renderScreen(<TodayScreen />, {
+      session: makeSession(),
+      answer: (request) => {
+        if (request.path === "/v1/me") return json(USER);
+        if (request.method === "POST") return json(makeActivity({ date: tomorrow }), 201);
+        return json({ items: [], nextCursor: null });
+      },
+    });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole("button", { name: "Next day" }));
+
+    await user.press(await screen.findByRole("button", { name: "Add activity" }));
+    await user.type(screen.getByLabelText("Title"), "Pack");
+    await user.press(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() => {
+      expect(sent.find((request) => request.method === "POST")?.body).toContain(
+        `"date":"${tomorrow}"`,
+      );
+    });
   });
 });

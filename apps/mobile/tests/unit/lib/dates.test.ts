@@ -3,6 +3,7 @@ import {
   addMonths,
   formatMinutes,
   formatMonth,
+  describeDay,
   formatShortDate,
   monthOf,
   monthRange,
@@ -45,5 +46,14 @@ describe("month helpers", () => {
   it("formats months and short dates for headings", () => {
     expect(formatMonth("2026-12")).toBe("December 2026");
     expect(formatShortDate("2026-11-20")).toBe("Fri 20 Nov");
+  });
+});
+
+describe("describeDay", () => {
+  it("names the days next to today, and dates the rest", () => {
+    expect(describeDay("2026-12-12", "2026-12-12")).toBe("Today");
+    expect(describeDay("2026-12-11", "2026-12-12")).toBe("Yesterday");
+    expect(describeDay("2026-12-13", "2026-12-12")).toBe("Tomorrow");
+    expect(describeDay("2026-12-01", "2026-12-12")).toBe("Tue 1 Dec");
   });
 });

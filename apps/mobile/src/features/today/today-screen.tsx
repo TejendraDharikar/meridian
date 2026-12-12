@@ -4,15 +4,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
+import { PeriodSwitcher } from "@/components/period-switcher";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
-import { formatMinutes } from "@/lib/dates";
+import { addDays, describeDay, formatMinutes } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
 import { AddActivityForm } from "./add-activity-form";
 import { useActivitiesWithWaitingSaves, useTickActivity } from "./use-activity-writes";
 import { useDayActivities, useMe, useToday, type Activity } from "./use-today";
 
-const LOAD_FAILED = "Could not load today's activities. Pull down to try again.";
+const LOAD_FAILED = "Could not load this day's activities. Pull down to try again.";
 const TICK_FAILED = "Could not save that tick. Please try again.";
 
 /** "Run, 30m": what a screen reader says for a row, before its checked state. */
@@ -62,18 +63,28 @@ function ActivityRow({ activity, onToggle }: Readonly<ActivityRowProps>) {
   );
 }
 
+/** One day's activities, today first; the arrows step through other days. */
 export function TodayScreen() {
   const colors = useColors();
   const me = useMe();
   const today = useToday();
-  const activities = useDayActivities(today);
+  // Days from today rather than a date, so the screen moves on by itself after midnight.
+  const [dayOffset, setDayOffset] = useState(0);
+  const date = today ? addDays(today, dayOffset) : undefined;
+  const activities = useDayActivities(date);
   const tick = useTickActivity();
   const [isAdding, setIsAdding] = useState(false);
-  const shown = useActivitiesWithWaitingSaves(today, activities.data);
+  const shown = useActivitiesWithWaitingSaves(date, activities.data);
   const items = shown ?? [];
   const doneCount = items.filter((activity) => activity.isDone).length;
   const error = me.error ?? activities.error;
   const isRefreshing = me.isRefetching || activities.isRefetching;
+
+  const showDay = (offset: number) => {
+    // A half-typed activity belongs to the day it was started on.
+    setIsAdding(false);
+    setDayOffset(offset);
+  };
 
   const refresh = () => {
     void me.refetch();
@@ -100,9 +111,32 @@ export function TodayScreen() {
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
-              Today
-            </Text>
+            {today && date ? (
+              <PeriodSwitcher
+                label={describeDay(date, today)}
+                previousLabel="Previous day"
+                nextLabel="Next day"
+                onPrevious={() => {
+                  showDay(dayOffset - 1);
+                }}
+                onNext={() => {
+                  showDay(dayOffset + 1);
+                }}
+              />
+            ) : (
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>
+                Today
+              </Text>
+            )}
+            {dayOffset === 0 ? null : (
+              <Button
+                label="Back to today"
+                variant="secondary"
+                onPress={() => {
+                  showDay(0);
+                }}
+              />
+            )}
             {me.data ? (
               <Text style={{ color: colors.inkMuted }}>Hello, {me.data.displayName}</Text>
             ) : null}
@@ -114,15 +148,15 @@ export function TodayScreen() {
             <OfflineNotice />
             <WaitingSaves />
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
-            {today && isAdding ? (
+            {date && isAdding ? (
               <AddActivityForm
-                date={today}
+                date={date}
                 onClose={() => {
                   setIsAdding(false);
                 }}
               />
             ) : null}
-            {today && !isAdding ? (
+            {date && !isAdding ? (
               <Button
                 label="Add activity"
                 onPress={() => {

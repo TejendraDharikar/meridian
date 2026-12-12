@@ -73,3 +73,11 @@ export function formatShortDate(date: CalendarDate): string {
     month: "short",
   }).format(toUtcDate(date));
 }
+
+/** "Today", "Yesterday", "Tomorrow", else the short date: a day's name relative to today. */
+export function describeDay(date: CalendarDate, today: CalendarDate): string {
+  if (date === today) return "Today";
+  if (date === addDays(today, -1)) return "Yesterday";
+  if (date === addDays(today, 1)) return "Tomorrow";
+  return formatShortDate(date);
+}
