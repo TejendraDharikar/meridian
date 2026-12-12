@@ -3,7 +3,6 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "rea
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
-import { useLogout } from "@/features/auth/use-auth";
 import { formatMinutes } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
@@ -68,7 +67,6 @@ export function TodayScreen() {
   const activities = useDayActivities(today);
   const setDone = useSetActivityDone(today);
   const [isAdding, setIsAdding] = useState(false);
-  const logout = useLogout();
   const items = activities.data ?? [];
   const doneCount = items.filter((activity) => activity.isDone).length;
   const error = me.error ?? activities.error;
@@ -136,19 +134,6 @@ export function TodayScreen() {
             </Text>
           )
         }
-        ListFooterComponent={
-          <View style={styles.footer}>
-            <Button
-              label="Log out"
-              pendingLabel="Logging out…"
-              variant="secondary"
-              isPending={logout.isPending}
-              onPress={() => {
-                logout.mutate();
-              }}
-            />
-          </View>
-        }
       />
     </SafeAreaView>
   );
@@ -173,5 +158,4 @@ const styles = StyleSheet.create({
   rowTitle: { flex: 1, fontSize: 16 },
   doneTitle: { textDecorationLine: "line-through" },
   pressed: { opacity: 0.7 },
-  footer: { marginTop: SPACING.lg },
 });

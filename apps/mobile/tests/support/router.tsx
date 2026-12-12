@@ -6,6 +6,7 @@ import ForgotPasswordRoute from "@/app/forgot-password/index";
 import ResetPasswordRoute from "@/app/forgot-password/new-password";
 import ResetVerifyRoute from "@/app/forgot-password/verify";
 import LoginRoute from "@/app/login";
+import SignedInLayout from "@/app/(app)/_layout";
 import RegisterLayout from "@/app/register/_layout";
 import RegisterRoute from "@/app/register/index";
 import RegisterPasswordRoute from "@/app/register/password";
@@ -17,6 +18,10 @@ type TestAppOptions = Parameters<typeof createTestApp>[0];
 /** Stands in for Today, so the flow tests need not answer its requests. */
 function TodayStub() {
   return <Text>Today stub</Text>;
+}
+
+function MoneyStub() {
+  return <Text>Money stub</Text>;
 }
 
 /**
@@ -35,7 +40,9 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
   const router = await renderRouter(
     {
       _layout: RootLayout,
+      "(app)/_layout": SignedInLayout,
       "(app)/index": TodayStub,
+      "(app)/money": MoneyStub,
       login: LoginRoute,
       "register/_layout": RegisterLayout,
       "register/index": RegisterRoute,

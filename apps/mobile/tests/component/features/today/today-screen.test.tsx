@@ -1,4 +1,4 @@
-import { screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen } from "@testing-library/react-native";
 import { TodayScreen } from "@/features/today/today-screen";
 import { todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "@tests/support/api-data";
@@ -54,38 +54,5 @@ describe("TodayScreen", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side.");
     expect(screen.queryByText("Loading…")).not.toBeOnTheScreen();
-  });
-
-  it("logs out on the server and forgets the session", async () => {
-    const { sent, session } = await renderScreen(<TodayScreen />, {
-      session: makeSession(),
-      answer: api([]),
-    });
-    await screen.findByText("Nothing planned for this day yet.");
-
-    await userEvent.setup().press(screen.getByRole("button", { name: "Log out" }));
-
-    await waitFor(() => {
-      expect(session.current()).toBeUndefined();
-    });
-    const logout = sent.find((request) => request.path === "/v1/auth/logout");
-    expect(JSON.parse(logout?.body ?? "")).toEqual({ refreshToken: "refresh-first" });
-  });
-
-  it("forgets the session even when the server cannot be reached", async () => {
-    const { session } = await renderScreen(<TodayScreen />, {
-      session: makeSession(),
-      answer: (request) =>
-        request.path === "/v1/auth/logout"
-          ? Promise.reject(new TypeError("Network request failed"))
-          : api([])(request),
-    });
-    await screen.findByText("Nothing planned for this day yet.");
-
-    await userEvent.setup().press(screen.getByRole("button", { name: "Log out" }));
-
-    await waitFor(() => {
-      expect(session.current()).toBeUndefined();
-    });
   });
 });
