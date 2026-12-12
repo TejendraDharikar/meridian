@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { LogoutButton } from "@/features/auth/logout-button";
-import { useToday } from "@/features/today/use-today";
+import { useMe, useToday } from "@/features/today/use-today";
 import { formatMonth, monthOf } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
+import { AddTransactionForm } from "./add-transaction-form";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
 import { TransactionRow } from "./transaction-row";
@@ -16,7 +19,9 @@ const LOAD_FAILED = "Could not load this month's money. Pull down to try again."
 /** This month's totals and transactions, by day. Log out lives here until there is a settings screen. */
 export function MoneyScreen() {
   const colors = useColors();
+  const me = useMe();
   const today = useToday();
+  const [isAdding, setIsAdding] = useState(false);
   const month = today ? monthOf(today) : undefined;
   const summary = useMonthSummary(month);
   const transactions = useMonthTransactions(month);
@@ -72,6 +77,24 @@ export function MoneyScreen() {
             {month ? <Text style={{ color: colors.inkMuted }}>{formatMonth(month)}</Text> : null}
             {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
             {summary.data ? <MoneySummary totals={summary.data} /> : null}
+            {today && me.data && isAdding ? (
+              <AddTransactionForm
+                date={today}
+                currency={me.data.currency}
+                categories={[...(categories.data?.values() ?? [])]}
+                onClose={() => {
+                  setIsAdding(false);
+                }}
+              />
+            ) : null}
+            {today && me.data && !isAdding ? (
+              <Button
+                label="Add transaction"
+                onPress={() => {
+                  setIsAdding(true);
+                }}
+              />
+            ) : null}
           </View>
         }
         ListEmptyComponent={
