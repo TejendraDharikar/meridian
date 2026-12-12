@@ -1,6 +1,7 @@
 export interface SentRequest {
   method: string;
   path: string;
+  query: URLSearchParams;
   headers: Headers;
   body: string;
 }
@@ -15,6 +16,7 @@ export function createFakeFetch(answer: (request: SentRequest) => Response | Pro
     const record: SentRequest = {
       method: request.method,
       path: new URL(request.url).pathname,
+      query: new URL(request.url).searchParams,
       headers: request.headers,
       body: await request.text(),
     };

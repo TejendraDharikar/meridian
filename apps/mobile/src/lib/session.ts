@@ -26,11 +26,11 @@ export const sessionSchema = z.object({
  */
 export interface SessionKeeper {
   /** Reads the stored session once, at start-up. A broken or expired copy is deleted. */
-  load(): Promise<Session | undefined>;
-  current(): Session | undefined;
-  save(session: Session): Promise<void>;
-  clear(): Promise<void>;
-  subscribe(listener: () => void): () => void;
+  load: () => Promise<Session | undefined>;
+  current: () => Session | undefined;
+  save: (session: Session) => Promise<void>;
+  clear: () => Promise<void>;
+  subscribe: (listener: () => void) => () => void;
 }
 
 function readStoredSession(stored: string | null, now: Date): Session | undefined {

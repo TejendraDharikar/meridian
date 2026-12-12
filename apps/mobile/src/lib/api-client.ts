@@ -3,6 +3,8 @@ import createFetchClient from "openapi-fetch";
 import { sessionSchema, type SessionKeeper } from "./session";
 
 const HTTP_UNAUTHORIZED = 401;
+/** Longer than any normal answer, even on a slow mobile network or a waking server. */
+export const REQUEST_TIMEOUT_MS = 20_000;
 const AUTH_PATH_PREFIX = "/v1/auth/";
 const REFRESH_PATH = "/v1/auth/refresh";
 
@@ -10,6 +12,35 @@ const REFRESH_PATH = "/v1/auth/refresh";
 export const MOBILE_CLIENT_HEADERS = { "X-Meridian-Client": "mobile" } as const;
 
 type Fetch = (request: Request) => Promise<Response>;
+
+/**
+ * A request with no answer in time. A TypeError, like fetch's own network failure, so screens
+ * treat it as "could not reach Meridian" and queries retry it.
+ */
+export class RequestTimeoutError extends TypeError {
+  constructor() {
+    super("Meridian did not answer in time.");
+  }
+}
+
+/**
+ * Gives up on a request that gets no answer. A network that silently drops packets would
+ * otherwise leave a spinner running for good. The request itself is not cancelled; its late
+ * answer is ignored.
+ */
+export function withTimeout(send: Fetch, timeoutMs: number): Fetch {
+  return (request) =>
+    new Promise<Response>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new RequestTimeoutError());
+      }, timeoutMs);
+      send(request)
+        .then(resolve, reject)
+        .finally(() => {
+          clearTimeout(timer);
+        });
+    });
+}
 
 /**
  * How a refresh ended. Only "refused" (the server's 401) ends the session. "failed" keeps it: the
@@ -43,7 +74,7 @@ function withAccessToken(request: Request, accessToken: string | undefined): Req
  * token each time and would treat a second use as theft.
  */
 function createFetchWithRefresh({ webUrl, session, onSignedOut, fetch }: ApiClientOptions): Fetch {
-  const send: Fetch = fetch ?? ((request) => globalThis.fetch(request));
+  const send = withTimeout(fetch ?? ((request) => globalThis.fetch(request)), REQUEST_TIMEOUT_MS);
   let refreshInFlight: Promise<RefreshOutcome> | undefined;
 
   const requestRefresh = async (refreshToken: string): Promise<RefreshOutcome> => {

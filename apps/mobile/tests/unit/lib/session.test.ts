@@ -40,9 +40,11 @@ describe("createSessionKeeper", () => {
     const listener = jest.fn();
     keeper.subscribe(listener);
 
-    await keeper.save(makeSession());
+    const session = makeSession();
 
-    expect(items.get(SESSION_KEY)).toBe(JSON.stringify(makeSession()));
+    await keeper.save(session);
+
+    expect(items.get(SESSION_KEY)).toBe(JSON.stringify(session));
     expect(keeper.current()?.accessToken).toBe("access-first");
     expect(listener).toHaveBeenCalledTimes(1);
   });

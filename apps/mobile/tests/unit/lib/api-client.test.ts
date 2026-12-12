@@ -1,4 +1,9 @@
-import { createApiClient } from "@/lib/api-client";
+import {
+  createApiClient,
+  REQUEST_TIMEOUT_MS,
+  RequestTimeoutError,
+  withTimeout,
+} from "@/lib/api-client";
 import { createSessionKeeper, type Session } from "@/lib/session";
 import { createFakeFetch, json, unauthorized, type SentRequest } from "@tests/support/fake-fetch";
 import { createFakeSecureStorage, makeSession } from "@tests/support/session";
@@ -138,5 +143,30 @@ describe("createApiClient", () => {
     expect(response.status).toBe(401);
     expect(sent.map((r) => r.path)).toEqual(["/v1/auth/login"]);
     expect(onSignedOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("withTimeout", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("gives up on a request that gets no answer, as a network failure", async () => {
+    jest.useFakeTimers();
+    const send = withTimeout(() => new Promise<Response>(() => undefined), REQUEST_TIMEOUT_MS);
+
+    const answer = send(new Request(`${TEST_WEB_URL}/v1/me`));
+    jest.advanceTimersByTime(REQUEST_TIMEOUT_MS);
+
+    await expect(answer).rejects.toBeInstanceOf(RequestTimeoutError);
+    await expect(answer).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it("passes on an answer that arrives in time", async () => {
+    const send = withTimeout(() => Promise.resolve(json(ME)), REQUEST_TIMEOUT_MS);
+
+    const response = await send(new Request(`${TEST_WEB_URL}/v1/me`));
+
+    expect(response.status).toBe(200);
   });
 });
