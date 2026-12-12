@@ -103,6 +103,12 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 - Store accounts: Apple Developer Program (yearly fee) and Google Play Console (one-time fee).
 - Release to a small test group first (TestFlight, Play internal testing).
 
+### Progress
+
+1. **Done:** the app skeleton ([ADR 0027](adr/0027-mobile-app-structure.md)): Expo with Expo Router,
+   login, a read-only Today and logout, with the session in secure storage.
+2. Next: sign-up and password reset, then adding and ticking activities on Today, then Money.
+
 ## Before starting Phase 2
 
 - [ ] Phase 1 is live, and users are asking for reminders, widgets or biometric unlock.
