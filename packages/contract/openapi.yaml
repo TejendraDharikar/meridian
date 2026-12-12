@@ -694,6 +694,14 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: >
+            Already saved: a retry with an `id` this user saved before. The saved activity comes
+            back unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
         "201":
           description: The created activity.
           content:
@@ -704,6 +712,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ClientIdTaken"
 
   /v1/activities/summary:
     get:
@@ -1007,6 +1017,14 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: >
+            Already saved: a retry with an `id` this user saved before. The saved transaction comes
+            back unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
         "201":
           description: The created transaction.
           content:
@@ -1017,6 +1035,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ClientIdTaken"
 
   /v1/transactions/{transactionId}:
     parameters:
@@ -1998,6 +2018,14 @@ components:
           description: Sets the httpOnly `meridian_ticket` cookie.
           schema:
             type: string
+    ClientIdTaken:
+      description: >
+        The `id` cannot be used: another account uses it, or the entry it named was deleted. A
+        retry after a deletion must not bring the entry back.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     TicketReturned:
       description: The code is correct (mobile). The ticket for the next step is in the body.
       content:
@@ -2046,6 +2074,13 @@ components:
       type: string
       format: uuid
       description: UUID v7 (time-ordered).
+    ClientId:
+      type: string
+      format: uuid
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      description: >
+        An ID the device made itself, as a lowercase UUID v7, so a retried save never creates a
+        duplicate (ADR 0025). Leave it out and the server makes one.
     CalendarDate:
       type: string
       format: date
@@ -2438,6 +2473,8 @@ components:
       additionalProperties: false
       required: [date, title]
       properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
         date:
           $ref: "#/components/schemas/CalendarDate"
         title:
@@ -2651,6 +2688,8 @@ components:
       additionalProperties: false
       required: [type, amountMinor, date]
       properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
         type:
           $ref: "#/components/schemas/TransactionType"
         amountMinor:
