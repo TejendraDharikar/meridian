@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react-native";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { createApiClient } from "@/lib/api-client";
 import { ServicesProvider } from "@/lib/services";
@@ -15,15 +15,18 @@ const TEST_SAFE_AREA = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-interface RenderScreenOptions {
+interface TestAppOptions {
   /** The API's answer to each request. */
   answer: (request: SentRequest) => Response | Promise<Response>;
   /** Signed in with this session; signed out when left out. */
   session?: Session;
 }
 
-/** Renders a screen with the app's providers, a fake network and fake secure storage. */
-export async function renderScreen(ui: ReactElement, { answer, session }: RenderScreenOptions) {
+/**
+ * The app's providers around a fake network and fake secure storage. `Providers` wraps a screen,
+ * or a test router's root layout.
+ */
+export async function createTestApp({ answer, session }: TestAppOptions) {
   // No garbage collection: its 5-minute timers would keep Jest running after the tests.
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -40,12 +43,21 @@ export async function renderScreen(ui: ReactElement, { answer, session }: Render
     onSignedOut: jest.fn(),
     fetch,
   });
-  await render(
-    <SafeAreaProvider initialMetrics={TEST_SAFE_AREA}>
-      <QueryClientProvider client={queryClient}>
-        <ServicesProvider services={{ api, session: keeper }}>{ui}</ServicesProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>,
-  );
-  return { sent, session: keeper, queryClient };
+  function Providers({ children }: Readonly<{ children: ReactNode }>) {
+    return (
+      <SafeAreaProvider initialMetrics={TEST_SAFE_AREA}>
+        <QueryClientProvider client={queryClient}>
+          <ServicesProvider services={{ api, session: keeper }}>{children}</ServicesProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    );
+  }
+  return { Providers, sent, session: keeper, queryClient };
+}
+
+/** Renders a screen with the app's providers, a fake network and fake secure storage. */
+export async function renderScreen(ui: ReactElement, options: TestAppOptions) {
+  const { Providers, ...app } = await createTestApp(options);
+  await render(<Providers>{ui}</Providers>);
+  return app;
 }

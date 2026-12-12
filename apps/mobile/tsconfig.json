@@ -4,5 +4,5 @@
     "types": ["jest"],
     "paths": { "@/*": ["./src/*"], "@tests/*": ["./tests/*"] }
   },
-  "include": ["src", "tests", "jest.config.js", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "include": ["src", "tests", "jest.config.js", "expo-env.d.ts"]
 }

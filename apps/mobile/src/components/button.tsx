@@ -8,6 +8,7 @@ interface ButtonProps {
   isPending?: boolean;
   pendingLabel?: string;
   variant?: "primary" | "secondary";
+  isDisabled?: boolean;
 }
 
 export function Button({
@@ -16,18 +17,20 @@ export function Button({
   isPending = false,
   pendingLabel,
   variant = "primary",
+  isDisabled = false,
 }: Readonly<ButtonProps>) {
   const colors = useColors();
   const isPrimary = variant === "primary";
   const textColor = isPrimary ? colors.onAccent : colors.accent;
   const shownLabel = isPending && pendingLabel ? pendingLabel : label;
+  const isInactive = isPending || isDisabled;
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={shownLabel}
-      accessibilityState={{ busy: isPending, disabled: isPending }}
-      disabled={isPending}
+      accessibilityState={{ busy: isPending, disabled: isInactive }}
+      disabled={isInactive}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
@@ -35,6 +38,7 @@ export function Button({
           ? { backgroundColor: colors.accent }
           : { borderColor: colors.accent, borderWidth: 1 },
         pressed && styles.pressed,
+        isDisabled && styles.disabled,
       ]}
     >
       {isPending ? <ActivityIndicator color={textColor} /> : null}
@@ -54,5 +58,6 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.6 },
   label: { fontSize: 16, fontWeight: "600" },
 });
