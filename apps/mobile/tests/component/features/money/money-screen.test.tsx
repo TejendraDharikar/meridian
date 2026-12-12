@@ -1,6 +1,6 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { MoneyScreen } from "@/features/money/money-screen";
-import { formatMonth, monthOf, monthRange, todayInTimeZone } from "@/lib/dates";
+import { addMonths, formatMonth, monthOf, monthRange, todayInTimeZone } from "@/lib/dates";
 import { makeCategory, makeTransaction, problem, USER } from "@tests/support/api-data";
 import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
@@ -96,5 +96,34 @@ describe("MoneyScreen", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side.");
     expect(screen.queryByText("Loading…")).not.toBeOnTheScreen();
+  });
+
+  it("steps to other months, without adding there, and back to this month", async () => {
+    const lastMonth = addMonths(MONTH, -1);
+    await renderMoney(
+      createFakeMoney({
+        transactions: [
+          makeTransaction({ date: TODAY, note: "this month", amountMinor: 10_000 }),
+          makeTransaction({ date: `${lastMonth}-15`, note: "last month", amountMinor: 20_000 }),
+        ],
+      }),
+    );
+    expect(await screen.findByLabelText(/this month/)).toBeOnTheScreen();
+    const user = userEvent.setup();
+
+    await user.press(screen.getByRole("button", { name: "Previous month" }));
+
+    expect(screen.getByRole("header", { name: formatMonth(lastMonth) })).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/last month/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/this month/)).not.toBeOnTheScreen();
+    expect(await screen.findByLabelText(money("Spent NPR 200.00"))).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Add transaction" })).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole("button", { name: "This month" }));
+
+    expect(screen.getByRole("header", { name: formatMonth(MONTH) })).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/this month/)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Add transaction" })).toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "This month" })).not.toBeOnTheScreen();
   });
 });
