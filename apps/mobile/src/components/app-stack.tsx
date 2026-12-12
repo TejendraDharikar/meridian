@@ -18,6 +18,7 @@ export function AppStack() {
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
+        <Stack.Screen name="forgot-password" />
       </Stack.Protected>
     </Stack>
   );

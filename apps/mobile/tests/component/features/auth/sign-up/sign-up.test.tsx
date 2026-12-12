@@ -1,7 +1,7 @@
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { RESEND_COOLDOWN_SECONDS } from "@/features/auth/components/resend-code-button";
 import { problem, USER } from "@tests/support/api-data";
-import { json, type SentRequest } from "@tests/support/fake-fetch";
+import { answerBy, json, type Answers, type SentRequest } from "@tests/support/fake-fetch";
 import { renderAuthRoutes } from "@tests/support/router";
 import { makeSession } from "@tests/support/session";
 
@@ -9,17 +9,6 @@ const EMAIL = "sita@example.com";
 const TICKET = "ticket-from-the-code-step";
 const PASSWORD = "a long enough phrase";
 const MS_PER_SECOND = 1000;
-
-type Answers = Partial<Record<string, (request: SentRequest) => Response | Promise<Response>>>;
-
-/** Answers each auth path with its handler; any other request is a test mistake. */
-function answerBy(answers: Answers) {
-  return (request: SentRequest) => {
-    const handler = answers[request.path];
-    if (!handler) throw new Error(`Unexpected request to ${request.path}`);
-    return handler(request);
-  };
-}
 
 const HAPPY_ANSWERS: Answers = {
   "/v1/auth/register": () => json({ email: EMAIL }, 202),

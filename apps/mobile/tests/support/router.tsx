@@ -1,6 +1,10 @@
 import { Text } from "react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { AppStack } from "@/components/app-stack";
+import ForgotPasswordLayout from "@/app/forgot-password/_layout";
+import ForgotPasswordRoute from "@/app/forgot-password/index";
+import ResetPasswordRoute from "@/app/forgot-password/new-password";
+import ResetVerifyRoute from "@/app/forgot-password/verify";
 import LoginRoute from "@/app/login";
 import RegisterLayout from "@/app/register/_layout";
 import RegisterRoute from "@/app/register/index";
@@ -37,6 +41,10 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
       "register/index": RegisterRoute,
       "register/verify": RegisterVerifyRoute,
       "register/password": RegisterPasswordRoute,
+      "forgot-password/_layout": ForgotPasswordLayout,
+      "forgot-password/index": ForgotPasswordRoute,
+      "forgot-password/verify": ResetVerifyRoute,
+      "forgot-password/new-password": ResetPasswordRoute,
     },
     { initialUrl },
   );

@@ -36,3 +36,16 @@ export function json(body: unknown, status = 200): Response {
 export function unauthorized(): Response {
   return json({ status: 401, title: "Unauthorized" }, 401);
 }
+
+export type Answers = Partial<
+  Record<string, (request: SentRequest) => Response | Promise<Response>>
+>;
+
+/** Answers each auth path with its handler; any other request is a test mistake. */
+export function answerBy(answers: Answers) {
+  return (request: SentRequest) => {
+    const handler = answers[request.path];
+    if (!handler) throw new Error(`Unexpected request to ${request.path}`);
+    return handler(request);
+  };
+}
