@@ -10,7 +10,8 @@ const DEFAULT_ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const DEFAULT_REFRESH_TOKEN_TTL_DAYS = 30;
 // A sign-up or password reset takes three requests, so 20 leaves room for typos; codes still die
 // after 5 wrong guesses and passwords are hashed slowly, so guessing stays impractical.
-const DEFAULT_CREDENTIALS_RATE_LIMIT = 20;
+const DEFAULT_CREDENTIALS_RATE_LIMIT = 60;
+const DEFAULT_ACCOUNT_RATE_LIMIT = 10;
 const DEFAULT_REFRESH_RATE_LIMIT = 60;
 // Mailpit, the local mail catcher from docker-compose.yml.
 const DEFAULT_SMTP_HOST = "localhost";
@@ -80,6 +81,8 @@ const envSchema = z
       .int()
       .positive()
       .default(DEFAULT_CREDENTIALS_RATE_LIMIT),
+    /** Sign-in requests per account (email or signed-in user) per 15 minutes, from any IP. */
+    AUTH_ACCOUNT_RATE_LIMIT: z.coerce.number().int().positive().default(DEFAULT_ACCOUNT_RATE_LIMIT),
     /** Session refreshes per client IP per 15 minutes. */
     AUTH_REFRESH_RATE_LIMIT: z.coerce.number().int().positive().default(DEFAULT_REFRESH_RATE_LIMIT),
     /** HMAC key for emailed 6-digit codes. Separate from the token key so either can rotate alone. */

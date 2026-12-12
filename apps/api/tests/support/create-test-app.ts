@@ -8,6 +8,7 @@ export const TEST_ALLOWED_ORIGIN = "http://localhost:3000";
 
 const GENEROUS_RATE_LIMITS = {
   credentials: { windowMs: 60_000, limit: 1_000 },
+  account: { windowMs: 60_000, limit: 1_000 },
   refresh: { windowMs: 60_000, limit: 1_000 },
 };
 

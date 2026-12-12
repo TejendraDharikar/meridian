@@ -51,7 +51,9 @@ The endpoints that hand out or use a session or ticket behave like this:
 - `session` holds `accessToken`, `accessTokenExpiresAt`, `refreshToken` and
   `refreshTokenExpiresAt`. Lifetimes stay as they are: 15 minutes and 30 days.
 - Every other endpoint accepts `Authorization: Bearer <access token>`. When the header is present
-  the API uses it and ignores the access cookie; browsers never send it.
+  the API uses it and ignores the access cookie; browsers never send it. An `Authorization`
+  header in any other shape is a 401, so a broken client fails loudly instead of falling back to a
+  cookie.
 - Tokens are never put in the body for the website. Keeping them out of reach of page scripts is
   the reason the website uses httpOnly cookies.
 
@@ -78,6 +80,8 @@ for a difference that is only in how tokens travel.
 
 - A second limiter on the credential endpoints counts attempts per email address, 10 per 15
   minutes (`AUTH_ACCOUNT_RATE_LIMIT`). It stops guessing at one account from many addresses.
+  Account changes (`/v1/me/password`, email change, deletion) count against the signed-in user
+  instead, and the password step that only carries a ticket is left to the per-IP limit.
 - With that in place, the per-IP limit (`AUTH_CREDENTIALS_RATE_LIMIT`) goes from 20 to 60 per 15
   minutes, so people behind one mobile network's IP do not lock each other out.
 - The 429 message and the `RateLimit` header (ADR 0015) stay the same. The account limiter names
@@ -85,10 +89,13 @@ for a difference that is only in how tokens travel.
 
 ## Consequences
 
+- Anyone who knows an email can use up that account's 10 attempts and lock its owner out of
+  sign-in for up to 15 minutes. That is the usual price of a per-account limit, and it is shorter
+  than the guessing it prevents.
 - The contract gains the `X-Meridian-Client` header, a `Session` schema, a bearer security scheme
   and optional body fields. The website's generated types change shape but it keeps using cookies.
-- The API's auth controller grows one branch per endpoint: cookies or body. It stays in one file,
-  with a helper that does the branching.
+- The choice between cookies and body lives in one place, `apps/api/src/http/client-session.ts`.
+  The auth and account controllers call it and do not branch themselves.
 - Integration tests cover each endpoint both ways, plus bearer tokens that are missing, expired,
   reused or revoked, and the per-account limit.
 - A stolen phone with an unlocked app is signed in for up to 30 days. Biometric unlock (Phase 2,

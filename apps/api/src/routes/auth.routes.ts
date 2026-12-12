@@ -2,8 +2,8 @@ import { Router, type RequestHandler } from "express";
 import type { AuthController } from "../controllers/auth.controller.js";
 
 export interface AuthRateLimiters {
-  /** Shared by every endpoint that takes a password or a code. */
-  credentials: RequestHandler;
+  /** Shared by every endpoint that takes a password or a code: per IP, then per account. */
+  credentials: RequestHandler[];
   refresh: RequestHandler;
 }
 

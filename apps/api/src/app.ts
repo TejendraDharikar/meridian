@@ -23,6 +23,7 @@ import { createContractValidator } from "./middleware/contract-validator.js";
 import { createOriginGuard } from "./middleware/origin-guard.js";
 import { errorHandler, notFoundHandler } from "./middleware/problem-details.js";
 import {
+  createAccountRateLimiter,
   createRateLimiter,
   RATE_LIMIT_POLICY,
   type RateLimitConfig,
@@ -95,7 +96,7 @@ export interface AppDependencies {
   trustProxy: string;
   cookies: SessionCookieConfig;
   services: AppServices;
-  rateLimits: { credentials: RateLimitConfig; refresh: RateLimitConfig };
+  rateLimits: { credentials: RateLimitConfig; account: RateLimitConfig; refresh: RateLimitConfig };
   /** When set, /v1 only accepts requests forwarded by the web app (see origin-guard.ts). */
   originSecret?: string | undefined;
 }
@@ -120,14 +121,15 @@ export function createApp(dependencies: AppDependencies): Express {
 
   // Public routes.
   app.use(createHealthRouter(createHealthController(services.health)));
-  // One limiter shared by sign-in and account changes, so both draw from the same attempts.
-  const credentialsLimiter = createRateLimiter(
-    rateLimits.credentials,
-    RATE_LIMIT_POLICY.credentials,
-  );
+  // Sign-in and account changes share both limiters, so both draw from the same attempts: one
+  // count per IP and one per account (ADR 0026).
+  const credentialsLimiters = [
+    createRateLimiter(rateLimits.credentials, RATE_LIMIT_POLICY.credentials),
+    createAccountRateLimiter(rateLimits.account),
+  ];
   app.use(
     createAuthRouter(createAuthController(services, cookies), {
-      credentials: credentialsLimiter,
+      credentials: credentialsLimiters,
       refresh: createRateLimiter(rateLimits.refresh, RATE_LIMIT_POLICY.refresh),
     }),
   );
@@ -136,7 +138,7 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use("/v1", createRequireAuth(services.tokens));
   app.use(createUserRouter(createUserController(services.user)));
   app.use(
-    createAccountRouter(createAccountController(services.account, cookies), credentialsLimiter),
+    createAccountRouter(createAccountController(services.account, cookies), credentialsLimiters),
   );
   app.use(createCategoryRouter(createCategoryController(services.categories)));
   app.use(createActivityRouter(createActivityController(services.activities)));

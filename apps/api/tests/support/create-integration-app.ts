@@ -38,6 +38,7 @@ export function createIntegrationApp(prisma: PrismaClient) {
     cookies: { secure: false, accessTokenTtlSeconds: ACCESS_TOKEN_TTL_SECONDS },
     rateLimits: {
       credentials: { windowMs: 60_000, limit: 1_000 },
+      account: { windowMs: 60_000, limit: 1_000 },
       refresh: { windowMs: 60_000, limit: 1_000 },
     },
     services,
