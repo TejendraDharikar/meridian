@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -8,7 +8,10 @@ import { followAppFocus, followDeviceConnection } from "@/lib/connection";
 import { createQueryClient } from "@/lib/query-client";
 import { ServicesProvider } from "@/lib/services";
 
-/** Loads the stored session once, then shows the screens it allows. */
+/**
+ * Loads the stored session once, then shows the screens it allows. The query cache is saved on
+ * the phone and restored here, so screens open without a connection (ADR 0028).
+ */
 export default function RootLayout() {
   const [queryClient] = useState(() => {
     followDeviceConnection();
@@ -33,12 +36,16 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={services.savedData.persistOptions}
+        onSuccess={services.savedData.afterRestore}
+      >
         <ServicesProvider services={services}>
           <AppStack />
           <StatusBar style="auto" />
         </ServicesProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 }

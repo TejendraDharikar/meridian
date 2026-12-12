@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { Alert, type AlertButton } from "react-native";
 import { MoneyScreen } from "@/features/money/money-screen";
 import { todayInTimeZone } from "@/lib/dates";
@@ -7,10 +7,9 @@ import type { SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
+import { waitForListUpdates } from "@tests/support/wait";
 
 const TODAY = todayInTimeZone(USER.timeZone);
-// Longer than VirtualizedList's 50 ms batching period.
-const LIST_UPDATE_WAIT_MS = 100;
 const FOOD = makeCategory({ name: "Food" });
 
 /** Intl puts a no-break space after a currency code; tests write a plain one. */
@@ -40,9 +39,7 @@ async function renderMoney(fake: ReturnType<typeof createFakeMoney>) {
 describe("deleting a transaction", () => {
   afterEach(async () => {
     jest.restoreAllMocks();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, LIST_UPDATE_WAIT_MS));
-    });
+    await waitForListUpdates();
   });
 
   it("asks first on a long press, then deletes it and updates the totals", async () => {

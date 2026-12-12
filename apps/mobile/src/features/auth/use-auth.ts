@@ -1,9 +1,10 @@
 import type { components } from "@meridian/contract";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { dataOrThrow } from "@/lib/api-result";
 import { parseAuthAttempts, RATE_LIMIT_HEADER, type AuthAttempts } from "@/lib/auth-attempts";
 import { useServices } from "@/lib/services";
+import type { SavedData } from "@/lib/saved-data";
 import type { SessionKeeper } from "@/lib/session";
 
 type Schemas = components["schemas"];
@@ -18,9 +19,21 @@ export class MissingSessionError extends Error {
   }
 }
 
-/** Keeps the session a sign-in step started; the root layout then shows the signed-in screens. */
-async function keepSession(session: SessionKeeper, user: Schemas["SignedInUser"]): Promise<void> {
+interface SignIn {
+  session: SessionKeeper;
+  savedData: SavedData;
+}
+
+/**
+ * Keeps the session a sign-in step started; the root layout then shows the signed-in screens.
+ * Anything still saved on the phone is dropped first, so no one sees another person's data.
+ */
+async function keepSession(
+  { session, savedData }: SignIn,
+  user: Schemas["SignedInUser"],
+): Promise<void> {
   if (!user.session) throw new MissingSessionError();
+  await savedData.forget();
   await session.save(user.session);
 }
 
@@ -33,13 +46,13 @@ function ticketFrom(answer: Schemas["TicketResponse"]): string {
  * success or not.
  */
 export function useLogin() {
-  const { api, session } = useServices();
+  const { api, ...signIn } = useServices();
   const [attempts, setAttempts] = useState<AuthAttempts | undefined>();
   const mutation = useMutation({
     mutationFn: async (body: Schemas["LoginRequest"]) => {
       const result = await api.POST("/v1/auth/login", { body });
       setAttempts(parseAuthAttempts(result.response.headers.get(RATE_LIMIT_HEADER)));
-      await keepSession(session, dataOrThrow(result));
+      await keepSession(signIn, dataOrThrow(result));
     },
   });
   return { ...mutation, attempts };
@@ -73,11 +86,11 @@ export function useVerifyEmail() {
 
 /** Sign-up step 3: sets the password and keeps the new session. */
 export function useCompleteRegistration() {
-  const { api, session } = useServices();
+  const { api, ...signIn } = useServices();
   return useMutation({
     mutationFn: async (body: PasswordBody) => {
       await keepSession(
-        session,
+        signIn,
         dataOrThrow(await api.POST("/v1/auth/complete-registration", { body })),
       );
     },
@@ -104,11 +117,11 @@ export function useVerifyResetCode() {
 
 /** Reset step 3: sets the new password, which also signs in on this phone. */
 export function useConfirmPasswordReset() {
-  const { api, session } = useServices();
+  const { api, ...signIn } = useServices();
   return useMutation({
     mutationFn: async (body: PasswordBody) => {
       await keepSession(
-        session,
+        signIn,
         dataOrThrow(await api.POST("/v1/auth/password-reset/confirm", { body })),
       );
     },
@@ -116,13 +129,12 @@ export function useConfirmPasswordReset() {
 }
 
 /**
- * Ends the session on the server, then forgets it and every cached screen on the phone. The phone
+ * Ends the session on the server, then forgets it and every cached and saved screen on the phone. The phone
  * forgets it even when the server cannot be reached: the person asked to be signed out here, and
  * the server's copy then simply expires (30 days at most).
  */
 export function useLogout() {
-  const { api, session } = useServices();
-  const queryClient = useQueryClient();
+  const { api, session, savedData } = useServices();
   return useMutation({
     networkMode: "always",
     mutationFn: async () => {
@@ -131,7 +143,7 @@ export function useLogout() {
         await api.POST("/v1/auth/logout", { body: { refreshToken } }).catch(() => undefined);
       }
       await session.clear();
-      queryClient.clear();
+      await savedData.forget();
     },
   });
 }

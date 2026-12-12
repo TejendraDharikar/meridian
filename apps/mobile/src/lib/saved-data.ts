@@ -1,0 +1,112 @@
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import {
+  defaultShouldDehydrateMutation,
+  defaultShouldDehydrateQuery,
+  dehydrate,
+  type DehydrateOptions,
+  type QueryClient,
+} from "@tanstack/react-query";
+import type {
+  PersistedClient,
+  PersistQueryClientOptions,
+} from "@tanstack/react-query-persist-client";
+import { AppState } from "react-native";
+
+/**
+ * The query cache saved on the phone, so screens open without a connection (ADR 0028, after the
+ * website's ADR 0025). It is restored at start-up before any query runs.
+ */
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const SAVED_DATA_DAYS = 7;
+export const SAVED_DATA_KEY = "meridian.saved-data";
+
+/**
+ * Data saved on the phone is dropped after a week without opening the app, as on the website.
+ * Every change to the cache saves it again, so regular use keeps it.
+ */
+export const SAVED_DATA_MAX_AGE_MS = SAVED_DATA_DAYS * MS_PER_DAY;
+
+/** The part of AsyncStorage the saved data needs, so tests can pass an in-memory fake. */
+export interface DeviceStorage {
+  getItem: (key: string) => Promise<string | null>;
+  setItem: (key: string, value: string) => Promise<void>;
+  removeItem: (key: string) => Promise<void>;
+}
+
+export interface SavedData {
+  /** For PersistQueryClientProvider. */
+  persistOptions: Omit<PersistQueryClientOptions, "queryClient">;
+  /** Call once the saved copy is restored: before that, the cache is empty. */
+  afterRestore: () => void;
+  /**
+   * Drops every cached query and the phone's saved copy, so the next person to sign in on this
+   * phone sees none of it.
+   */
+  forget: () => Promise<void>;
+}
+
+/**
+ * Restored data is only the last copy the phone saved, and saving trails each change by up to a
+ * second. So all of it counts as out of date: screens show it at once and fetch it again when
+ * there is a connection.
+ */
+function markRestoredDataOutOfDate(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ refetchType: "none" });
+}
+
+/**
+ * @param buster A hash of the API contract the app was built with. Data saved in an older shape
+ *   is dropped instead of being shown to code that expects the new one.
+ */
+export function createSavedData(
+  queryClient: QueryClient,
+  storage: DeviceStorage,
+  buster: string,
+): SavedData {
+  // True only while forget clears the cache.
+  let isForgetting = false;
+
+  const savedParts: DehydrateOptions = {
+    shouldDehydrateQuery: (query) => !isForgetting && defaultShouldDehydrateQuery(query),
+    shouldDehydrateMutation: (mutation) =>
+      !isForgetting && defaultShouldDehydrateMutation(mutation),
+  };
+
+  const saveNow = async () => {
+    const saved: PersistedClient = {
+      buster,
+      timestamp: Date.now(),
+      clientState: dehydrate(queryClient, savedParts),
+    };
+    await storage.setItem(SAVED_DATA_KEY, JSON.stringify(saved)).catch(() => undefined);
+  };
+
+  return {
+    persistOptions: {
+      persister: createAsyncStoragePersister({ storage, key: SAVED_DATA_KEY }),
+      maxAge: SAVED_DATA_MAX_AGE_MS,
+      buster,
+      dehydrateOptions: savedParts,
+    },
+    afterRestore() {
+      markRestoredDataOutOfDate(queryClient);
+      // The usual save trails each change by up to a second; Android may end an app in the
+      // background at any time, so save at once when it goes there.
+      AppState.addEventListener("change", (status) => {
+        if (status === "background") void saveNow();
+      });
+    },
+    async forget() {
+      // Clearing removes the queries one at a time, and each removal saves the cache. Those saves
+      // leave every query out; otherwise they would write the rest back after the copy is gone.
+      isForgetting = true;
+      try {
+        queryClient.clear();
+      } finally {
+        isForgetting = false;
+      }
+      await storage.removeItem(SAVED_DATA_KEY).catch(() => undefined);
+    },
+  };
+}

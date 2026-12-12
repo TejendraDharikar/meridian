@@ -1,4 +1,4 @@
-import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
+import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { MoneyScreen } from "@/features/money/money-screen";
 import { formatMonth, monthOf, todayInTimeZone } from "@/lib/dates";
 import { makeCategory, problem, USER } from "@tests/support/api-data";
@@ -6,11 +6,10 @@ import type { SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney, readFields } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
+import { waitForListUpdates } from "@tests/support/wait";
 
 const TODAY = todayInTimeZone(USER.timeZone);
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-// Longer than VirtualizedList's 50 ms batching period.
-const LIST_UPDATE_WAIT_MS = 100;
 
 const FOOD = makeCategory({ name: "Food", kind: "EXPENSE" });
 const SALARY = makeCategory({ name: "Salary", kind: "INCOME" });
@@ -48,11 +47,7 @@ async function addTransaction({ type, amount, category, note }: Entry) {
 }
 
 describe("adding a transaction", () => {
-  afterEach(async () => {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, LIST_UPDATE_WAIT_MS));
-    });
-  });
+  afterEach(waitForListUpdates);
 
   it("records an expense for today with an ID made on the phone, then updates the totals", async () => {
     const fake = createFakeMoney({ categories: [FOOD, SALARY] });

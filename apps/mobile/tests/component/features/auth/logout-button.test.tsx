@@ -20,6 +20,20 @@ describe("LogoutButton", () => {
     expect(JSON.parse(logout?.body ?? "")).toEqual({ refreshToken: "refresh-first" });
   });
 
+  it("forgets this person's data saved on the phone", async () => {
+    const { savedData } = await renderScreen(<LogoutButton />, {
+      session: makeSession(),
+      answer: () => json({}, 204),
+    });
+    const forget = jest.spyOn(savedData, "forget");
+
+    await userEvent.setup().press(screen.getByRole("button", { name: "Log out" }));
+
+    await waitFor(() => {
+      expect(forget).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("forgets the session even when the server cannot be reached", async () => {
     const { session } = await renderScreen(<LogoutButton />, {
       session: makeSession(),

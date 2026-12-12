@@ -1,16 +1,14 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { MoneyScreen } from "@/features/money/money-screen";
 import { formatMonth, monthOf, monthRange, todayInTimeZone } from "@/lib/dates";
 import { makeCategory, makeTransaction, problem, USER } from "@tests/support/api-data";
 import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
+import { waitForListUpdates } from "@tests/support/wait";
 
 const TODAY = todayInTimeZone(USER.timeZone);
 const MONTH = monthOf(TODAY);
-
-// Longer than VirtualizedList's 50 ms batching period.
-const LIST_UPDATE_WAIT_MS = 100;
 
 /** Intl puts a no-break space after a currency code; tests write a plain one. */
 const money = (text: string) => text.replaceAll(" ", " ");
@@ -24,11 +22,7 @@ async function renderMoney(fake: ReturnType<typeof createFakeMoney>) {
 describe("MoneyScreen", () => {
   // The list updates its rows on a timer after new data; let that happen inside act, so it does
   // not land after the test has finished.
-  afterEach(async () => {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, LIST_UPDATE_WAIT_MS));
-    });
-  });
+  afterEach(waitForListUpdates);
 
   it("shows the month's income, spending and net", async () => {
     await renderMoney(

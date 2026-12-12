@@ -1,21 +1,35 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { QueryClient } from "@tanstack/react-query";
+import Constants from "expo-constants";
+import { z } from "zod";
 import { createApiClient } from "./api-client";
 import { appConfig } from "./config";
+import { createSavedData } from "./saved-data";
 import type { Services } from "./services";
 import { createSessionKeeper } from "./session";
 
+// Set by app.config.ts at build time.
+const buildExtraSchema = z.object({ apiContractHash: z.string() });
+
+/** The API contract's hash the app was built with, which versions the saved data. */
+function apiContractHash(): string {
+  const parsed = buildExtraSchema.safeParse(Constants.expoConfig?.extra);
+  return parsed.success ? parsed.data.apiContractHash : "";
+}
+
 /**
- * The app's one API client and session. When the server ends the session, the cached screens are
- * dropped too, so the next person to sign in on this phone sees none of them.
+ * The app's one API client, session and saved data. When the server ends the session, the cached
+ * screens and their saved copy are dropped too, so the next person to sign in sees none of them.
  */
 export function createAppServices(queryClient: QueryClient): Services {
   const session = createSessionKeeper();
+  const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash());
   const api = createApiClient({
     webUrl: appConfig.webUrl,
     session,
     onSignedOut: () => {
-      queryClient.clear();
+      void savedData.forget();
     },
   });
-  return { api, session };
+  return { api, session, savedData };
 }

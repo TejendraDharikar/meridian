@@ -32,6 +32,20 @@ describe("LoginScreen", () => {
     });
   });
 
+  it("drops data another person left on the phone before signing in", async () => {
+    const { savedData, session: keeper } = await renderScreen(<LoginScreen />, {
+      answer: () => json({ ...USER, session: makeSession() }),
+    });
+    const forget = jest.spyOn(savedData, "forget");
+
+    await logIn();
+
+    await waitFor(() => {
+      expect(keeper.current()).toBeDefined();
+    });
+    expect(forget).toHaveBeenCalledTimes(1);
+  });
+
   it("names each missing field and sends nothing", async () => {
     const { sent } = await renderScreen(<LoginScreen />, { answer: () => json(USER) });
 

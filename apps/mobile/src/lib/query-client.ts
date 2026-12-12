@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { isProblem } from "./problem";
+import { SAVED_DATA_MAX_AGE_MS } from "./saved-data";
 
 const MAX_RETRIES = 2;
 
@@ -12,8 +13,13 @@ export function createQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         retry: (failureCount, error) => !isProblem(error) && failureCount < MAX_RETRIES,
+        // As long as the phone keeps saved data; the default 5 minutes would drop unused queries
+        // from the saved copy too.
+        gcTime: SAVED_DATA_MAX_AGE_MS,
       },
-      mutations: { retry: false },
+      // Most changes need a connection. Offline they fail at once, so the form shows its error and
+      // keeps what was typed, instead of waiting silently.
+      mutations: { retry: false, networkMode: "always" },
     },
   });
 }
