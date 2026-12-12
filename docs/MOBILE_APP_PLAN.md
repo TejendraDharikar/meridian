@@ -109,7 +109,10 @@ the website, where the stores allow it. Check the current rules for Nepal first.
    login, a read-only Today and logout, with the session in secure storage.
 2. **Done:** sign-up and password reset, three steps each like the website: email, a 6-digit code,
    then a password that signs in.
-3. Next: adding and ticking activities on Today, then Money.
+3. **Done:** adding and ticking activities on Today. A tick shows at once and goes back if the save
+   fails; a new activity carries an ID made on the phone, so a retry cannot add it twice. Changes
+   need a connection for now.
+4. Next: Money. Then offline changes on the phone, as the website keeps them (ADR 0025).
 
 ## Before starting Phase 2
 
