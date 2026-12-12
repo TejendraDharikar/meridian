@@ -28,6 +28,7 @@ servers:
 
 security:
   - accessTokenCookie: []
+  - bearerAuth: []
 
 tags:
   - name: operations
@@ -132,6 +133,8 @@ paths:
         step 3 (choosing a password). No login session yet.
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -141,6 +144,8 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          $ref: "#/components/responses/TicketReturned"
         "204":
           $ref: "#/components/responses/TicketIssued"
         "400":
@@ -155,6 +160,9 @@ paths:
       tags: [auth]
       security:
         - verificationTicketCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -237,6 +245,8 @@ paths:
       description: Sets a short-lived, single-use ticket cookie that allows step 3 (new password).
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -246,6 +256,8 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          $ref: "#/components/responses/TicketReturned"
         "204":
           $ref: "#/components/responses/TicketIssued"
         "400":
@@ -261,6 +273,9 @@ paths:
       tags: [auth]
       security:
         - verificationTicketCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -285,6 +300,8 @@ paths:
       summary: Start a session with email and password
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -295,14 +312,7 @@ paths:
         default:
           $ref: "#/components/responses/UnexpectedError"
         "200":
-          description: Logged in. Session cookies are set.
-          headers:
-            Set-Cookie:
-              $ref: "#/components/headers/SessionCookies"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
+          $ref: "#/components/responses/LoggedIn"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -314,12 +324,31 @@ paths:
     post:
       operationId: refreshSession
       summary: Rotate the refresh token and issue a new access token
+      description: >
+        The website sends the refresh cookie and gets new cookies (204). The mobile app sends
+        `X-Meridian-Client: mobile` and the token in the body, and gets the new session in the
+        body (200), as ADR 0026 describes.
       tags: [auth]
       security:
         - refreshTokenCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshSessionRequest"
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: Session refreshed (mobile). The rotated session is in the body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
         "204":
           description: Session refreshed. New session cookies are set.
           headers:
@@ -334,8 +363,19 @@ paths:
     post:
       operationId: logout
       summary: End the session and revoke its refresh token
+      description: >
+        The website's refresh cookie, or for the mobile app the refresh token in the body, names
+        the session to end.
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
@@ -421,6 +461,8 @@ paths:
         cookies), and the account's email gets a notice. A wrong current password is a 400 on
         `/body/currentPassword`, not a 401, because the session itself is valid.
       tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -431,11 +473,13 @@ paths:
         default:
           $ref: "#/components/responses/UnexpectedError"
         "200":
-          description: Changed. New session cookies are set.
+          description: >
+            Changed. New session cookies are set, or for the mobile app the new session is in the
+            body.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
+                $ref: "#/components/schemas/SignedInUser"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1770,6 +1814,13 @@ paths:
 
 components:
   securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        The mobile app's access token (ADR 0026). When present it is used instead of the access
+        cookie.
     accessTokenCookie:
       type: apiKey
       in: cookie
@@ -1795,6 +1846,16 @@ components:
         type: string
 
   parameters:
+    MeridianClient:
+      name: X-Meridian-Client
+      in: header
+      required: false
+      description: >
+        `mobile` asks for the session and tickets in the response body instead of cookies, and
+        lets the request send them in the body (ADR 0026). The website leaves it out.
+      schema:
+        type: string
+        enum: [mobile]
     Cursor:
       name: cursor
       in: query
@@ -1937,6 +1998,12 @@ components:
           description: Sets the httpOnly `meridian_ticket` cookie.
           schema:
             type: string
+    TicketReturned:
+      description: The code is correct (mobile). The ticket for the next step is in the body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/TicketResponse"
     TicketInvalid:
       description: >
         The ticket is missing, expired, already used or for another step. Start again from the
@@ -1946,14 +2013,16 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     LoggedIn:
-      description: Done. Session cookies are set and the ticket cookie is cleared.
+      description: >
+        Done. Session cookies are set and the ticket cookie is cleared. For the mobile app the
+        session is in the body instead and no cookies are set.
       headers:
         Set-Cookie:
           $ref: "#/components/headers/SessionCookies"
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/User"
+            $ref: "#/components/schemas/SignedInUser"
     CodeRequestAccepted:
       description: If an account exists for this email, a code is on its way.
       content:
@@ -2153,6 +2222,58 @@ components:
       properties:
         password:
           $ref: "#/components/schemas/Password"
+        ticket:
+          $ref: "#/components/schemas/OpaqueToken"
+          description: The mobile app's ticket from the code step. The website uses the cookie.
+    OpaqueToken:
+      type: string
+      minLength: 1
+      maxLength: 256
+      description: A random token from the API, such as a refresh token or a ticket.
+    TicketResponse:
+      type: object
+      additionalProperties: false
+      required: [ticket]
+      properties:
+        ticket:
+          $ref: "#/components/schemas/OpaqueToken"
+    Session:
+      type: object
+      additionalProperties: false
+      required: [accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt]
+      description: The mobile app's session (ADR 0026). Keep it in the phone's secure storage.
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+        accessTokenExpiresAt:
+          $ref: "#/components/schemas/Timestamp"
+        refreshToken:
+          $ref: "#/components/schemas/OpaqueToken"
+        refreshTokenExpiresAt:
+          $ref: "#/components/schemas/Timestamp"
+    SignedInUser:
+      description: The user, plus the session when the mobile app asked for it.
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            session:
+              $ref: "#/components/schemas/Session"
+    RefreshSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          $ref: "#/components/schemas/OpaqueToken"
+    LogoutRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          $ref: "#/components/schemas/OpaqueToken"
     UpdateUserRequest:
       type: object
       additionalProperties: false
