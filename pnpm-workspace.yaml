@@ -24,6 +24,9 @@ allowBuilds:
   # compiles from source when asked to.
   "@parcel/watcher": false
 
+# pnpm waits before installing brand-new releases, to dodge compromised ones that get pulled
+# quickly. These exact Expo SDK 58 versions were newer than that wait when the mobile app was set up
+# (2026-12-12); pnpm added them. Remove the list once they are older than the wait.
 minimumReleaseAgeExclude:
   - "@expo/cli@58.1.25"
   - "@expo/metro-config@58.0.27"
