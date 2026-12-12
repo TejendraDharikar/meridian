@@ -24,6 +24,13 @@
       "persistent": true,
       "env": ["API_INTERNAL_URL"]
     },
+    "dev:lan": {
+      "dependsOn": ["^generate", "generate"],
+      "cache": false,
+      "persistent": true,
+      "interactive": true,
+      "env": ["API_INTERNAL_URL"]
+    },
     "start": {
       "dependsOn": ["build"],
       "cache": false,

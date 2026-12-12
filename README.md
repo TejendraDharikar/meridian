@@ -165,6 +165,16 @@ pnpm --filter @meridian/mobile android         # installs Expo Go and opens the 
 `adb reverse` lets the app reach the website at `http://localhost:3000`. The emulator's `10.0.2.2`
 alias can be blocked by a firewall and then fails silently.
 
+To use Expo Go on a phone on the same Wi-Fi instead, set `EXPO_PUBLIC_WEB_URL` in `apps/mobile/.env`
+to `http://<this computer's Wi-Fi address>:3100`, then start everything with one command:
+
+```bash
+pnpm dev:mobile   # Postgres, the API, the website on port 3100 for phones, and Expo in LAN mode
+```
+
+Scan the QR code with Expo Go. Expo's keys (`r` to reload) work once its task is selected in the
+turbo view.
+
 ## Production
 
 Meridian runs on Vercel (web), Render (API) and Neon (Postgres), all in Singapore, and deploys from

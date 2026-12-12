@@ -5,6 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start",
+    "dev:lan": "expo start --lan",
     "android": "expo start --android",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
