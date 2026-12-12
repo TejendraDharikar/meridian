@@ -20,6 +20,20 @@ allowBuilds:
   # Pulled in by @serwist/turbopack, which never calls it. The script only checks that the native
   # binary loads and installs a WebAssembly fallback if it does not.
   "@swc/core": false
+  # File watcher for Jest in the mobile app. Ships prebuilt binaries per platform; the script only
+  # compiles from source when asked to.
+  "@parcel/watcher": false
+
+minimumReleaseAgeExclude:
+  - "@expo/cli@58.1.25"
+  - "@expo/metro-config@58.0.27"
+  - "@expo/metro-file-map@58.0.10"
+  - "@expo/router-server@58.0.27"
+  - babel-preset-expo@58.0.30
+  - expo-file-system@58.0.18
+  - expo-modules-core@58.2.2
+  - expo-router@58.1.0
+  - expo@58.1.3
 
 peerDependencyRules:
   allowedVersions:

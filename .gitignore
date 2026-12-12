@@ -28,3 +28,7 @@ test-results/
 .DS_Store
 .idea/
 *.log
+
+# Expo (apps/mobile)
+.expo/
+expo-env.d.ts
