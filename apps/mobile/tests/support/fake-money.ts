@@ -57,6 +57,20 @@ function readCreate(body: string): Transaction {
   };
 }
 
+/** A PATCH's changes applied as the server does: null removes a category or note. */
+function withChanges(transaction: Transaction, fields: Record<string, unknown>): Transaction {
+  const nullable = (name: string, current: string | null) =>
+    name in fields ? text(fields[name]) : current;
+  return {
+    ...transaction,
+    type: fields.type === "INCOME" || fields.type === "EXPENSE" ? fields.type : transaction.type,
+    amountMinor:
+      typeof fields.amountMinor === "number" ? fields.amountMinor : transaction.amountMinor,
+    categoryId: nullable("categoryId", transaction.categoryId),
+    note: nullable("note", transaction.note),
+  };
+}
+
 /** Newest date first, as the API lists them. */
 function newestFirst(a: Transaction, b: Transaction): number {
   return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
@@ -108,6 +122,12 @@ export function createFakeMoney(
     if (id !== undefined && request.method === "DELETE") {
       if (!saved.delete(id)) return problem(404, "Not Found", "No such transaction.");
       return new Response(null, { status: 204 });
+    }
+    const existing = id === undefined ? undefined : saved.get(id);
+    if (existing && request.method === "PATCH") {
+      const updated = withChanges(existing, readFields(request.body));
+      saved.set(existing.id, updated);
+      return json(updated);
     }
     throw new Error(`Unexpected ${request.method} ${request.path}`);
   };

@@ -8,7 +8,11 @@ import {
   withPendingTransactionWrites,
   type PendingTransactionWrite,
 } from "./pending-transaction-writes";
-import { transactionWrites, type NewTransactionBody } from "./transaction-writes";
+import {
+  transactionWrites,
+  type NewTransactionBody,
+  type UpdateTransactionVariables,
+} from "./transaction-writes";
 import type { Transaction } from "./use-money";
 
 /** Money's saves, which wait for a connection when offline (ADR 0028). */
@@ -27,6 +31,28 @@ export function useAddTransaction() {
     ...mutation,
     save: (body: NewTransactionBody, callbacks?: SendOrQueueCallbacks) => {
       sendOrQueue(mutation, { body }, callbacks);
+    },
+  };
+}
+
+/**
+ * Changes a transaction's type, amount, category and note. Offline it is queued and the form
+ * closes; the totals update once the server has it.
+ */
+export function useEditTransaction() {
+  const mutation = useMutation(useTransactionWrites().update);
+  return {
+    ...mutation,
+    save: (
+      transaction: Transaction,
+      changes: UpdateTransactionVariables["body"],
+      callbacks?: SendOrQueueCallbacks,
+    ) => {
+      sendOrQueue(
+        mutation,
+        { params: { path: { transactionId: transaction.id } }, body: changes },
+        callbacks,
+      );
     },
   };
 }

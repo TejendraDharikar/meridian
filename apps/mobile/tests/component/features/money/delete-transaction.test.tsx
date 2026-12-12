@@ -1,8 +1,8 @@
 import { fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
 import { MoneyScreen } from "@/features/money/money-screen";
 import { todayInTimeZone } from "@/lib/dates";
 import { makeCategory, makeTransaction, problem, USER } from "@tests/support/api-data";
+import { answerAlerts } from "@tests/support/alerts";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
@@ -17,14 +17,6 @@ const money = (text: string) => text.replaceAll(" ", " ");
 const MOMO_ROW = money("Food, expense, NPR 450.00, momo");
 
 const isDelete = (request: SentRequest) => request.method === "DELETE";
-
-/** Answers the next confirm dialog by pressing the button with this text. */
-function answerConfirm(buttonText: "Delete" | "Cancel") {
-  return jest.spyOn(Alert, "alert").mockImplementation((_title, _message, buttons) => {
-    const button = buttons?.find((each: AlertButton) => each.text === buttonText);
-    button?.onPress?.();
-  });
-}
 
 function momo() {
   return makeTransaction({ date: TODAY, categoryId: FOOD.id, note: "momo", amountMinor: 45_000 });
@@ -46,11 +38,12 @@ describe("deleting a transaction", () => {
     const transaction = momo();
     const fake = createFakeMoney({ categories: [FOOD], transactions: [transaction] });
     const { sent } = await renderMoney(fake);
-    const alert = answerConfirm("Delete");
+    const alert = answerAlerts("Delete", "Delete");
 
     await userEvent.setup().longPress(screen.getByLabelText(MOMO_ROW));
 
-    expect(alert).toHaveBeenCalledWith(
+    expect(alert).toHaveBeenNthCalledWith(1, "momo", undefined, expect.any(Array));
+    expect(alert).toHaveBeenLastCalledWith(
       `Delete this −${money("NPR 450.00")} expense?`,
       "momo",
       expect.any(Array),
@@ -67,7 +60,7 @@ describe("deleting a transaction", () => {
     const { sent } = await renderMoney(
       createFakeMoney({ categories: [FOOD], transactions: [momo()] }),
     );
-    answerConfirm("Cancel");
+    answerAlerts("Delete", "Cancel");
 
     await userEvent.setup().longPress(screen.getByLabelText(MOMO_ROW));
 
@@ -75,11 +68,11 @@ describe("deleting a transaction", () => {
     expect(sent.some(isDelete)).toBe(false);
   });
 
-  it("offers Delete to screen readers as an action", async () => {
+  it("offers Delete to screen readers as an action, still asking first", async () => {
     const { sent } = await renderMoney(
       createFakeMoney({ categories: [FOOD], transactions: [momo()] }),
     );
-    answerConfirm("Delete");
+    answerAlerts("Delete");
 
     await fireEvent(screen.getByLabelText(MOMO_ROW), "accessibilityAction", {
       nativeEvent: { actionName: "delete" },
@@ -98,7 +91,7 @@ describe("deleting a transaction", () => {
           : undefined,
       ),
     );
-    answerConfirm("Delete");
+    answerAlerts("Delete", "Delete");
 
     await userEvent.setup().longPress(screen.getByLabelText(MOMO_ROW));
 
@@ -112,7 +105,7 @@ describe("deleting a transaction", () => {
     const { sent } = await renderMoney(fake);
     // Deleted on another device after this list loaded; the server now answers 404.
     fake.saved.delete(transaction.id);
-    answerConfirm("Delete");
+    answerAlerts("Delete", "Delete");
 
     await userEvent.setup().longPress(screen.getByLabelText(MOMO_ROW));
 

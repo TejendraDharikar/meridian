@@ -1,9 +1,9 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert, type AlertButton } from "react-native";
 import { MoneyScreen } from "@/features/money/money-screen";
 import { todayInTimeZone } from "@/lib/dates";
 import { makeCategory, makeTransaction, problem, USER } from "@tests/support/api-data";
+import { answerAlerts } from "@tests/support/alerts";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
@@ -43,11 +43,9 @@ async function addExpense(amount: string) {
   await user.press(screen.getByRole("button", { name: "Add" }));
 }
 
-/** Long-presses a row and confirms the delete. */
+/** Long-presses a row, chooses Delete and confirms it. */
 async function deleteRow(label: string) {
-  jest.spyOn(Alert, "alert").mockImplementationOnce((_title, _message, buttons) => {
-    buttons?.find((button: AlertButton) => button.text === "Delete")?.onPress?.();
-  });
+  answerAlerts("Delete", "Delete");
   await fireEvent(screen.getByLabelText(label), "longPress");
 }
 

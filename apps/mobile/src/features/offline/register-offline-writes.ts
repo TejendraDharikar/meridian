@@ -21,5 +21,6 @@ export function registerOfflineWrites(api: ApiClient, queryClient: QueryClient):
   register(queryClient, activities.delete);
   const transactions = transactionWrites(api, queryClient);
   register(queryClient, transactions.create);
+  register(queryClient, transactions.update);
   register(queryClient, transactions.delete);
 }

@@ -19,7 +19,19 @@ function create(date?: string): PendingTransactionWrite {
 }
 
 describe("readPendingTransactionWrite", () => {
-  it("reads an add and a delete from their variables", () => {
+  it("reads an add, an edit and a delete from their variables", () => {
+    expect(
+      readPendingTransactionWrite(
+        TRANSACTION_WRITE.update,
+        { params: { path: { transactionId: "t1" } }, body: { amountMinor: 50_000, note: null } },
+        SUBMITTED_AT,
+      ),
+    ).toEqual({
+      kind: "update",
+      transactionId: "t1",
+      changes: { amountMinor: 50_000, note: null },
+      submittedAt: SUBMITTED_AT,
+    });
     expect(
       readPendingTransactionWrite(
         TRANSACTION_WRITE.create,
@@ -67,6 +79,37 @@ describe("withPendingTransactionWrites", () => {
     const saved = makeTransaction({ id: NEW_ID, date: "2026-12-12" });
 
     expect(withPendingTransactionWrites([saved], [create()], MONTH)).toHaveLength(1);
+  });
+
+  it("applies an edit, where null removes the category or note", () => {
+    const momo = makeTransaction({ date: "2026-12-12", categoryId: "c1", note: "momo" });
+
+    const [edited] = withPendingTransactionWrites(
+      [momo],
+      [
+        {
+          kind: "update",
+          transactionId: momo.id,
+          changes: { amountMinor: 50_000, categoryId: null, note: null },
+          submittedAt: SUBMITTED_AT,
+        },
+      ],
+      MONTH,
+    );
+
+    expect(edited).toMatchObject({ amountMinor: 50_000, categoryId: null, note: null });
+  });
+
+  it("keeps what an edit leaves out", () => {
+    const momo = makeTransaction({ date: "2026-12-12", categoryId: "c1", note: "momo" });
+
+    const [edited] = withPendingTransactionWrites(
+      [momo],
+      [{ kind: "update", transactionId: momo.id, changes: { amountMinor: 1 }, submittedAt: 0 }],
+      MONTH,
+    );
+
+    expect(edited).toMatchObject({ categoryId: "c1", note: "momo" });
   });
 
   it("removes a deleted transaction, including one added offline", () => {

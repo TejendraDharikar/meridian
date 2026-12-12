@@ -1,23 +1,30 @@
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  chooseEntryAction,
+  ENTRY_ACCESSIBILITY_ACTIONS,
+  runEntryAccessibilityAction,
+  type EntryActions,
+} from "@/components/entry-actions";
 import { formatMoney } from "@/lib/money";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
 import type { Category, Transaction } from "./use-money";
 
 const UNCATEGORISED = "Uncategorised";
 
-const DELETE_ACTION = "delete";
-
-interface TransactionRowProps {
+interface TransactionRowProps extends EntryActions {
   transaction: Transaction;
   category: Category | undefined;
-  onDelete: (transaction: Transaction) => void;
 }
 
 /**
  * One transaction: category, note and amount. Income shows a plus and the accent colour; screen
  * readers hear "expense" or "income" in words, never the colour alone.
  */
-export function TransactionRow({ transaction, category, onDelete }: Readonly<TransactionRowProps>) {
+export function TransactionRow({
+  transaction,
+  category,
+  ...actions
+}: Readonly<TransactionRowProps>) {
   const colors = useColors();
   const isIncome = transaction.type === "INCOME";
   const amount = formatMoney(transaction.amountMinor, transaction.currency);
@@ -26,31 +33,21 @@ export function TransactionRow({ transaction, category, onDelete }: Readonly<Tra
   const sign = isIncome ? "+" : "−";
   const label = [name, kind, amount, transaction.note].filter(Boolean).join(", ");
 
-  // Deleting money by mistake is easy on a phone, so it always asks first.
-  const confirmDelete = () => {
-    Alert.alert(`Delete this ${sign}${amount} ${kind}?`, transaction.note ?? name, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          onDelete(transaction);
-        },
-      },
-    ]);
-  };
+  const heading = transaction.note ?? name;
+  const confirmTitle = `Delete this ${sign}${amount} ${kind}?`;
 
   return (
     <Pressable
       accessible
       accessibilityLabel={label}
-      accessibilityHint="Long press to delete"
-      // A long press is hard to find with a screen reader; the action menu offers Delete too.
-      accessibilityActions={[{ name: DELETE_ACTION, label: "Delete" }]}
-      onAccessibilityAction={({ nativeEvent }) => {
-        if (nativeEvent.actionName === DELETE_ACTION) confirmDelete();
+      accessibilityHint="Long press to edit or delete"
+      accessibilityActions={ENTRY_ACCESSIBILITY_ACTIONS}
+      onAccessibilityAction={(event) => {
+        runEntryAccessibilityAction(event, heading, confirmTitle, actions);
       }}
-      onLongPress={confirmDelete}
+      onLongPress={() => {
+        chooseEntryAction(heading, confirmTitle, actions);
+      }}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: colors.surface, borderColor: colors.border },

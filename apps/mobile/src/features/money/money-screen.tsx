@@ -11,12 +11,17 @@ import { useMe, useToday } from "@/features/today/use-today";
 import { addMonths, formatMonth, monthOf } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
-import { AddTransactionForm } from "./add-transaction-form";
+import { TransactionForm } from "./transaction-form";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
 import { TransactionRow } from "./transaction-row";
 import { useDeleteTransaction, useTransactionsWithWaitingSaves } from "./use-transaction-writes";
-import { useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
+import {
+  useCategoriesById,
+  useMonthSummary,
+  useMonthTransactions,
+  type Transaction,
+} from "./use-money";
 
 const DELETE_FAILED = "Could not delete the transaction. Please try again.";
 const LOAD_FAILED = "Could not load this month's money. Pull down to try again.";
@@ -30,6 +35,7 @@ export function MoneyScreen() {
   const me = useMe();
   const today = useToday();
   const [isAdding, setIsAdding] = useState(false);
+  const [editing, setEditing] = useState<Transaction | undefined>();
   // Months from this one rather than a month, so the screen moves on by itself with the calendar.
   const [monthOffset, setMonthOffset] = useState(0);
   const month = today ? addMonths(monthOf(today), monthOffset) : undefined;
@@ -54,6 +60,7 @@ export function MoneyScreen() {
 
   const showMonth = (offset: number) => {
     setIsAdding(false);
+    setEditing(undefined);
     setMonthOffset(offset);
   };
 
@@ -73,8 +80,12 @@ export function MoneyScreen() {
           <TransactionRow
             transaction={item}
             category={item.categoryId ? categories.data?.get(item.categoryId) : undefined}
-            onDelete={(transaction) => {
-              deleteTransaction.remove(transaction);
+            onEdit={() => {
+              setIsAdding(false);
+              setEditing(item);
+            }}
+            onDelete={() => {
+              deleteTransaction.remove(item);
             }}
           />
         )}
@@ -132,9 +143,22 @@ export function MoneyScreen() {
               <Notice message={requestErrorMessage(deleteTransaction.error, DELETE_FAILED)} />
             ) : null}
             {summary.data ? <MoneySummary totals={summary.data} /> : null}
+            {today && me.data && editing ? (
+              <TransactionForm
+                // A new form per transaction, so its fields start from that transaction.
+                key={editing.id}
+                date={today}
+                currency={me.data.currency}
+                transaction={editing}
+                categories={[...(categories.data?.values() ?? [])]}
+                onClose={() => {
+                  setEditing(undefined);
+                }}
+              />
+            ) : null}
             {/* New transactions go on today's date, so they are added from this month only. */}
             {isThisMonth && today && me.data && isAdding ? (
-              <AddTransactionForm
+              <TransactionForm
                 date={today}
                 currency={me.data.currency}
                 categories={[...(categories.data?.values() ?? [])]}
@@ -143,7 +167,7 @@ export function MoneyScreen() {
                 }}
               />
             ) : null}
-            {isThisMonth && today && me.data && !isAdding ? (
+            {isThisMonth && today && me.data && !isAdding && !editing ? (
               <Button
                 label="Add transaction"
                 onPress={() => {

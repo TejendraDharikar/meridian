@@ -7,7 +7,7 @@ import type { Transaction } from "./use-money";
  * Transaction saves still waiting to reach the server (ADR 0028), and how a month's list looks
  * once they land. Laid over the server's data like Today's, so a refetch never wipes one. Totals
  * wait for the server: working them out here would copy its maths. A trimmed copy of the
- * website's pending-transaction-writes.ts: the phone only adds and deletes.
+ * website's pending-transaction-writes.ts: the phone does not move transactions between months.
  */
 
 // Waiting saves are restored from the phone, so their variables are read, not trusted.
@@ -21,12 +21,22 @@ const newTransactionSchema = z.object({
   note: z.string().optional(),
 });
 
+const transactionChangesSchema = z.object({
+  type: z.enum(["EXPENSE", "INCOME"]).optional(),
+  amountMinor: z.number().optional(),
+  categoryId: z.string().nullable().optional(),
+  note: z.string().nullable().optional(),
+});
+
 const transactionIdSchema = z.object({
   params: z.object({ path: z.object({ transactionId: z.string() }) }),
 });
 
+type TransactionChanges = z.infer<typeof transactionChangesSchema>;
+
 export type PendingTransactionWrite =
   | { kind: "create"; transaction: z.infer<typeof newTransactionSchema>; submittedAt: number }
+  | { kind: "update"; transactionId: string; changes: TransactionChanges; submittedAt: number }
   | { kind: "delete"; transactionId: string };
 
 /**
@@ -43,6 +53,14 @@ export function readPendingTransactionWrite(
     return parsed.success
       ? { kind: "create", transaction: parsed.data.body, submittedAt }
       : undefined;
+  }
+  if (name === TRANSACTION_WRITE.update) {
+    const parsed = transactionIdSchema
+      .extend({ body: transactionChangesSchema })
+      .safeParse(variables);
+    if (!parsed.success) return undefined;
+    const { params, body } = parsed.data;
+    return { kind: "update", transactionId: params.path.transactionId, changes: body, submittedAt };
   }
   if (name === TRANSACTION_WRITE.delete) {
     const parsed = transactionIdSchema.safeParse(variables);
@@ -65,6 +83,20 @@ function newTransaction(
     recurringTransactionId: null,
     createdAt,
     updatedAt: createdAt,
+  };
+}
+
+function changedTransaction(
+  transaction: Transaction,
+  changes: TransactionChanges,
+  submittedAt: number,
+): Transaction {
+  return {
+    ...transaction,
+    ...changes,
+    categoryId: changes.categoryId === undefined ? transaction.categoryId : changes.categoryId,
+    note: changes.note === undefined ? transaction.note : changes.note,
+    updatedAt: new Date(submittedAt).toISOString(),
   };
 }
 
@@ -92,8 +124,13 @@ export function withPendingTransactionWrites(
   for (const write of writes) {
     if (write.kind === "create") {
       byId.set(write.transaction.id, newTransaction(write.transaction, write.submittedAt));
-    } else {
+    } else if (write.kind === "delete") {
       byId.delete(write.transactionId);
+    } else {
+      const current = byId.get(write.transactionId);
+      if (current) {
+        byId.set(current.id, changedTransaction(current, write.changes, write.submittedAt));
+      }
     }
   }
   return [...byId.values()]

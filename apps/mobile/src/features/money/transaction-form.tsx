@@ -7,6 +7,7 @@ import { TextField } from "@/components/text-field";
 import type { CalendarDate } from "@/lib/dates";
 import { checkForm, type FieldErrors } from "@/lib/forms";
 import { makeClientId } from "@/lib/ids";
+import { minorToDecimalString } from "@/lib/money";
 import { getBodyFieldErrors, requestErrorMessage } from "@/lib/problem";
 import { SPACING } from "@/lib/theme";
 import {
@@ -15,21 +16,25 @@ import {
   type TransactionFormOutput,
   type TransactionType,
 } from "./transaction-form-schema";
-import type { Category } from "./use-money";
-import type { NewTransactionBody } from "./transaction-writes";
-import { useAddTransaction } from "./use-transaction-writes";
+import type { Category, Transaction } from "./use-money";
+import type { NewTransactionBody, UpdateTransactionVariables } from "./transaction-writes";
+import { useAddTransaction, useEditTransaction } from "./use-transaction-writes";
 
 const ADD_FAILED = "Could not add the transaction. Please try again.";
+const EDIT_FAILED = "Could not save the transaction. Please try again.";
 
 const TYPE_CHOICES: readonly Choice<TransactionType>[] = [
   { value: "EXPENSE", label: "Expense" },
   { value: "INCOME", label: "Income" },
 ];
 
-interface AddTransactionFormProps {
-  /** The day the transaction is for: today where the user lives. */
+interface TransactionFormProps {
+  /** The day a new transaction is for: today where the user lives. */
   date: CalendarDate;
+  /** The user's currency, for a new transaction; an edited one keeps its own. */
   currency: string;
+  /** The transaction to edit; left out, the form adds a new one. */
+  transaction?: Transaction;
   categories: readonly Category[];
   onClose: () => void;
 }
@@ -41,7 +46,22 @@ function categoryChoices(categories: readonly Category[], type: TransactionType)
   return [{ value: NO_CATEGORY, label: "None" }, ...matching];
 }
 
-/** The request body: empty optional fields are left out, not sent empty. */
+/** The changes for an edit: an emptied category or note is removed, so it is sent as null. */
+function toChanges({
+  type,
+  amount,
+  categoryId,
+  note,
+}: TransactionFormOutput): UpdateTransactionVariables["body"] {
+  return {
+    type,
+    amountMinor: amount,
+    categoryId: categoryId === NO_CATEGORY ? null : categoryId,
+    note: note === "" ? null : note,
+  };
+}
+
+/** The request body for a new one: empty optional fields are left out, not sent empty. */
 function toRequest(
   { type, amount, categoryId, note }: TransactionFormOutput,
   id: string,
@@ -60,25 +80,31 @@ function toRequest(
 }
 
 /**
- * Type, amount, category and note for a new transaction today. Closes once it is saved, or
- * queued offline.
+ * Type, amount, category and note for a new transaction today, or for one being edited. Closes
+ * once it is saved, or queued offline.
  */
-export function AddTransactionForm({
+export function TransactionForm({
   date,
-  currency,
+  currency: userCurrency,
+  transaction,
   categories,
   onClose,
-}: Readonly<AddTransactionFormProps>) {
+}: Readonly<TransactionFormProps>) {
   const addTransaction = useAddTransaction();
-  const [type, setType] = useState<TransactionType>("EXPENSE");
-  const [amount, setAmount] = useState("");
-  const [categoryId, setCategoryId] = useState(NO_CATEGORY);
-  const [note, setNote] = useState("");
+  const editTransaction = useEditTransaction();
+  const save = transaction ? editTransaction : addTransaction;
+  const currency = transaction?.currency ?? userCurrency;
+  const [type, setType] = useState<TransactionType>(transaction?.type ?? "EXPENSE");
+  const [amount, setAmount] = useState(
+    transaction ? minorToDecimalString(transaction.amountMinor, currency) : "",
+  );
+  const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? NO_CATEGORY);
+  const [note, setNote] = useState(transaction?.note ?? "");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // One ID per draft: if a save fails after reaching the server, trying again does not add twice.
   const [draftId] = useState(makeClientId);
-  const serverFieldErrors = getBodyFieldErrors(addTransaction.error);
-  const hasOtherError = addTransaction.isError && serverFieldErrors.size === 0;
+  const serverFieldErrors = getBodyFieldErrors(save.error);
+  const hasOtherError = save.isError && serverFieldErrors.size === 0;
 
   const chooseType = (chosen: TransactionType) => {
     setType(chosen);
@@ -91,13 +117,19 @@ export function AddTransactionForm({
     const checked = checkForm(schema, { type, amount, categoryId, note });
     setFieldErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
-    addTransaction.save(toRequest(checked.values, draftId, date, currency), { onDone: onClose });
+    if (transaction) {
+      editTransaction.save(transaction, toChanges(checked.values), { onDone: onClose });
+    } else {
+      addTransaction.save(toRequest(checked.values, draftId, date, currency), {
+        onDone: onClose,
+      });
+    }
   };
 
   return (
     <View style={styles.form}>
       {hasOtherError ? (
-        <Notice message={requestErrorMessage(addTransaction.error, ADD_FAILED)} />
+        <Notice message={requestErrorMessage(save.error, transaction ? EDIT_FAILED : ADD_FAILED)} />
       ) : null}
       <ChoiceGroup label="Type" choices={TYPE_CHOICES} value={type} onChange={chooseType} />
       <TextField
@@ -122,9 +154,9 @@ export function AddTransactionForm({
         onSubmitEditing={submit}
       />
       <Button
-        label="Add"
-        pendingLabel="Adding…"
-        isPending={addTransaction.isPending}
+        label={transaction ? "Save" : "Add"}
+        pendingLabel={transaction ? "Saving…" : "Adding…"}
+        isPending={save.isPending}
         onPress={submit}
       />
       <Button label="Cancel" variant="secondary" onPress={onClose} />

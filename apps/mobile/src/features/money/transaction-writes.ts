@@ -23,6 +23,11 @@ export interface CreateTransactionVariables extends OfflineWriteVariables {
   body: NewTransactionBody;
 }
 
+export interface UpdateTransactionVariables extends OfflineWriteVariables {
+  params: { path: { transactionId: string } };
+  body: components["schemas"]["UpdateTransactionRequest"];
+}
+
 export interface DeleteTransactionVariables extends OfflineWriteVariables {
   params: { path: { transactionId: string } };
 }
@@ -30,6 +35,7 @@ export interface DeleteTransactionVariables extends OfflineWriteVariables {
 /** Names of the transaction saves that can wait offline, as stored with each waiting save. */
 export const TRANSACTION_WRITE = {
   create: "createTransaction",
+  update: "updateTransaction",
   delete: "deleteTransaction",
 } as const;
 
@@ -43,6 +49,12 @@ export function transactionWrites(api: ApiClient, queryClient: QueryClient) {
       refresh,
       send: async ({ body }: CreateTransactionVariables) =>
         dataOrThrow(await api.POST("/v1/transactions", { body })),
+    }),
+    update: offlineWriteOptions({
+      name: TRANSACTION_WRITE.update,
+      refresh,
+      send: async ({ params, body }: UpdateTransactionVariables) =>
+        dataOrThrow(await api.PATCH("/v1/transactions/{transactionId}", { params, body })),
     }),
     delete: offlineWriteOptions({
       name: TRANSACTION_WRITE.delete,
