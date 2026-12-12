@@ -121,7 +121,12 @@ the website, where the stores allow it. Check the current rules for Nepal first.
    deleting transactions, wait on the phone, survive closing the app, and are sent in order once
    it is back online. Both screens say how many changes are waiting, and show any the server
    refused.
-6. Next: to be agreed with the owner.
+6. **Done:** daily-use gaps. Today steps through days and Money through months, each with a way
+   back. A long press on an activity or a transaction offers Edit and Delete (screen readers get
+   both as actions); Edit opens the add form filled in, and Delete asks first. All of it waits on
+   the phone while offline. Changing an entry's date, moving unfinished activities, budgets, trends
+   and recurring transactions are left for later.
+7. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

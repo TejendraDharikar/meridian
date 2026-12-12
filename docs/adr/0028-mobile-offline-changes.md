@@ -31,7 +31,8 @@ The app follows the website's design. The code is copied, not shared, and each c
   `extra.apiContractHash`, read with `expo-constants`. The app gains `@types/node` for that file.
 - **Saved at once when the app goes to the background.** Android may end a background app at any
   time, and the usual save trails each change by up to a second.
-- **Waiting changes:** adding and ticking activities, adding and deleting transactions. Offline,
+- **Waiting changes:** adding, ticking, editing and deleting activities; adding, editing and
+  deleting transactions. Offline,
   the form closes at once and the change waits with the saved data. Changes go one at a time, in
   the order they were made. A dropped connection is retried by itself 3 times; the server's "no"
   is not retried. Phone-made IDs make a resend safe, and a delete the server no longer has counts
@@ -51,5 +52,5 @@ The app follows the website's design. The code is copied, not shared, and each c
 - Tests fake AsyncStorage with a `Map` and use the NetInfo package's own Jest mock. TanStack Query's
   timers are unref'd in tests, so the day-long memory of finished changes does not keep Jest
   running.
-- Editing transactions, other months and budgets are not on the phone yet. When they come, they
-  join the same queue.
+- Changes added later join the same queue. Moving an entry to another day or month is not on the
+  phone yet, so the phone's copies of the overlay helpers leave that case out.
