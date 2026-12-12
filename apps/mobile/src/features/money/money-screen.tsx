@@ -12,8 +12,10 @@ import { AddTransactionForm } from "./add-transaction-form";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
 import { TransactionRow } from "./transaction-row";
+import { useDeleteTransaction } from "./use-transaction-writes";
 import { useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
 
+const DELETE_FAILED = "Could not delete the transaction. Please try again.";
 const LOAD_FAILED = "Could not load this month's money. Pull down to try again.";
 
 /** This month's totals and transactions, by day. Log out lives here until there is a settings screen. */
@@ -24,6 +26,7 @@ export function MoneyScreen() {
   const [isAdding, setIsAdding] = useState(false);
   const month = today ? monthOf(today) : undefined;
   const summary = useMonthSummary(month);
+  const deleteTransaction = useDeleteTransaction(month);
   const transactions = useMonthTransactions(month);
   const categories = useCategoriesById();
   const items = transactions.data?.pages.flatMap((page) => page.items) ?? [];
@@ -51,6 +54,9 @@ export function MoneyScreen() {
           <TransactionRow
             transaction={item}
             category={item.categoryId ? categories.data?.get(item.categoryId) : undefined}
+            onDelete={(transaction) => {
+              deleteTransaction.mutate(transaction);
+            }}
           />
         )}
         renderSectionHeader={({ section }) => (
@@ -76,6 +82,9 @@ export function MoneyScreen() {
             </Text>
             {month ? <Text style={{ color: colors.inkMuted }}>{formatMonth(month)}</Text> : null}
             {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
+            {deleteTransaction.isError ? (
+              <Notice message={requestErrorMessage(deleteTransaction.error, DELETE_FAILED)} />
+            ) : null}
             {summary.data ? <MoneySummary totals={summary.data} /> : null}
             {today && me.data && isAdding ? (
               <AddTransactionForm

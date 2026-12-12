@@ -1,5 +1,5 @@
 import type { components } from "@meridian/contract";
-import { USER } from "./api-data";
+import { problem, USER } from "./api-data";
 import { json, type SentRequest } from "./fake-fetch";
 
 type Transaction = components["schemas"]["Transaction"];
@@ -7,6 +7,7 @@ type Category = components["schemas"]["Category"];
 type CurrencyTotals = components["schemas"]["CurrencyTotals"];
 
 const DEFAULT_PAGE_SIZE = 50;
+const TRANSACTION_PATH = /^\/v1\/transactions\/([^/]+)$/;
 
 /** The month's totals per currency, worked out the way the API does. */
 function summarise(transactions: readonly Transaction[]): CurrencyTotals[] {
@@ -102,6 +103,11 @@ export function createFakeMoney(
       if (earlier) return json(earlier, 200);
       saved.set(created.id, created);
       return json(created, 201);
+    }
+    const id = TRANSACTION_PATH.exec(request.path)?.[1];
+    if (id !== undefined && request.method === "DELETE") {
+      if (!saved.delete(id)) return problem(404, "Not Found", "No such transaction.");
+      return new Response(null, { status: 204 });
     }
     throw new Error(`Unexpected ${request.method} ${request.path}`);
   };

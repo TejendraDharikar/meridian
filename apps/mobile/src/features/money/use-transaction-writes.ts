@@ -1,9 +1,11 @@
 import type { components } from "@meridian/contract";
 import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { dataOrThrow } from "@/lib/api-result";
+import { dataOrThrow, throwIfProblem } from "@/lib/api-result";
 import type { CalendarMonth } from "@/lib/dates";
 import { useServices } from "@/lib/services";
 import { moneyKeys, type Transaction } from "./use-money";
+
+const HTTP_NOT_FOUND = 404;
 
 type TransactionPage = components["schemas"]["TransactionPage"];
 type MonthTransactions = InfiniteData<TransactionPage, string | undefined>;
@@ -77,6 +79,38 @@ export function useAddTransaction(month: CalendarMonth) {
       queryClient.setQueryData<MonthTransactions>(queryKey, (data) =>
         data ? withoutTransaction(data, body.id) : data,
       );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: moneyKeys.all }),
+  });
+}
+
+/**
+ * Deletes a transaction. It goes from the list at once and comes back if the delete fails. A
+ * 404 means it is already gone (deleted on another device), which is what was asked for.
+ */
+export function useDeleteTransaction(month: CalendarMonth | undefined) {
+  const { api } = useServices();
+  const queryClient = useQueryClient();
+  const queryKey = moneyKeys.transactions(month);
+
+  return useMutation({
+    mutationFn: async (transaction: Transaction) => {
+      const answer = await api.DELETE("/v1/transactions/{transactionId}", {
+        params: { path: { transactionId: transaction.id } },
+      });
+      if (answer.response.status === HTTP_NOT_FOUND) return;
+      throwIfProblem(answer);
+    },
+    onMutate: async (transaction) => {
+      await queryClient.cancelQueries({ queryKey });
+      const before = queryClient.getQueryData<MonthTransactions>(queryKey);
+      queryClient.setQueryData<MonthTransactions>(queryKey, (data) =>
+        data ? withoutTransaction(data, transaction.id) : data,
+      );
+      return { before };
+    },
+    onError: (_error, _transaction, context) => {
+      queryClient.setQueryData(queryKey, context?.before);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: moneyKeys.all }),
   });

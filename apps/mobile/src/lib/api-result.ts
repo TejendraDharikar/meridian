@@ -17,3 +17,9 @@ export function dataOrThrow<Data>({ data, error }: ApiResult<Data>): Data {
   if (data === undefined) throw new MissingDataError();
   return data;
 }
+
+/** For answers without data, such as a 204: the server's problem thrown, if there is one. */
+export function throwIfProblem({ error }: { error?: unknown }): void {
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- problem details, not an Error
+  if (error !== undefined) throw error;
+}
