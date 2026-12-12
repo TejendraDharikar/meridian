@@ -6,6 +6,32 @@ type Activity = components["schemas"]["Activity"];
 
 const ACTIVITY_PATH = /^\/v1\/activities\/([^/]+)$/;
 
+let nextTimestamp = 0;
+
+/** A create's fields, read without trusting the body's shape. */
+function readCreate(body: string): Activity {
+  const fields: unknown = JSON.parse(body);
+  if (typeof fields !== "object" || fields === null) throw new Error("Create without a body");
+  const text = (name: string) =>
+    name in fields && typeof Reflect.get(fields, name) === "string"
+      ? String(Reflect.get(fields, name))
+      : "";
+  const minutes = "minutes" in fields && typeof fields.minutes === "number" ? fields.minutes : 0;
+  const createdAt = new Date(Date.UTC(2026, 11, 12, 2, 0, nextTimestamp++)).toISOString();
+  return {
+    id: text("id"),
+    date: text("date"),
+    title: text("title"),
+    minutes,
+    categoryId: null,
+    isDone: false,
+    doneAt: null,
+    routineId: null,
+    createdAt,
+    updatedAt: createdAt,
+  };
+}
+
 /** The changes a PATCH asks for; only the tick so far. */
 function readChanges(body: string): Partial<Activity> {
   const changes: unknown = JSON.parse(body);
@@ -31,6 +57,14 @@ export function createFakeDay(
     if (request.path === "/v1/me") return json(USER);
     if (request.path === "/v1/activities" && request.method === "GET") {
       return json({ items: [...saved.values()], nextCursor: null });
+    }
+    if (request.path === "/v1/activities" && request.method === "POST") {
+      const created = readCreate(request.body);
+      // A repeated ID gets the first save back, as the API does for retries.
+      const earlier = saved.get(created.id);
+      if (earlier) return json(earlier, 200);
+      saved.set(created.id, created);
+      return json(created, 201);
     }
     const id = ACTIVITY_PATH.exec(request.path)?.[1];
     const activity = id === undefined ? undefined : saved.get(id);

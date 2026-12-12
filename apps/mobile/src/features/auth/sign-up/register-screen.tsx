@@ -1,3 +1,4 @@
+import { checkForm, type FieldErrors } from "@/lib/forms";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -8,7 +9,7 @@ import { getBodyFieldErrors } from "@/lib/problem";
 import { authErrorMessage, isEmailTaken } from "../auth-errors";
 import { AuthScreen } from "../components/auth-screen";
 import { AUTH_ROUTES } from "../routes";
-import { checkForm, registerFormSchema, type FieldErrors } from "../schemas";
+import { registerFormSchema } from "../schemas";
 import { useRegister } from "../use-auth";
 
 const REGISTER_FAILED = "Could not create your account. Please try again.";

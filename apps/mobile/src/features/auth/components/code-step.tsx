@@ -1,3 +1,4 @@
+import { checkForm, type FieldErrors } from "@/lib/forms";
 import type { Href } from "expo-router";
 import { useState } from "react";
 import { Text } from "react-native";
@@ -8,7 +9,7 @@ import { TextField } from "@/components/text-field";
 import { isProblem } from "@/lib/problem";
 import { useColors } from "@/lib/theme";
 import { authErrorMessage } from "../auth-errors";
-import { checkForm, codeFormSchema, type FieldErrors } from "../schemas";
+import { codeFormSchema } from "../schemas";
 import { AuthScreen } from "./auth-screen";
 import { ResendCodeButton } from "./resend-code-button";
 

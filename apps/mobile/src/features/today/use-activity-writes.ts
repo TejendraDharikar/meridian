@@ -2,7 +2,55 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { dataOrThrow } from "@/lib/api-result";
 import type { CalendarDate } from "@/lib/dates";
 import { useServices } from "@/lib/services";
+import type { AddActivityValues } from "./activity-form-schema";
 import { dayActivitiesKey, type Activity } from "./use-today";
+
+interface AddVariables extends AddActivityValues {
+  /** Made by the form once per draft, so pressing Add again after a failure cannot add twice. */
+  id: string;
+}
+
+/** The row to show while the save is on its way; the reload after it brings the saved one. */
+function draftActivity({ id, title, minutes }: AddVariables, date: CalendarDate): Activity {
+  const now = new Date().toISOString();
+  return {
+    id,
+    date,
+    title,
+    minutes,
+    categoryId: null,
+    isDone: false,
+    doneAt: null,
+    routineId: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/** Adds an activity to the day. It shows at once, and goes again if the save fails. */
+export function useAddActivity(date: CalendarDate) {
+  const { api } = useServices();
+  const queryClient = useQueryClient();
+  const queryKey = dayActivitiesKey(date);
+
+  return useMutation({
+    mutationFn: async ({ id, title, minutes }: AddVariables) =>
+      dataOrThrow(await api.POST("/v1/activities", { body: { id, date, title, minutes } })),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<Activity[]>(queryKey, (activities = []) => [
+        ...activities.filter((activity) => activity.id !== variables.id),
+        draftActivity(variables, date),
+      ]);
+    },
+    onError: (_error, { id }) => {
+      queryClient.setQueryData<Activity[]>(queryKey, (activities) =>
+        activities?.filter((activity) => activity.id !== id),
+      );
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+  });
+}
 
 interface SetDoneVariables {
   activity: Activity;

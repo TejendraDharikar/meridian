@@ -1,3 +1,4 @@
+import { checkForm, type FieldErrors } from "@/lib/forms";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
@@ -8,7 +9,7 @@ import { isTooManyRequests } from "@/lib/problem";
 import { authErrorMessage } from "./auth-errors";
 import { AuthScreen } from "./components/auth-screen";
 import { AUTH_ROUTES } from "./routes";
-import { checkForm, loginFormSchema, type FieldErrors } from "./schemas";
+import { loginFormSchema } from "./schemas";
 import { useLogin } from "./use-auth";
 
 const LOGIN_FAILED = "Could not log in. Please try again.";

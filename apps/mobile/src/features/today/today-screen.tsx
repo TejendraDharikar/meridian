@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
@@ -6,6 +7,7 @@ import { useLogout } from "@/features/auth/use-auth";
 import { formatMinutes } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
+import { AddActivityForm } from "./add-activity-form";
 import { useSetActivityDone } from "./use-activity-writes";
 import { useDayActivities, useMe, useToday, type Activity } from "./use-today";
 
@@ -65,6 +67,7 @@ export function TodayScreen() {
   const today = useToday();
   const activities = useDayActivities(today);
   const setDone = useSetActivityDone(today);
+  const [isAdding, setIsAdding] = useState(false);
   const logout = useLogout();
   const items = activities.data ?? [];
   const doneCount = items.filter((activity) => activity.isDone).length;
@@ -105,6 +108,22 @@ export function TodayScreen() {
               </Text>
             ) : null}
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
+            {today && isAdding ? (
+              <AddActivityForm
+                date={today}
+                onClose={() => {
+                  setIsAdding(false);
+                }}
+              />
+            ) : null}
+            {today && !isAdding ? (
+              <Button
+                label="Add activity"
+                onPress={() => {
+                  setIsAdding(true);
+                }}
+              />
+            ) : null}
             {setDone.isError ? (
               <Notice message={requestErrorMessage(setDone.error, TICK_FAILED)} />
             ) : null}

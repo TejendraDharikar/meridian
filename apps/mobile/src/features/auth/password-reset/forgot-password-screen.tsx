@@ -1,3 +1,4 @@
+import { checkForm, type FieldErrors } from "@/lib/forms";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -7,7 +8,7 @@ import { TextField } from "@/components/text-field";
 import { authErrorMessage, isUnknownEmail } from "../auth-errors";
 import { AuthScreen } from "../components/auth-screen";
 import { AUTH_ROUTES } from "../routes";
-import { checkForm, emailFormSchema, type FieldErrors } from "../schemas";
+import { emailFormSchema } from "../schemas";
 import { useRequestPasswordReset } from "../use-auth";
 
 const SEND_FAILED = "Could not send a code. Please try again.";

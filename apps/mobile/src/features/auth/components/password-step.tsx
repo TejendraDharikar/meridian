@@ -1,3 +1,4 @@
+import { checkForm, type FieldErrors } from "@/lib/forms";
 import type { Href } from "expo-router";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -6,7 +7,7 @@ import { TextLink } from "@/components/text-link";
 import { TextField } from "@/components/text-field";
 import { getBodyFieldErrors } from "@/lib/problem";
 import { authErrorMessage, isTicketExpired } from "../auth-errors";
-import { checkForm, newPasswordFormSchema, type FieldErrors } from "../schemas";
+import { newPasswordFormSchema } from "../schemas";
 import { AuthScreen } from "./auth-screen";
 
 interface PasswordStepProps {
