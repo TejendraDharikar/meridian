@@ -101,6 +101,56 @@ describe("update", () => {
   });
 });
 
+describe("goals", () => {
+  it("starts with no goal and saves either side or both", async () => {
+    await expect(createMetric()).resolves.toMatchObject({ goalMin: null, goalMax: null });
+    await expect(
+      service.create(userId, { name: "Water", unit: "L", goalMin: 4, goalMax: 5 }),
+    ).resolves.toMatchObject({ goalMin: 4, goalMax: 5 });
+    await expect(
+      service.create(userId, { name: "Screen time", goalMax: 2 }),
+    ).resolves.toMatchObject({ goalMin: null, goalMax: 2 });
+  });
+
+  it("rejects a lower goal above the upper goal when creating", async () => {
+    await expect(
+      service.create(userId, { name: "Water", goalMin: 5, goalMax: 4 }),
+    ).rejects.toMatchObject({ fieldErrors: [{ path: "/body/goalMax" }] });
+  });
+
+  it("changes one side and keeps the other, and null removes a side", async () => {
+    const metric = await service.create(userId, { name: "Water", goalMin: 4, goalMax: 5 });
+
+    await expect(service.update(userId, metric.id, { goalMax: 6 })).resolves.toMatchObject({
+      goalMin: 4,
+      goalMax: 6,
+    });
+    await expect(service.update(userId, metric.id, { goalMin: null })).resolves.toMatchObject({
+      goalMin: null,
+      goalMax: 6,
+    });
+  });
+
+  it("checks a one-sided change against the saved other side", async () => {
+    const metric = await service.create(userId, { name: "Water", goalMin: 4, goalMax: 5 });
+
+    await expect(service.update(userId, metric.id, { goalMin: 6 })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(
+      service.update(userId, metric.id, { goalMin: 6, goalMax: 7 }),
+    ).resolves.toMatchObject({ goalMin: 6, goalMax: 7 });
+  });
+
+  it("is 404 when changing the goal of another user's metric", async () => {
+    const metric = await createMetric("Sleep", otherUserId);
+
+    await expect(service.update(userId, metric.id, { goalMin: 7 })).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+  });
+});
+
 describe("delete", () => {
   it("removes the metric with its entries, and is 404 the second time", async () => {
     const metric = await createMetric();

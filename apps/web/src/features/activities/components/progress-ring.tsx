@@ -10,13 +10,15 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 interface ProgressRingProps {
   done: number;
   total: number;
+  /** The accessible name; it says what the numbers count. */
+  label: string;
 }
 
 /**
  * Done / total as a ring. It draws in from empty on first paint and animates later changes;
  * `motion-reduce` turns the animation off.
  */
-export function ProgressRing({ done, total }: ProgressRingProps) {
+export function ProgressRing({ done, total, label }: ProgressRingProps) {
   const hasDrawn = useHasDrawn();
 
   const fraction = total === 0 ? 0 : done / total;
@@ -30,7 +32,7 @@ export function ProgressRing({ done, total }: ProgressRingProps) {
         viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`}
         className="-rotate-90"
         role="img"
-        aria-label={`${String(done)} of ${String(total)} activities done`}
+        aria-label={label}
       >
         <circle
           cx={SIZE / 2}

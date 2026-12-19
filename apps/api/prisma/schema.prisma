@@ -286,6 +286,10 @@ model Metric {
   /// citext so uniqueness and sorting ignore case. Length is checked in the migration.
   name      String   @db.Citext
   unit      String?  @db.VarChar(20)
+  /// Daily target: goalMin alone is "at least", goalMax alone "at most", both a range.
+  /// A CHECK in the migration keeps goalMin <= goalMax.
+  goalMin   Float?
+  goalMax   Float?
   createdAt DateTime @default(now()) @db.Timestamp(3)
   updatedAt DateTime @updatedAt @db.Timestamp(3)
 

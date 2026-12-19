@@ -96,3 +96,34 @@ test("metrics: define metrics, log values, read the trend, edit and delete", asy
   await expect(card(page, "Sleep")).toBeHidden();
   await expect(page.getByRole("heading", { name: "Water history" })).toBeVisible();
 });
+
+test("metrics: a daily goal shows with a streak, and Today's ring counts logged metrics", async ({
+  page,
+  request,
+}, testInfo) => {
+  await signUp(page, request, uniqueEmail(testInfo));
+  await page.getByRole("link", { name: "Metrics" }).click();
+
+  await page.getByRole("button", { name: "New metric" }).click();
+  const form = page.getByRole("form", { name: "Add a metric" });
+  await form.getByLabel("Name").fill("Water");
+  await form.getByLabel("Unit (optional)").fill("L");
+  await form.getByLabel("Daily goal: at least (optional)").fill("5");
+  await form.getByLabel("Daily goal: at most (optional)").fill("4");
+  await form.getByRole("button", { name: "Add metric" }).click();
+  await expect(form.getByText("Enter a value at or above the lower goal")).toBeVisible();
+  await form.getByLabel("Daily goal: at least (optional)").fill("4");
+  await form.getByLabel("Daily goal: at most (optional)").fill("5");
+  await form.getByRole("button", { name: "Add metric" }).click();
+  await expect(card(page, "Water").getByText("Goal 4–5 L")).toBeVisible();
+
+  await logDay(page, "Water", kathmanduDay(-1), "4.5");
+  await card(page, "Water").getByRole("spinbutton", { name: "Today's Water" }).fill("4");
+  await card(page, "Water").getByRole("button", { name: "Log" }).click();
+  await expect(card(page, "Water").getByText("Goal 4–5 L · 2-day streak")).toBeVisible();
+
+  await page.getByRole("link", { name: "Today" }).click();
+  await expect(
+    page.getByRole("img", { name: "1 of 1 done: 0 of 0 activities, 1 of 1 metrics logged" }),
+  ).toBeVisible();
+});
