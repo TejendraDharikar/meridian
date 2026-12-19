@@ -11,6 +11,7 @@ import type {
 } from "../repositories/metric.repository.js";
 import type { UserRepository } from "../repositories/user.repository.js";
 import { requireCalendarDate } from "./date-rules.js";
+import { assertGoalInOrder } from "./metric-goal-rules.js";
 import { requireSessionUser } from "./session-user.js";
 import { requireNonBlank } from "./text-rules.js";
 
@@ -31,12 +32,17 @@ export interface PageInput {
 export interface CreateMetricInput {
   name: string;
   unit?: string | undefined;
+  goalMin?: number | null | undefined;
+  goalMax?: number | null | undefined;
 }
 
 export interface UpdateMetricInput {
   name?: string | undefined;
   /** Null removes the unit; undefined leaves it unchanged. */
   unit?: string | null | undefined;
+  /** Null removes this side of the goal; undefined leaves it unchanged. */
+  goalMin?: number | null | undefined;
+  goalMax?: number | null | undefined;
 }
 
 export interface MetricEntryListInput extends PageInput {
@@ -97,9 +103,12 @@ export class MetricService {
   }
 
   async create(userId: string, input: CreateMetricInput): Promise<MetricRecord> {
+    const goal = { goalMin: input.goalMin ?? null, goalMax: input.goalMax ?? null };
+    assertGoalInOrder(goal);
     return this.deps.metrics.create(userId, {
       name: requireNonBlank(input.name, NAME_PATH, NAME_LABEL),
       unit: normalizeUnit(input.unit),
+      ...goal,
     });
   }
 
@@ -107,6 +116,11 @@ export class MetricService {
     const changes: MetricChanges = {};
     if (input.name !== undefined) changes.name = requireNonBlank(input.name, NAME_PATH, NAME_LABEL);
     if (input.unit !== undefined) changes.unit = normalizeUnit(input.unit);
+    if (input.goalMin !== undefined) changes.goalMin = input.goalMin;
+    if (input.goalMax !== undefined) changes.goalMax = input.goalMax;
+    if (input.goalMin !== undefined || input.goalMax !== undefined) {
+      await this.assertUpdatedGoalInOrder(userId, metricId, changes);
+    }
     const updated = await this.deps.metrics.update(userId, metricId, changes);
     if (!updated) throw metricNotFound();
     return updated;
@@ -155,6 +169,20 @@ export class MetricService {
     if (!(await this.deps.metrics.deleteEntry(userId, metricId, day))) {
       throw new NotFoundError("No entry for that day");
     }
+  }
+
+  /** Only one side of the goal may change, so the other comes from the saved metric. */
+  private async assertUpdatedGoalInOrder(
+    userId: string,
+    metricId: string,
+    changes: MetricChanges,
+  ): Promise<void> {
+    const saved = await this.deps.metrics.findById(userId, metricId);
+    if (!saved) throw metricNotFound();
+    assertGoalInOrder({
+      goalMin: changes.goalMin === undefined ? saved.goalMin : changes.goalMin,
+      goalMax: changes.goalMax === undefined ? saved.goalMax : changes.goalMax,
+    });
   }
 
   private async requireMetric(userId: string, metricId: string): Promise<void> {

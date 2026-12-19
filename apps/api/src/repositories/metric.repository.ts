@@ -7,6 +7,8 @@ export interface MetricRecord {
   id: string;
   name: string;
   unit: string | null;
+  goalMin: number | null;
+  goalMax: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -14,6 +16,8 @@ export interface MetricRecord {
 export interface NewMetric {
   name: string;
   unit: string | null;
+  goalMin: number | null;
+  goalMax: number | null;
 }
 
 export type MetricChanges = Partial<NewMetric>;
@@ -78,6 +82,8 @@ const METRIC_FIELDS = {
   id: true,
   name: true,
   unit: true,
+  goalMin: true,
+  goalMax: true,
   createdAt: true,
   updatedAt: true,
 } as const;
