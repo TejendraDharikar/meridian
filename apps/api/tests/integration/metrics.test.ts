@@ -138,6 +138,54 @@ describe("PATCH and DELETE /v1/metrics/{metricId}", () => {
   });
 });
 
+describe("metric goals", () => {
+  const patch = (id: string, body: object) =>
+    request(app).patch(`/v1/metrics/${id}`).set("Cookie", asha.cookie).send(body);
+
+  it("saves a goal on create, changes one side on update, and null removes it", async () => {
+    const created = readBody(
+      await postMetric(asha, { name: "Water", unit: "L", goalMin: 4, goalMax: 5 }).expect(201),
+      "Metric",
+    );
+    expect(created).toMatchObject({ goalMin: 4, goalMax: 5 });
+
+    const raised = await patch(created.id, { goalMax: 6 }).expect(200);
+    expect(raised.body).toMatchObject({ goalMin: 4, goalMax: 6 });
+
+    const cleared = await patch(created.id, { goalMin: null, goalMax: null }).expect(200);
+    expect(cleared.body).toMatchObject({ goalMin: null, goalMax: null });
+  });
+
+  it("returns a metric without a goal as nulls", async () => {
+    expect(await createMetric(asha)).toMatchObject({ goalMin: null, goalMax: null });
+  });
+
+  it("returns 400 at goalMax when the lower goal is above the upper goal", async () => {
+    const response = await postMetric(asha, { name: "Water", goalMin: 5, goalMax: 4 }).expect(400);
+    expect(response.body).toMatchObject({ errors: [{ path: "/body/goalMax" }] });
+
+    const metric = await createMetric(asha);
+    await patch(metric.id, { goalMax: 8 }).expect(200);
+    await patch(metric.id, { goalMin: 9 }).expect(400);
+  });
+
+  it("returns 400 for a goal that is not a number and 404 for another user's metric", async () => {
+    const metric = await createMetric(asha);
+    const binas = await createMetric(bina, "Steps");
+
+    await patch(metric.id, { goalMin: "eight" }).expect(400);
+    await patch(binas.id, { goalMin: 8 }).expect(404);
+  });
+
+  it("refuses an out-of-order goal in the database too", async () => {
+    await expect(
+      prisma.metric.create({
+        data: { userId: asha.userId, name: "Water", goalMin: 5, goalMax: 4 },
+      }),
+    ).rejects.toThrow();
+  });
+});
+
 describe("PUT /v1/metrics/{metricId}/entries/{date}", () => {
   it("creates the day's entry, then replaces its value", async () => {
     const metric = await createMetric(asha);
