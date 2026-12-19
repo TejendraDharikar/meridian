@@ -241,6 +241,50 @@ describe("MetricsScreen", () => {
     expect(screen.queryByRole("form", { name: "Add a metric" })).toBeNull();
   });
 
+  it("shows a metric's goal and the days in a row that met it", async () => {
+    const water = makeMetric({ name: "Water", unit: "L", goalMin: 4, goalMax: 5 });
+    useFakeMetricApi({
+      metrics: [water],
+      entries: [
+        makeEntry({ metricId: water.id, date: "2026-11-25", value: 3 }),
+        makeEntry({ metricId: water.id, date: "2026-11-26", value: 4 }),
+        makeEntry({ metricId: water.id, date: "2026-11-27", value: 4.5 }),
+      ],
+    });
+    renderWithProviders(<MetricsScreen />);
+
+    // Today is not logged yet, so the streak counts back from yesterday.
+    const waterCard = await screen.findByRole("article", { name: "Water" });
+    expect(await within(waterCard).findByText("Goal 4–5 L · 2-day streak")).toBeInTheDocument();
+  });
+
+  it("saves a goal with a new metric, and refuses a lower goal above the upper one", async () => {
+    const user = userEvent.setup();
+    const api = useFakeMetricApi({ metrics: [SLEEP], entries: ENTRIES });
+    renderWithProviders(<MetricsScreen />);
+
+    await user.click(await screen.findByRole("button", { name: "New metric" }));
+    const form = screen.getByRole("form", { name: "Add a metric" });
+    await user.type(within(form).getByLabelText("Name"), "Water");
+    await user.type(within(form).getByLabelText("Unit (optional)"), "L");
+    await user.type(within(form).getByLabelText("Daily goal: at least (optional)"), "5");
+    await user.type(within(form).getByLabelText("Daily goal: at most (optional)"), "4");
+    await user.click(within(form).getByRole("button", { name: "Add metric" }));
+
+    expect(
+      await within(form).findByText("Enter a value at or above the lower goal"),
+    ).toBeInTheDocument();
+    expect(api.requests.filter((request) => request.method === "POST")).toHaveLength(0);
+
+    await user.clear(within(form).getByLabelText("Daily goal: at most (optional)"));
+    await user.type(within(form).getByLabelText("Daily goal: at most (optional)"), "6");
+    await user.click(within(form).getByRole("button", { name: "Add metric" }));
+
+    const waterCard = await screen.findByRole("article", { name: "Water" });
+    expect(await within(waterCard).findByText("Goal 5–6 L")).toBeInTheDocument();
+    expect(api.requests.at(-1)?.body).toMatchObject({ name: "Water", goalMin: 5, goalMax: 6 });
+  });
+
   it("renames a metric and deletes it with its values", async () => {
     const user = userEvent.setup();
     const api = useFakeMetricApi({ metrics: [SLEEP, WATER], entries: ENTRIES });
