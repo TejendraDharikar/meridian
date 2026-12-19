@@ -4,6 +4,8 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import type { CalendarDate } from "@/lib/calendar-date";
 import { LoadError } from "@/components/ui/load-error";
 import { formatMinutes } from "@/lib/duration";
+import { combineDayProgress } from "@/features/today/day-progress";
+import { useMetricsLoggedOn } from "@/features/today/use-metrics-logged-on";
 import { useDaySummary } from "../api/use-activities";
 import { DayNavigator } from "./day-navigator";
 import { ProgressRing } from "./progress-ring";
@@ -14,8 +16,9 @@ interface ProgressHeroProps {
   onNavigate: (date: CalendarDate) => void;
 }
 
-function ProgressDetails({ date }: Readonly<{ date: CalendarDate }>) {
+function ProgressDetails({ date, today }: Readonly<{ date: CalendarDate; today: CalendarDate }>) {
   const summary = useDaySummary(date);
+  const metrics = useMetricsLoggedOn(date, today);
 
   if (summary.isPending) {
     return <LinesSkeleton label="Loading progress…" tone="hero" />;
@@ -29,9 +32,10 @@ function ProgressDetails({ date }: Readonly<{ date: CalendarDate }>) {
   }
 
   const { doneCount, totalCount, minutesLogged, minutesPlanned } = summary.data;
+  const progress = combineDayProgress({ done: doneCount, total: totalCount }, metrics);
   return (
     <div className="flex items-center gap-6">
-      <ProgressRing done={doneCount} total={totalCount} />
+      <ProgressRing done={progress.done} total={progress.total} label={progress.label} />
       <dl className="flex flex-col gap-3">
         <div>
           <dt className="text-sm text-white/85">Time logged</dt>
@@ -54,7 +58,7 @@ export function ProgressHero({ date, today, onNavigate }: ProgressHeroProps) {
       className="flex flex-col gap-6 rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
     >
       <DayNavigator date={date} today={today} onNavigate={onNavigate} />
-      <ProgressDetails date={date} />
+      <ProgressDetails date={date} today={today} />
     </section>
   );
 }
