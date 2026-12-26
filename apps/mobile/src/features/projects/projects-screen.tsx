@@ -10,6 +10,7 @@ import { PROJECT_STATUSES } from "./board";
 import { ProjectForm } from "./project-form";
 import { ProjectSection } from "./project-section";
 import type { Project, ProjectStatus } from "./types";
+import { StatusRing } from "./status-ring";
 import { useDeleteProject, useMoveProject, useProjects } from "./use-projects";
 
 const LOAD_FAILED = "Could not load your projects. Pull down to try again.";
@@ -72,6 +73,7 @@ export function ProjectsScreen() {
               }}
             />
           )}
+          {data && data.length > 0 ? <StatusRing projects={data} /> : null}
           {data
             ? PROJECT_STATUSES.map((status) => (
                 <ProjectSection

@@ -70,5 +70,6 @@ describe("formatCompactAmount", () => {
     expect(formatCompactAmount(150_000, "NPR")).toBe("1.5K");
     expect(formatCompactAmount(200_000_000, "NPR")).toBe("2M");
     expect(formatCompactAmount(5000, "JPY")).toBe("5K");
+    expect(formatCompactAmount(5_432_155, "NPR")).toBe("54.3K");
   });
 });

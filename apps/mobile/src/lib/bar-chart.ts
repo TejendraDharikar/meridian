@@ -6,6 +6,8 @@ const NICE_STEPS = [1, 2, 5, 10] as const;
 const DECIMAL_BASE = 10;
 /** Up to this many bars, every bar has a label under it. */
 const MAX_LABELLED_BARS = 7;
+/** The room in CSS pixels that a label such as "23 Nov" needs to stay clear of the next one. */
+const MIN_LABEL_WIDTH = 42;
 const PERCENT = 100;
 
 /**
@@ -43,7 +45,8 @@ export function buildBarAxis(values: readonly number[], unit = 1): BarAxis {
   return { ticks, toPercent };
 }
 
-/** Label every bar when there are few, otherwise few enough that the labels never touch. */
-export function labelInterval(barCount: number): number {
-  return Math.max(1, Math.ceil(barCount / MAX_LABELLED_BARS));
+/** Label every bar when there are few and the plot is wide, otherwise so few that none touch. */
+export function labelInterval(barCount: number, plotWidth: number): number {
+  const fittingCount = Math.max(1, Math.floor(plotWidth / MIN_LABEL_WIDTH));
+  return Math.max(1, Math.ceil(barCount / Math.min(MAX_LABELLED_BARS, fittingCount)));
 }

@@ -60,12 +60,18 @@ const COMPACT_STEPS = [
 ] as const;
 const DECIMAL_BASE = 10;
 
+function toOneDecimal(value: number): number {
+  return Math.round(value * DECIMAL_BASE) / DECIMAL_BASE;
+}
+
 /**
- * A round amount for a chart's axis, without its currency: 5000000 NPR → "50K". Written by hand,
+ * A short amount for a chart, without its currency: 5000000 NPR → "50K", 5432100 → "54.3K". Written by hand,
  * because Intl's compact notation needs a newer Android than the app supports.
  */
 export function formatCompactAmount(amountMinor: number, currency: string): string {
   const amount = amountMinor / DECIMAL_BASE ** minorUnitDigits(currency);
   const step = COMPACT_STEPS.find(({ size }) => amount >= size);
-  return step ? `${String(amount / step.size)}${step.suffix}` : String(amount);
+  return step
+    ? `${String(toOneDecimal(amount / step.size))}${step.suffix}`
+    : String(toOneDecimal(amount));
 }

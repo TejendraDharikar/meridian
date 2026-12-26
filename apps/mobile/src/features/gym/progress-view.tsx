@@ -5,18 +5,18 @@ import { Card } from "@/components/card";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
+import { RingChart } from "@/components/ring-chart";
 import type { CalendarDate } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { ExerciseProgressPanel } from "./exercise-progress-panel";
-import { MUSCLE_GROUP_LABELS } from "./labels";
+import { muscleGroupSlices } from "./muscle-slices";
 import { weekBars } from "./progress-charts";
 import type { Exercise, GymTrend, GymTrendLength } from "./types";
 import { formatVolume, GRAMS_PER_KILOGRAM } from "./units";
 import { useGymTrend } from "./use-gym";
 
 const LOAD_FAILED = "Could not load your charts. Pull down to try again.";
-const PERCENT = 100;
 
 // Text values, as ChoiceGroup asks; mapped back to the number below.
 const LENGTH_CHOICES = [
@@ -31,37 +31,7 @@ function counted(count: number, noun: string): string {
   return `${String(count)} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-/** Sets per muscle group as horizontal bars, most trained first, each labelled with its count. */
-function MuscleGroupBars({ groups }: Readonly<{ groups: GymTrend["muscleGroups"] }>) {
-  const colors = useColors();
-  const most = groups[0]?.sets ?? 1;
-  return groups.map(({ muscleGroup, sets }) => {
-    const name = MUSCLE_GROUP_LABELS[muscleGroup];
-    return (
-      <View
-        key={muscleGroup}
-        accessible
-        accessibilityLabel={`${name}, ${counted(sets, "set")}`}
-        style={styles.group}
-      >
-        <View style={styles.groupText}>
-          <Text style={{ color: colors.ink }}>{name}</Text>
-          <Text style={{ color: colors.inkMuted }}>{counted(sets, "set")}</Text>
-        </View>
-        <View style={[styles.track, { backgroundColor: colors.border }]}>
-          <View
-            style={[
-              styles.fill,
-              { backgroundColor: colors.chartPrimary, width: `${(sets / most) * PERCENT}%` },
-            ]}
-          />
-        </View>
-      </View>
-    );
-  });
-}
-
-/** Volume and workouts per week, and which muscles got the sets. */
+/** Volume, workouts and sets per week, and which muscles got the sets. */
 function TrainingTrend({ trend }: Readonly<{ trend: GymTrend }>) {
   const colors = useColors();
   if (trend.weeks.every((week) => week.workouts === 0)) {
@@ -88,8 +58,23 @@ function TrainingTrend({ trend }: Readonly<{ trend: GymTrend }>) {
         />
       </Card>
       <Card>
+        <Heading size="card">Sets</Heading>
+        <BarChart
+          title="Sets per week"
+          bars={weekBars(trend.weeks, (week) => week.sets)}
+          formatValue={(count) => counted(count, "set")}
+          formatTick={String}
+        />
+      </Card>
+      <Card>
         <Heading size="card">Sets per muscle group</Heading>
-        <MuscleGroupBars groups={trend.muscleGroups} />
+        <RingChart
+          title="Sets per muscle group"
+          slices={muscleGroupSlices(trend.muscleGroups, colors)}
+          formatValue={(count) => counted(count, "set")}
+          formatTotal={String}
+          totalLabel="sets"
+        />
       </Card>
     </>
   );
@@ -122,8 +107,4 @@ export function ProgressView({
 
 const styles = StyleSheet.create({
   view: { gap: SPACING.md },
-  group: { gap: SPACING.xs },
-  groupText: { flexDirection: "row", justifyContent: "space-between" },
-  track: { height: 10, borderRadius: 5, overflow: "hidden" },
-  fill: { height: "100%", borderRadius: 5 },
 });

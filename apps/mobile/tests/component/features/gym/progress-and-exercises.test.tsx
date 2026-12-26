@@ -68,8 +68,12 @@ describe("Gym: progress", () => {
         "Workouts per week: 16 Nov – 22 Nov 3 workouts, 23 Nov – 29 Nov 1 workout",
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText("Legs, 20 sets")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Chest, 1 set")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Sets per week: 16 Nov – 22 Nov 30 sets, 23 Nov – 29 Nov 8 sets"),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText("Sets per muscle group: 21 sets")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Legs, 20 sets, 95%")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Chest, 1 set, 5%")).toBeOnTheScreen();
     expect(await screen.findByLabelText("Heaviest 60 kg")).toBeOnTheScreen();
     expect(
       screen.getByLabelText("Bench press: heaviest set per workout: Fri 20 Nov 60 kg"),
@@ -107,6 +111,42 @@ describe("Gym: exercises", () => {
   });
 });
 
+describe("Gym: usual sets", () => {
+  it("refuses a wrong number, then keeps the plan and starts a workout with it", async () => {
+    const user = await openView(createFakeGym({ exercises: [BENCH] }), "Exercises");
+    await user.press(screen.getByRole("button", { name: "Edit Bench press" }));
+    await user.type(screen.getByLabelText("Sets"), "4");
+    await user.type(screen.getByLabelText("Reps"), "0");
+    await user.press(screen.getByRole("button", { name: "Save exercise" }));
+    expect(screen.getByText("Enter 1 to 1000")).toBeOnTheScreen();
+
+    await user.clear(screen.getByLabelText("Reps"));
+    await user.type(screen.getByLabelText("Reps"), "8");
+    await user.press(screen.getByRole("button", { name: "Save exercise" }));
+    expect(await screen.findByText("Chest · Weights · 4 × 8")).toBeOnTheScreen();
+
+    await user.press(screen.getByRole("radio", { name: "Train" }));
+    await user.press(screen.getByRole("button", { name: "Start empty workout" }));
+    await user.press(await screen.findByRole("button", { name: "Add exercise" }));
+    await user.press(screen.getByRole("button", { name: "Add Bench press" }));
+    expect(
+      await screen.findAllByRole("checkbox", { name: /^Bench press set \d done$/ }),
+    ).toHaveLength(4);
+  });
+
+  it("has no reps for cardio, and puts the plan in a new template", async () => {
+    const run = makeExercise({ name: "Run", kind: "CARDIO", targetSets: 2, targetSeconds: 1200 });
+    const user = await openView(createFakeGym({ exercises: [run] }), "Exercises");
+    await user.press(screen.getByRole("button", { name: "Edit Run" }));
+    expect(screen.queryByLabelText("Reps")).not.toBeOnTheScreen();
+
+    await user.press(screen.getByRole("radio", { name: "Train" }));
+    await user.press(screen.getByRole("button", { name: "New template" }));
+    await user.press(screen.getByRole("button", { name: "Add Run" }));
+    expect(screen.getByText("2 × 20m")).toBeOnTheScreen();
+  });
+});
+
 describe("Gym: templates", () => {
   it("needs a name and an exercise, then shows the new template", async () => {
     const fake = createFakeGym({ exercises: [BENCH] });
@@ -122,6 +162,6 @@ describe("Gym: templates", () => {
     await user.press(screen.getByRole("button", { name: "Save template" }));
 
     expect(await screen.findByRole("button", { name: "Start Quick push" })).toBeOnTheScreen();
-    expect(screen.getByText("Bench press × 2")).toBeOnTheScreen();
+    expect(screen.getByText("Bench press 2 sets")).toBeOnTheScreen();
   });
 });

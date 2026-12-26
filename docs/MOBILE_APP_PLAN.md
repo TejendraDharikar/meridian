@@ -147,7 +147,10 @@ the website, where the stores allow it. Check the current rules for Nepal first.
     website: weight and measurements with their trends, a few personal details, and the numbers that
     follow from them. Today asks for the weight once a week. Logging works offline; changing the
     details needs a connection.
-12. Next: to be agreed with the owner.
+12. **Done:** usual sets, reps and time per exercise
+    ([ADR 0041](adr/0041-exercises-carry-a-usual-plan.md)), and rings and weekly bars in Money, Gym
+    and Projects ([ADR 0042](adr/0042-rings-for-shares-bars-for-amounts.md)), as on the website.
+13. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

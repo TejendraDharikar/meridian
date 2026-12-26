@@ -38,6 +38,8 @@ describe("Projects: sections", () => {
     const { user } = await renderProjects();
     expect(await screen.findByRole("button", { name: "Pending, 2" })).toBeExpanded();
     expect(button("Ongoing, 1")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Projects by status: 3 projects")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Pending, 2 projects, 67%")).toBeOnTheScreen();
     expect(screen.getByText("Nothing here yet.")).toBeOnTheScreen();
 
     await user.press(button("Pending, 2"));

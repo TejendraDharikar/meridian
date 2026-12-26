@@ -11,14 +11,17 @@ import { addMonths, formatMonth, monthOf } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { TransactionForm } from "./transaction-form";
+import { MonthCharts } from "./month-charts";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
 import { TransactionRow } from "./transaction-row";
 import { useDeleteTransaction, useTransactionsWithWaitingSaves } from "./use-transaction-writes";
 import {
   useCategoriesById,
+  useMoneyDays,
   useMonthSummary,
   useMonthTransactions,
+  useSpendByCategory,
   type Transaction,
 } from "./use-money";
 
@@ -39,6 +42,8 @@ export function MoneyScreen() {
   const month = today ? addMonths(monthOf(today), monthOffset) : undefined;
   const isThisMonth = monthOffset === 0;
   const summary = useMonthSummary(month);
+  const spending = useSpendByCategory(month);
+  const days = useMoneyDays(month);
   const deleteTransaction = useDeleteTransaction();
   const transactions = useMonthTransactions(month);
   const categories = useCategoriesById();
@@ -66,6 +71,8 @@ export function MoneyScreen() {
     void summary.refetch();
     void transactions.refetch();
     void categories.refetch();
+    void spending.refetch();
+    void days.refetch();
   };
 
   return (
@@ -173,6 +180,7 @@ export function MoneyScreen() {
                 }}
               />
             ) : null}
+            {month && today ? <MonthCharts month={month} today={today} /> : null}
           </View>
         }
         ListEmptyComponent={

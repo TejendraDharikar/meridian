@@ -20,6 +20,9 @@ export const moneyKeys = {
   all: ["money"] as const,
   summary: (month: CalendarMonth | undefined) => ["money", "summary", month] as const,
   transactions: (month: CalendarMonth | undefined) => ["money", "transactions", month] as const,
+  spending: (month: CalendarMonth | undefined) => ["money", "spending", month] as const,
+  /** Kept with money, so that a new transaction refreshes them too. */
+  days: (month: CalendarMonth | undefined) => ["money", "days", month] as const,
   categories: ["categories"] as const,
 };
 
@@ -34,6 +37,37 @@ export function useMonthSummary(month: CalendarMonth | undefined) {
         params: { query: { month: month ?? "" } },
       });
       return dataOrThrow(answer).totals;
+    },
+  });
+}
+
+/** The month's spending by category, in the user's currency. */
+export function useSpendByCategory(month: CalendarMonth | undefined) {
+  const { api } = useServices();
+  return useQuery({
+    queryKey: moneyKeys.spending(month),
+    enabled: month !== undefined,
+    queryFn: async () =>
+      dataOrThrow(
+        await api.GET("/v1/money/spend-by-category", {
+          params: { query: { month: month ?? "" } },
+        }),
+      ),
+  });
+}
+
+/** Income and spending on each day of the month, in the user's currency. */
+export function useMoneyDays(month: CalendarMonth | undefined) {
+  const { api } = useServices();
+  return useQuery({
+    queryKey: moneyKeys.days(month),
+    enabled: month !== undefined,
+    queryFn: async () => {
+      const { first } = monthRange(month ?? "");
+      const answer = await api.GET("/v1/insights", {
+        params: { query: { period: "MONTH", date: first } },
+      });
+      return dataOrThrow(answer);
     },
   });
 }
