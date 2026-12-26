@@ -16,6 +16,7 @@ import {
   type TotalCard,
   totalCards,
 } from "./insight-cards";
+import { PatternList } from "./pattern-list";
 import { comparisonName, PERIOD_NOUNS } from "./periods";
 import type { Insights, MetricInsight } from "./types";
 
@@ -98,6 +99,7 @@ export function InsightList({
       {insights.metrics.map((metric) => (
         <MetricInsightCard key={metric.metricId} insights={insights} metric={metric} />
       ))}
+      <PatternList insights={insights} today={today} />
     </View>
   );
 }

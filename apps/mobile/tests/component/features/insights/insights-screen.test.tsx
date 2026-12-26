@@ -44,6 +44,29 @@ afterEach(() => {
 });
 
 describe("InsightsScreen", () => {
+  it("compares mood on workout days and rest days, once there are enough of both", async () => {
+    const mood = {
+      metricId: "mood",
+      name: "Mood",
+      unit: "1-5",
+      goalMin: null,
+      goalMax: null,
+      average: 4,
+      previousAverage: null,
+      daysLogged: 6,
+      buckets: [5, 5, 5, 3, 3, 3],
+    };
+    const buckets = mood.buckets.map((_, index) => ({
+      start: `2026-12-0${String(index + 1)}`,
+      totals: { ...NOTHING, workouts: index < 3 ? 1 : 0 },
+    }));
+    await renderInsights(makeInsights({ period: "MONTH", buckets, metrics: [mood] }));
+
+    expect(await screen.findByText("Mood and training")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Workout days · 3 days: 5 / 5")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Rest days · 3 days: 3 / 5")).toBeOnTheScreen();
+  });
+
   it("shows totals with their change, and leaves out what was never used", async () => {
     await renderInsights(makeInsights());
 
