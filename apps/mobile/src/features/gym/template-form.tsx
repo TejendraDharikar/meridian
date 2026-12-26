@@ -9,24 +9,26 @@ import { TextField } from "@/components/text-field";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { ExerciseChooser } from "./exercise-chooser";
-import type { Exercise, WorkoutTemplate } from "./types";
+import { usualPlan } from "./exercise-plan";
+import type { Exercise, TemplateExercise, WorkoutTemplate } from "./types";
+import { formatPlan, MAX_SETS_PER_EXERCISE } from "./units";
 import { useSaveTemplate } from "./use-gym";
-import { MAX_EXERCISES, MAX_SETS_PER_EXERCISE, MAX_WORKOUT_NAME_LENGTH } from "./workout-draft";
+import { MAX_EXERCISES, MAX_WORKOUT_NAME_LENGTH } from "./workout-draft";
 
-const DEFAULT_SET_COUNT = 3;
 const SAVE_FAILED = "Could not save the template. Please try again.";
 
-type TemplateExercise = WorkoutTemplate["exercises"][number];
-
 interface TemplateExerciseRowProps {
-  name: string;
-  setCount: number;
+  /** Missing only when it was deleted on another device meanwhile. */
+  exercise: Exercise | undefined;
+  planned: TemplateExercise;
   onChange: (setCount: number) => void;
   onRemove: () => void;
 }
 
 function TemplateExerciseRow(props: Readonly<TemplateExerciseRowProps>) {
-  const { name, setCount, onChange, onRemove } = props;
+  const { exercise, planned, onChange, onRemove } = props;
+  const { setCount } = planned;
+  const name = exercise?.name ?? "Exercise";
   const colors = useColors();
   return (
     <View>
@@ -41,7 +43,7 @@ function TemplateExerciseRow(props: Readonly<TemplateExerciseRowProps>) {
           }}
         />
         <Text accessibilityLiveRegion="polite" style={{ color: colors.ink }}>
-          {setCount} {setCount === 1 ? "set" : "sets"}
+          {formatPlan(planned, exercise?.kind ?? "STRENGTH")}
         </Text>
         <TextButton
           label="+"
@@ -64,13 +66,13 @@ interface TemplateFormProps {
   onClose: () => void;
 }
 
-/** A name and a list of exercises with how many sets of each. */
+/** A name and a list of exercises with how many sets of each, starting from their usual plan. */
 export function TemplateForm({ exercises, template, onClose }: Readonly<TemplateFormProps>) {
   const saveTemplate = useSaveTemplate();
   const [name, setName] = useState(template?.name ?? "");
   const [chosen, setChosen] = useState<readonly TemplateExercise[]>(template?.exercises ?? []);
   const [hasTried, setHasTried] = useState(false);
-  const nameById = new Map(exercises.map((exercise) => [exercise.id, exercise.name]));
+  const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const isNameMissing = name.trim() === "";
 
   const submit = () => {
@@ -93,20 +95,16 @@ export function TemplateForm({ exercises, template, onClose }: Readonly<Template
         onChangeText={setName}
         error={hasTried && isNameMissing ? "Enter a name" : undefined}
       />
-      {chosen.map(({ exerciseId, setCount }) => (
+      {chosen.map((planned) => (
         <TemplateExerciseRow
-          key={exerciseId}
-          name={nameById.get(exerciseId) ?? "Exercise"}
-          setCount={setCount}
-          onChange={(count) => {
-            setChosen(
-              chosen.map((item) =>
-                item.exerciseId === exerciseId ? { ...item, setCount: count } : item,
-              ),
-            );
+          key={planned.exerciseId}
+          exercise={exerciseById.get(planned.exerciseId)}
+          planned={planned}
+          onChange={(setCount) => {
+            setChosen(chosen.map((item) => (item === planned ? { ...item, setCount } : item)));
           }}
           onRemove={() => {
-            setChosen(chosen.filter((item) => item.exerciseId !== exerciseId));
+            setChosen(chosen.filter((item) => item !== planned));
           }}
         />
       ))}
@@ -115,8 +113,8 @@ export function TemplateForm({ exercises, template, onClose }: Readonly<Template
           verb="Add"
           exercises={exercises}
           hiddenIds={new Set(chosen.map((item) => item.exerciseId))}
-          onChoose={(exerciseId) => {
-            setChosen([...chosen, { exerciseId, setCount: DEFAULT_SET_COUNT }]);
+          onChoose={(exercise) => {
+            setChosen([...chosen, usualPlan(exercise)]);
           }}
         />
       ) : null}

@@ -8,8 +8,10 @@ import { Notice } from "@/components/notice";
 import { TextButton } from "@/components/text-button";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
+import { withUsualPlans } from "./exercise-plan";
 import { TemplateForm } from "./template-form";
 import type { Exercise, WorkoutTemplate } from "./types";
+import { formatPlan } from "./units";
 import { useDeleteTemplate, useWorkoutTemplates } from "./use-gym";
 
 const LOAD_FAILED = "Could not load your templates. Pull down to try again.";
@@ -18,18 +20,18 @@ const NEW_TEMPLATE = "new";
 
 interface TemplateCardProps {
   template: WorkoutTemplate;
-  nameById: ReadonlyMap<string, string>;
+  exerciseById: ReadonlyMap<string, Exercise>;
   onStart: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 function TemplateCard(props: Readonly<TemplateCardProps>) {
-  const { template, nameById, onStart, onEdit, onDelete } = props;
+  const { template, exerciseById, onStart, onEdit, onDelete } = props;
   const colors = useColors();
-  const summary = template.exercises.flatMap(({ exerciseId, setCount }) => {
-    const name = nameById.get(exerciseId);
-    return name ? [`${name} × ${String(setCount)}`] : [];
+  const summary = template.exercises.flatMap((planned) => {
+    const exercise = exerciseById.get(planned.exerciseId);
+    return exercise ? [`${exercise.name} ${formatPlan(planned, exercise.kind)}`] : [];
   });
   return (
     <Card>
@@ -63,7 +65,7 @@ export function StartWorkout({ exercises, onStart }: Readonly<StartWorkoutProps>
   const deleteTemplate = useDeleteTemplate();
   /** The ID of the template being edited, or NEW_TEMPLATE. */
   const [openForm, setOpenForm] = useState<string | null>(null);
-  const nameById = new Map(exercises.map((exercise) => [exercise.id, exercise.name]));
+  const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const closeForm = () => {
     setOpenForm(null);
   };
@@ -93,10 +95,10 @@ export function StartWorkout({ exercises, onStart }: Readonly<StartWorkoutProps>
         ) : (
           <TemplateCard
             key={template.id}
-            template={template}
-            nameById={nameById}
+            template={withUsualPlans(template, exerciseById)}
+            exerciseById={exerciseById}
             onStart={() => {
-              onStart(template);
+              onStart(withUsualPlans(template, exerciseById));
             }}
             onEdit={() => {
               setOpenForm(template.id);

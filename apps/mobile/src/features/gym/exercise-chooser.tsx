@@ -12,7 +12,7 @@ interface ExerciseChooserProps {
   hiddenIds?: ReadonlySet<string>;
   /** What a tap does, for screen readers: "Add" reads as "Add Squat". */
   verb: "Add" | "Show";
-  onChoose: (exerciseId: string) => void;
+  onChoose: (exercise: Exercise) => void;
 }
 
 const NONE_HIDDEN: ReadonlySet<string> = new Set();
@@ -46,13 +46,13 @@ export function ExerciseChooser({
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={styles.list}>
         {available
           .filter((exercise) => exercise.muscleGroup === group)
-          .map(({ id, name }) => (
-            <View key={id} style={[styles.row, { borderColor: colors.border }]}>
+          .map((exercise) => (
+            <View key={exercise.id} style={[styles.row, { borderColor: colors.border }]}>
               <TextButton
-                label={name}
-                accessibilityLabel={`${verb} ${name}`}
+                label={exercise.name}
+                accessibilityLabel={`${verb} ${exercise.name}`}
                 onPress={() => {
-                  onChoose(id);
+                  onChoose(exercise);
                 }}
               />
             </View>

@@ -145,9 +145,9 @@ export function WorkoutEditor(props: Readonly<WorkoutEditorProps>) {
           verb="Add"
           exercises={exercises}
           hiddenIds={new Set(draft.exercises.map((exercise) => exercise.exerciseId))}
-          onChoose={(exerciseId) => {
+          onChoose={(exercise) => {
             setIsChoosing(false);
-            onChange((current) => addExercise(current, exerciseId));
+            onChange((current) => addExercise(current, exercise));
           }}
         />
       ) : (

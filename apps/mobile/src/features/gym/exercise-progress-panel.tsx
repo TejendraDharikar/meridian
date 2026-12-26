@@ -135,8 +135,8 @@ export function ExerciseProgressPanel({
         <ExerciseChooser
           verb="Show"
           exercises={exercises}
-          onChoose={(exerciseId) => {
-            setChosenId(exerciseId);
+          onChoose={(exercise) => {
+            setChosenId(exercise.id);
             setIsChoosing(false);
           }}
         />

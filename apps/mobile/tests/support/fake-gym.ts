@@ -90,6 +90,12 @@ export function createFakeGym(
       return new Response(null, { status: NO_CONTENT });
     }
     const exerciseId = EXERCISE_PATH.exec(request.path)?.[1];
+    const exercise = exerciseId === undefined ? undefined : exercises.get(exerciseId);
+    if (exercise && request.method === "PATCH") {
+      const updated = { ...exercise, ...(JSON.parse(request.body) as Partial<Exercise>) };
+      exercises.set(exercise.id, updated);
+      return json(updated);
+    }
     if (exerciseId !== undefined && request.method === "DELETE") {
       if (usedExerciseIds.includes(exerciseId)) {
         return problem(409, "Conflict", "This exercise is used in a workout.");
