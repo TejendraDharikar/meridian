@@ -140,7 +140,7 @@ export function MoneyScreen() {
             {deleteTransaction.isError ? (
               <Notice message={requestErrorMessage(deleteTransaction.error, DELETE_FAILED)} />
             ) : null}
-            {summary.data ? <MoneySummary totals={summary.data} /> : null}
+            {summary.data ? <MoneySummary totals={summary.data} isRunning={isThisMonth} /> : null}
             {today && me.data && editing ? (
               <TransactionForm
                 // A new form per transaction, so its fields start from that transaction.

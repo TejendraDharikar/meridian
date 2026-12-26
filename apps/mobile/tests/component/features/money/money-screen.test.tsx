@@ -37,6 +37,7 @@ describe("MoneyScreen", () => {
     expect(await screen.findByLabelText(money("Income NPR 50,000.00"))).toBeOnTheScreen();
     expect(screen.getByLabelText(money("Spent NPR 450.00"))).toBeOnTheScreen();
     expect(screen.getByLabelText(money("Net +NPR 49,550.00"))).toBeOnTheScreen();
+    expect(screen.getByText("99% of income saved so far")).toBeOnTheScreen();
   });
 
   it("lists the month's transactions by day, naming each category", async () => {
