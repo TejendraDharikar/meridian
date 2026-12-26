@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import { LoadError } from "@/components/ui/load-error";
 import { RowActions } from "@/components/ui/row-actions";
+import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { useDeleteTemplate, useWorkoutTemplates } from "../api/use-gym";
 import type { Exercise, WorkoutTemplate } from "../types";
 import { formatPlan } from "../units";
@@ -23,7 +24,10 @@ interface TemplateCardProps {
 function TemplateCard(props: TemplateCardProps) {
   const { template, exercises, onStart, onEdit, onDelete } = props;
   return (
-    <div className="flex h-full flex-col justify-between gap-2 rounded-2xl bg-background p-4">
+    <div
+      {...tiltTowardsPointer(CARD_TILT_DEGREES)}
+      className={`tilt-3d flex h-full flex-col justify-between gap-2 rounded-2xl bg-background p-4 ${CARD_LIFT_CLASSES}`}
+    >
       <div>
         <h3 className="font-display text-lg font-bold break-words">{template.name}</h3>
         {exercises.length === 0 ? (

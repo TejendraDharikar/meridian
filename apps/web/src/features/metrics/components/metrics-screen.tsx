@@ -73,7 +73,7 @@ export function MetricsScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="metrics" className="flex flex-col gap-6">
       <MetricsHero
         today={today}
         metricCount={metrics.length}

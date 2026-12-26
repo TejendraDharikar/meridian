@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaHero, HERO_DEPTH_CLASSES } from "@/components/ui/area-hero";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import type { CalendarDate } from "@/lib/calendar-date";
 import { LoadError } from "@/components/ui/load-error";
@@ -7,7 +8,6 @@ import { formatMinutes } from "@/lib/duration";
 import { combineDayProgress } from "@/features/today/day-progress";
 import { useMetricsLoggedOn } from "@/features/today/use-metrics-logged-on";
 import { useDaySummary } from "../api/use-activities";
-import { tiltTowardsPointer } from "@/lib/tilt";
 import { DayNavigator } from "./day-navigator";
 import { ProgressRing } from "./progress-ring";
 
@@ -17,9 +17,7 @@ interface ProgressHeroProps {
   onNavigate: (date: CalendarDate) => void;
 }
 
-const MAX_TILT_DEGREES = 3;
-const STAT_CLASSES =
-  "depth-3d min-w-0 motion-safe:group-hover/hero:translate-z-8 rounded-2xl bg-white/10 px-4 py-3 sm:max-w-56 sm:flex-1";
+const STAT_CLASSES = `depth-3d min-w-0 rounded-2xl bg-white/10 px-4 py-3 sm:max-w-56 sm:flex-1 ${HERO_DEPTH_CLASSES}`;
 
 function ProgressDetails({ date, today }: Readonly<{ date: CalendarDate; today: CalendarDate }>) {
   const summary = useDaySummary(date);
@@ -58,19 +56,11 @@ function ProgressDetails({ date, today }: Readonly<{ date: CalendarDate; today: 
 /** The card at the top of Today: which day it is and how far through it you are. */
 export function ProgressHero({ date, today, onNavigate }: ProgressHeroProps) {
   return (
-    <section
-      aria-label="Day progress"
-      {...tiltTowardsPointer(MAX_TILT_DEGREES)}
-      className="group/hero tilt-3d relative flex flex-col gap-6 rounded-3xl bg-hero-today p-5 text-white shadow-lg sm:p-6 lg:p-8 dark:ring-1 dark:ring-white/10"
-    >
-      {/* The glow is clipped on its own: clipping the card would flatten its depth. */}
-      <span aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-3xl">
-        <span className="absolute -right-24 -bottom-32 size-80 rounded-full bg-radial from-highlight/12 to-transparent to-70% motion-safe:animate-bloom" />
-      </span>
-      <div className="depth-3d relative motion-safe:group-hover/hero:translate-z-8">
+    <AreaHero label="Day progress" className="gap-6 lg:p-8">
+      <div className={`depth-3d relative ${HERO_DEPTH_CLASSES}`}>
         <DayNavigator date={date} today={today} onNavigate={onNavigate} />
       </div>
       <ProgressDetails date={date} today={today} />
-    </section>
+    </AreaHero>
   );
 }

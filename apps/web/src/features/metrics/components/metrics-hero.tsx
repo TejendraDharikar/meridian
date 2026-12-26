@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaHero } from "@/components/ui/area-hero";
 import type { CalendarDate } from "@/lib/calendar-date";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
@@ -79,15 +80,7 @@ export function MetricsHero(props: MetricsHeroProps) {
   const firstDay = firstDayOfRange(today, range);
 
   return (
-    <section
-      aria-label="Metrics overview"
-      className="relative overflow-hidden rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
-    >
-      {/* Soft glow, purely decorative. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-accent/30 blur-3xl dark:opacity-50"
-      />
+    <AreaHero label="Metrics overview" isFlat={selected !== undefined}>
       <div className="relative flex flex-col gap-5">
         <div>
           <h1 className="font-display text-3xl font-bold">Metrics</h1>
@@ -115,6 +108,6 @@ export function MetricsHero(props: MetricsHeroProps) {
           </>
         ) : null}
       </div>
-    </section>
+    </AreaHero>
   );
 }

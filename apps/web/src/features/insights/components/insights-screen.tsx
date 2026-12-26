@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AreaHero } from "@/components/ui/area-hero";
 import { LoadError } from "@/components/ui/load-error";
 import { SegmentedChoice } from "@/components/ui/segmented-choice";
 import { LinesSkeleton } from "@/components/ui/skeleton";
@@ -103,17 +104,9 @@ function InsightsContent({
   const insights = useInsights(period, start);
 
   return (
-    <div className="flex flex-col gap-6">
-      <section
-        aria-label="Period"
-        className="relative overflow-hidden rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
-      >
-        {/* Soft glow, purely decorative. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-highlight/20 blur-3xl"
-        />
-        <div className="relative flex flex-col gap-4">
+    <div data-area="insights" data-wide className="flex flex-col gap-6">
+      <AreaHero label="Period">
+        <div className="relative flex flex-col gap-4 transform-3d">
           <h1 className="font-display text-3xl font-bold">Insights</h1>
           <PeriodNavigator
             period={period}
@@ -125,7 +118,7 @@ function InsightsContent({
             }}
           />
         </div>
-      </section>
+      </AreaHero>
       <SegmentedChoice
         legend="Period length"
         isLegendHidden

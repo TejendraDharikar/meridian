@@ -17,11 +17,15 @@ engines. `/` only redirected to Today, so there was no page a search engine coul
   one is readable in both themes.
 - **From `lg` up the menu is beside the page.** Screens keep their reading width unless they ask for
   more with `data-wide`, as Today does.
+- **Inside a screen the accent is the area's colour**, so buttons, ticks and links match its hero
+  card. Meanings keep their own tokens: "in progress" is teal in Plans and Projects alike, and chart
+  series do not change with the screen.
 - **Depth is drawn with CSS 3D transforms, not a WebGL engine** such as Three.js. An engine adds
   hundreds of kilobytes and a second way to draw things, for cards the browser can already turn.
 - **Movement answers the person:** the mouse, scrolling, a tick, or a page arriving once. Nothing
   loops, so nothing needs a pause button (WCAG 2.2.2). Reduced motion leaves all of it out.
-- **Charts stay flat.** Perspective makes bars harder to compare.
+- **Charts stay flat.** Perspective makes bars harder to compare. Cards that hold a chart only lift,
+  and the Metrics hero lies still while it shows one.
 
 ### Home page and search engines
 

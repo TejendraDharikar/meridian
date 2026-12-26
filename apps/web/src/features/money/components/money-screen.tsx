@@ -97,7 +97,7 @@ export function MoneyScreen({ requestedMonth, requestedView }: MoneyScreenProps)
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="money" className="flex flex-col gap-6">
       <MonthHero
         month={month}
         currentMonth={currentMonth}

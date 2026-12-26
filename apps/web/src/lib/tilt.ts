@@ -3,6 +3,11 @@ import type { PointerEvent } from "react";
 const TILT_X = "--tilt-x";
 const TILT_Y = "--tilt-y";
 
+/** Lifts a card a little under the mouse. The card brings its own transition, such as `tilt-3d`. */
+export const CARD_LIFT_CLASSES = "hover:shadow-lg motion-safe:hover:-translate-y-0.5";
+/** Small enough that a card's text stays easy to read. */
+export const CARD_TILT_DEGREES = 3;
+
 /** How far a point is from the middle of a length: -1 at the start, 0 in the middle, 1 at the end. */
 function offsetFromMiddle(position: number, length: number): number {
   return length === 0 ? 0 : Math.min(1, Math.max(-1, (position / length) * 2 - 1));

@@ -152,7 +152,7 @@ export function GymScreen() {
   const { id: userId, timeZone } = currentUser.data;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="gym" className="flex flex-col gap-6">
       <GymHero trend={heroTrend.data} />
       <SegmentedChoice
         legend="Gym views"

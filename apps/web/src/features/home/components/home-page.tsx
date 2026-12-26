@@ -18,7 +18,7 @@ const QUIET_LINK_CLASSES = `${LINK_BASE_CLASSES} text-white ring-1 ring-white/35
 
 function Hero() {
   return (
-    <TiltArea maxDegrees={SCENE_TILT_DEGREES} className="overflow-clip bg-hero-today text-white">
+    <TiltArea maxDegrees={SCENE_TILT_DEGREES} className="overflow-clip bg-hero-area text-white">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
         <span className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight">
           <BrandMark className="size-9" />
@@ -122,7 +122,7 @@ function Steps() {
 function SignUpCall() {
   return (
     <section aria-labelledby="start-heading" className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-      <div className="flex flex-col items-start gap-6 rounded-3xl bg-hero-today p-8 text-white shadow-lg sm:p-12">
+      <div className="flex flex-col items-start gap-6 rounded-3xl bg-hero-area p-8 text-white shadow-lg sm:p-12">
         <h2 id="start-heading" className="font-display text-3xl font-bold text-balance sm:text-4xl">
           Start with today
         </h2>

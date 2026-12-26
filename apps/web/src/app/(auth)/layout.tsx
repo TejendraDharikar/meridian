@@ -28,7 +28,7 @@ export default function AuthLayout({ children }: Readonly<{ children: ReactNode 
       </main>
       <TiltArea
         maxDegrees={SCENE_TILT_DEGREES}
-        className="m-4 hidden place-items-center overflow-clip rounded-3xl bg-hero-today lg:grid"
+        className="m-4 hidden place-items-center overflow-clip rounded-3xl bg-hero-area lg:grid"
       >
         <LifeScene />
       </TiltArea>

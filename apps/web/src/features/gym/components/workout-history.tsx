@@ -6,6 +6,7 @@ import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import { LoadError } from "@/components/ui/load-error";
 import { RowActions } from "@/components/ui/row-actions";
 import { ListSkeleton } from "@/components/ui/skeleton";
+import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { type CalendarDate, formatShortDate } from "@/lib/calendar-date";
 import { formatMinutes } from "@/lib/duration";
 import { useDeleteWorkout, useWorkouts } from "../api/use-gym";
@@ -116,7 +117,8 @@ export function WorkoutHistory({ exerciseById, today, onEdit }: WorkoutHistoryPr
           {workouts.map((workout) => (
             <li
               key={workout.id}
-              className="rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-row-in"
+              {...tiltTowardsPointer(CARD_TILT_DEGREES)}
+              className={`tilt-3d rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-row-in ${CARD_LIFT_CLASSES}`}
             >
               <WorkoutCard
                 workout={workout}

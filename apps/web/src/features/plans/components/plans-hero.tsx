@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaHero, HERO_DEPTH_CLASSES } from "@/components/ui/area-hero";
 import { useCountUp } from "@/lib/use-count-up";
 import { useHasDrawn } from "@/lib/use-has-drawn";
 import { STATUS_LABELS, STATUS_ORDER } from "../plan-status";
@@ -30,16 +31,8 @@ export function PlansHero({ counts, total, filter, onFilterChange }: PlansHeroPr
   const donePercent = total === 0 ? 0 : Math.round((counts.DONE / total) * PERCENT);
 
   return (
-    <section
-      aria-label="Plans overview"
-      className="relative overflow-hidden rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
-    >
-      {/* Soft glow, purely decorative. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-accent/30 blur-3xl dark:opacity-50"
-      />
-      <div className="relative flex flex-col gap-6">
+    <AreaHero label="Plans overview">
+      <div className="relative flex flex-col gap-6 transform-3d">
         <div>
           <h1 className="font-display text-3xl font-bold">Plans</h1>
           <p className="text-sm text-white/85">
@@ -57,14 +50,14 @@ export function PlansHero({ counts, total, filter, onFilterChange }: PlansHeroPr
           aria-valuenow={donePercent}
         >
           <div
-            className="h-full rounded-full bg-gradient-to-r from-accent-soft to-highlight transition-[width] duration-1000 ease-out motion-reduce:transition-none"
+            className="h-full rounded-full bg-gradient-to-r from-white/60 to-highlight transition-[width] duration-1000 ease-out motion-reduce:transition-none"
             style={{ width: `${String(hasDrawn ? donePercent : 0)}%` }}
           />
         </div>
         <div
           role="group"
           aria-label="Filter plans"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+          className="grid grid-cols-2 gap-3 transform-3d sm:grid-cols-4"
         >
           {STATUS_ORDER.map((status) => {
             const isActive = filter === status;
@@ -78,16 +71,16 @@ export function PlansHero({ counts, total, filter, onFilterChange }: PlansHeroPr
                 onClick={() => {
                   onFilterChange(isActive ? "ALL" : status);
                 }}
-                className={`flex flex-col items-start rounded-2xl p-3 text-left ring-1 transition-all duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.97] motion-reduce:transition-none ${
+                className={`${HERO_DEPTH_CLASSES} flex flex-col items-start rounded-2xl p-3 text-left ring-1 transition-all duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.97] motion-reduce:transition-none ${
                   isActive
                     ? "bg-white/20 ring-white/60"
-                    : "bg-white/5 ring-white/10 hover:bg-white/10"
+                    : "bg-white/10 ring-white/10 hover:bg-white/15"
                 }`}
               >
                 <span className="flex items-center gap-2 text-sm text-white/85">
                   <span
                     aria-hidden="true"
-                    className={`size-2 rounded-full ${STATUS_STYLES[status].dot}`}
+                    className={`size-2.5 rounded-full ring-2 ring-white/70 ${STATUS_STYLES[status].dot}`}
                   />
                   {STATUS_LABELS[status]}
                 </span>
@@ -100,6 +93,6 @@ export function PlansHero({ counts, total, filter, onFilterChange }: PlansHeroPr
           })}
         </div>
       </div>
-    </section>
+    </AreaHero>
   );
 }

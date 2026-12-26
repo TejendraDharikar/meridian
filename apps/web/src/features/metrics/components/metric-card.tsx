@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Celebration } from "@/components/ui/celebration";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { type CalendarDate, formatShortDate } from "@/lib/calendar-date";
+import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { currentStreak, describeGoal, describeStreak, hasGoal, meetsGoal } from "../goals";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
@@ -67,7 +68,8 @@ export function MetricCard(props: MetricCardProps) {
   return (
     <article
       aria-labelledby={`metric-${metric.id}`}
-      className={`relative flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-rise-in ${
+      {...tiltTowardsPointer(CARD_TILT_DEGREES)}
+      className={`tilt-3d relative flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-row-in ${CARD_LIFT_CLASSES} ${
         isSelected ? "ring-2 ring-accent" : ""
       }`}
     >

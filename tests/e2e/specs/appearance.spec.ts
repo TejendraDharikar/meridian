@@ -11,7 +11,8 @@ test("appearance: dark mode applies at once, survives a reload and covers every 
   await addDemoData(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByRole("radio", { name: "Dark" }).check({ force: true });
+  // The visible label, as a person would: a click on it waits for the page to stop moving.
+  await page.getByText("Dark", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
   // Set before any bundle runs, so a reload never flashes the light theme.
@@ -30,7 +31,7 @@ test("appearance: dark mode applies at once, survives a reload and covers every 
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.screenshot({ path: testInfo.outputPath("dark-Settings.png"), fullPage: true });
-  await page.getByRole("radio", { name: "Light" }).check({ force: true });
+  await page.getByText("Light", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 

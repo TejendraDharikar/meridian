@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaHero, HERO_DEPTH_CLASSES } from "@/components/ui/area-hero";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import type { CalendarMonth } from "@/lib/calendar-date";
 import { LoadError } from "@/components/ui/load-error";
@@ -22,6 +23,8 @@ interface MonthHeroProps {
 // Smaller on phones so "NPR 41,284.00" fits half the card; a very large amount wraps after "NPR".
 const SIDE_AMOUNT_CLASSES = "font-display text-lg leading-tight font-bold sm:text-2xl";
 
+const TILE_CLASSES = `depth-3d min-w-0 rounded-2xl bg-white/10 px-3 py-3 sm:px-4 ${HERO_DEPTH_CLASSES}`;
+
 function emptyTotals(currency: string): CurrencyTotals {
   return { currency, incomeMinor: 0, expenseMinor: 0, netMinor: 0 };
 }
@@ -29,7 +32,7 @@ function emptyTotals(currency: string): CurrencyTotals {
 function OtherCurrencies({ totals }: Readonly<{ totals: CurrencyTotals[] }>) {
   if (totals.length === 0) return null;
   return (
-    <div className="border-t border-white/15 pt-4 text-sm text-white/85">
+    <div className="relative border-t border-white/15 pt-4 text-sm text-white/85">
       <p className="font-semibold text-white">Other currencies this month</p>
       <ul className="mt-1 flex flex-col gap-1">
         {totals.map((total) => (
@@ -64,8 +67,8 @@ function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; curre
   return (
     <>
       {/* Phones: Income and Spent side by side, Net across the width under them. sm+: three columns. */}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
-        <div>
+      <dl className="relative grid grid-cols-2 gap-2 transform-3d sm:grid-cols-3 sm:gap-3">
+        <div className={TILE_CLASSES}>
           <dt className="text-sm text-white/85">Income</dt>
           <dd>
             <CountingMoneyAmount
@@ -75,7 +78,7 @@ function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; curre
             />
           </dd>
         </div>
-        <div>
+        <div className={TILE_CLASSES}>
           <dt className="text-sm text-white/85">Spent</dt>
           <dd>
             <CountingMoneyAmount
@@ -85,7 +88,7 @@ function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; curre
             />
           </dd>
         </div>
-        <div className="col-span-2 border-t border-white/15 pt-3 sm:col-span-1 sm:border-0 sm:pt-0">
+        <div className={`col-span-2 sm:col-span-1 ${TILE_CLASSES}`}>
           <dt className="text-sm text-white/85">Net</dt>
           <dd>
             <CountingMoneyAmount
@@ -111,12 +114,11 @@ export function MonthHero({
   showTotals = true,
 }: MonthHeroProps) {
   return (
-    <section
-      aria-label={showTotals ? "Month totals" : "Month"}
-      className="flex flex-col gap-5 rounded-3xl bg-hero p-5 text-white sm:gap-6 sm:p-6 shadow-lg dark:ring-1 dark:ring-white/10"
-    >
-      <MonthNavigator month={month} currentMonth={currentMonth} onNavigate={onNavigate} />
+    <AreaHero label={showTotals ? "Month totals" : "Month"} className="gap-5 sm:gap-6">
+      <div className={`depth-3d relative ${HERO_DEPTH_CLASSES}`}>
+        <MonthNavigator month={month} currentMonth={currentMonth} onNavigate={onNavigate} />
+      </div>
       {showTotals ? <MonthTotals month={month} currency={currency} /> : null}
-    </section>
+    </AreaHero>
   );
 }

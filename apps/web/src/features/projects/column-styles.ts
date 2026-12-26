@@ -12,9 +12,9 @@ interface ColumnStyle {
 export const COLUMN_STYLES: Record<ProjectStatus, ColumnStyle> = {
   PENDING: { dot: "bg-plan-upcoming", strip: "bg-plan-upcoming", wash: "bg-plan-upcoming/5" },
   ONGOING: {
-    dot: "bg-accent",
-    strip: "bg-gradient-to-b from-accent to-accent-soft",
-    wash: "bg-accent/5",
+    dot: "bg-plan-ongoing",
+    strip: "bg-gradient-to-b from-plan-ongoing to-accent-soft",
+    wash: "bg-plan-ongoing/5",
   },
   DONE: { dot: "bg-plan-done", strip: "bg-plan-done", wash: "bg-ink/[0.03]" },
 };

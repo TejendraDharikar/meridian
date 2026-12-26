@@ -8,6 +8,11 @@ const GLOBALS_CSS = path.resolve(import.meta.dirname, "../../../src/app/globals.
 const MIN_CONTRAST = 4.5;
 /** The menu highlight and icon tiles: the area's colour at 14% over the surface. */
 const TINT = 0.14;
+/** A hero card's glow at its brightest, a stat tile over it, and the faintest text on that tile. */
+const HERO_GLOW = 0.12;
+const HERO_TILE = 0.1;
+const HERO_TEXT = 0.85;
+const WHITE: Rgb = [255, 255, 255];
 
 type Rgb = readonly [number, number, number];
 
@@ -33,8 +38,9 @@ function contrast(first: Rgb, second: Rgb): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-function tint(color: Rgb, under: Rgb): Rgb {
-  const mix = (index: 0 | 1 | 2) => color[index] * TINT + under[index] * (1 - TINT);
+/** What `color` looks like at `share` opacity over `under`. */
+function layer(color: Rgb, share: number, under: Rgb): Rgb {
+  const mix = (index: 0 | 1 | 2) => color[index] * share + under[index] * (1 - share);
   return [mix(0), mix(1), mix(2)];
 }
 
@@ -50,9 +56,25 @@ describe("area colours", () => {
       const surface = surfaces[theme];
       const background = backgrounds[theme];
       if (!surface || !background) throw new Error("globals.css is missing a theme");
-      for (const behind of [surface, background, tint(color, surface)]) {
+      for (const behind of [surface, background, layer(color, TINT, surface)]) {
         expect(contrast(color, behind)).toBeGreaterThanOrEqual(MIN_CONTRAST);
       }
     });
+  });
+
+  it.each(areas)("%s buttons have readable text in both themes", (area) => {
+    const labels = tokenValues("on-accent");
+    expect(labels).toHaveLength(2);
+    tokenValues(`area-${area}`).forEach((color, theme) => {
+      expect(contrast(labels[theme] ?? color, color)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    });
+  });
+
+  it.each(areas)("%s has a hero card with readable text at its lightest spot", (area) => {
+    const [deep] = tokenValues(`area-deep-${area}`);
+    const [highlight] = tokenValues("highlight");
+    if (!deep || !highlight) throw new Error("globals.css is missing a hero colour");
+    const tile = layer(WHITE, HERO_TILE, layer(highlight, HERO_GLOW, deep));
+    expect(contrast(layer(WHITE, HERO_TEXT, tile), tile)).toBeGreaterThanOrEqual(MIN_CONTRAST);
   });
 });

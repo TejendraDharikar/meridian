@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CARD_LIFT_CLASSES } from "@/lib/tilt";
 
 interface InsightCardProps {
   title: string;
@@ -14,7 +15,7 @@ export function InsightCard({ title, value, comparison, children }: InsightCardP
   return (
     <article
       aria-label={title}
-      className="flex min-w-0 flex-col gap-3 rounded-3xl bg-surface p-5 shadow-sm"
+      className={`flex min-w-0 flex-col gap-3 rounded-3xl bg-surface p-5 shadow-sm transition-[translate,box-shadow] duration-200 ${CARD_LIFT_CLASSES}`}
     >
       <div>
         <h3 className="text-sm font-semibold text-ink/75">{title}</h3>

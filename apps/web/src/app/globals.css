@@ -29,6 +29,8 @@
   --color-plan-upcoming: #3d5a80;
   --color-plan-upcoming-soft: #8fb0d8;
   --color-accent-soft: #3dd6c6;
+  /* In progress, for plans and projects. Its own token, so it stays teal inside every area. */
+  --color-plan-ongoing: #0b6a73;
   /* Project columns reuse the plan palette: pending is slate, ongoing teal, done grey. */
   /* Done plans: visible on both the dark hero and white surfaces. */
   --color-plan-done: #8d99ae;
@@ -48,8 +50,20 @@
   --color-area-plans: #1f5cb8;
   --color-area-projects: #ad2a70;
   --color-area-metrics: #7d5200;
+  /*
+   * The far end of each area's hero card, the same in both themes. White text at 85% is 4.5:1 or
+   * more on a tile over the brightest part of the glow (checked in area-colors.test.ts).
+   */
+  --color-area-deep-today: #0a565f;
+  --color-area-deep-gym: #7a2f0a;
+  --color-area-deep-money: #14532d;
+  --color-area-deep-insights: #4a2a94;
+  --color-area-deep-plans: #1b4080;
+  --color-area-deep-projects: #7d1e50;
+  --color-area-deep-metrics: #5c3d06;
   /* The colour of the area an element belongs to: set by the nearest `data-area` (below). */
   --color-area: var(--color-area-today);
+  --color-area-deep: var(--color-area-deep-today);
 
   /* Timeline motion: bars grow from their start, rows rise in. Used with motion-safe: only. */
   --animate-bar-grow: bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -122,6 +136,15 @@
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  /* From the top edge and set back, so a section never reaches past the sides of the page. */
+  @keyframes stand-up {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) translate3d(0, 28px, -120px) rotateX(-8deg);
+      transform-origin: 50% 0;
     }
   }
 
@@ -213,6 +236,7 @@
     --color-danger-strong: #ffb4ab;
     /* 11:1 on surface, 8.6:1 on its own 12% tint. */
     --color-warning: #ffc46b;
+    --color-plan-ongoing: #5fe0d2;
     --color-plan-upcoming: #9dbbe0;
     --color-plan-upcoming-soft: #c3d6ee;
     --color-area-today: #5fe0d2;
@@ -231,24 +255,45 @@
 @layer base {
   [data-area="today"] {
     --color-area: var(--color-area-today);
+    --color-area-deep: var(--color-area-deep-today);
   }
   [data-area="gym"] {
     --color-area: var(--color-area-gym);
+    --color-area-deep: var(--color-area-deep-gym);
   }
   [data-area="money"] {
     --color-area: var(--color-area-money);
+    --color-area-deep: var(--color-area-deep-money);
   }
   [data-area="insights"] {
     --color-area: var(--color-area-insights);
+    --color-area-deep: var(--color-area-deep-insights);
   }
   [data-area="plans"] {
     --color-area: var(--color-area-plans);
+    --color-area-deep: var(--color-area-deep-plans);
   }
   [data-area="projects"] {
     --color-area: var(--color-area-projects);
+    --color-area-deep: var(--color-area-deep-projects);
   }
   [data-area="metrics"] {
     --color-area: var(--color-area-metrics);
+    --color-area-deep: var(--color-area-deep-metrics);
+  }
+}
+
+/*
+ * Inside a screen, the accent is the area's own colour, so its buttons, ticks and links match its
+ * hero. Hovering moves it away from the text on it: darker in light mode, lighter in dark mode.
+ */
+@layer base {
+  main [data-area] {
+    --color-accent: var(--color-area);
+    --color-accent-strong: color-mix(in oklab, var(--color-area) 84%, black);
+  }
+  [data-theme="dark"] main [data-area] {
+    --color-accent-strong: color-mix(in oklab, var(--color-area) 75%, white);
   }
 }
 
@@ -341,13 +386,15 @@
   box-shadow: 0 0 70px color-mix(in oklab, var(--color-highlight) 60%, transparent);
 }
 
-/*
- * Today's hero card. White text is 8:1 or more along the gradient, and at 90% still 4.5:1 or more
- * on a stat tile over the brightest part of the glow.
- */
-@utility bg-hero-today {
+/* A hero card, from the shared dark blue to its area's deep colour. */
+@utility bg-hero-area {
   background-color: var(--color-hero);
-  background-image: linear-gradient(130deg, var(--color-hero) 10%, #0b4a55 65%, #0a565f);
+  background-image: linear-gradient(
+    130deg,
+    var(--color-hero) 5%,
+    color-mix(in oklab, var(--color-hero) 30%, var(--color-area-deep)) 60%,
+    var(--color-area-deep)
+  );
 }
 
 /*
@@ -383,14 +430,14 @@
 }
 
 /*
- * The tab-switch entrance: each section of a screen (the screen root's children) rises in a little
+ * The tab-switch entrance: each section of a screen (the screen root's children) stands up a little
  * after the one before. `backwards` fill leaves no transform behind once it ends, because a lasting
  * transform would make the section the containing block for fixed children such as the drag preview.
  */
 @utility stagger-entrance {
   @media (prefers-reduced-motion: no-preference) {
     & > * > * {
-      animation: rise-in 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation: stand-up 550ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     & > * > :nth-child(2) {
       animation-delay: 70ms;

@@ -6,6 +6,7 @@ import { type CSSProperties, useState } from "react";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import { TEXT_BUTTON_CLASSES } from "@/components/ui/row-actions";
 import { getProblemMessage } from "@/lib/problem";
+import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { usePrefersReducedMotion } from "@/lib/use-prefers-reduced-motion";
 import { useDeleteProject } from "../api/use-project-mutations";
 import { COLUMN_LABELS, nextStatus } from "../board";
@@ -46,7 +47,10 @@ export function ProjectCardBody({
 }: CardBodyProps) {
   const next: ProjectStatus = nextStatus(project.status);
   return (
-    <div className="relative flex gap-1 overflow-hidden rounded-2xl bg-surface py-3 pr-3 pl-4 shadow-sm ring-1 ring-ink/5">
+    <div
+      {...tiltTowardsPointer(CARD_TILT_DEGREES)}
+      className={`tilt-3d relative flex gap-1 overflow-hidden rounded-2xl bg-surface py-3 pr-3 pl-4 shadow-sm ring-1 ring-ink/5 ${CARD_LIFT_CLASSES}`}
+    >
       <span
         aria-hidden="true"
         className={`absolute inset-y-0 left-0 w-1.5 ${COLUMN_STYLES[project.status].strip}`}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AreaHero, HERO_DEPTH_CLASSES } from "@/components/ui/area-hero";
 import { CountUp } from "@/components/ui/count-up";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { formatMinutes } from "@/lib/duration";
@@ -7,7 +8,9 @@ import { formatVolume } from "../units";
 
 function Stat({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
-    <div className="flex min-w-0 flex-col rounded-2xl bg-white/10 px-2.5 py-3 sm:px-4">
+    <div
+      className={`depth-3d flex min-w-0 flex-col rounded-2xl bg-white/10 px-2.5 py-3 sm:px-4 ${HERO_DEPTH_CLASSES}`}
+    >
       <dt className="text-xs text-white/85 sm:text-sm">{label}</dt>
       <dd className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:text-2xl">
         {children}
@@ -35,16 +38,8 @@ function streakText(weeks: GymTrend["weeks"]): string {
 export function GymHero({ trend }: Readonly<{ trend: GymTrend | undefined }>) {
   const thisWeek = trend?.weeks.at(-1);
   return (
-    <section
-      aria-label="This week in the gym"
-      className="relative overflow-hidden rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
-    >
-      {/* Soft glow, purely decorative. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-highlight/20 blur-3xl"
-      />
-      <div className="relative flex flex-col gap-5">
+    <AreaHero label="This week in the gym">
+      <div className="relative flex flex-col gap-5 transform-3d">
         <div>
           <h1 className="font-display text-3xl font-bold">Gym</h1>
           <p className="text-sm text-white/85">
@@ -53,7 +48,7 @@ export function GymHero({ trend }: Readonly<{ trend: GymTrend | undefined }>) {
         </div>
         {thisWeek ? (
           // Columns follow their content on phones, so "12,346 kg" stays on one line at 360px.
-          <dl className="-mx-2 grid grid-cols-[auto_1fr_auto] gap-2 sm:mx-0 sm:grid-cols-3 sm:gap-3">
+          <dl className="-mx-2 grid grid-cols-[auto_1fr_auto] gap-2 transform-3d sm:mx-0 sm:grid-cols-3 sm:gap-3">
             <Stat label="Workouts">
               <CountUp value={thisWeek.workouts} />
             </Stat>
@@ -68,6 +63,6 @@ export function GymHero({ trend }: Readonly<{ trend: GymTrend | undefined }>) {
           <LinesSkeleton label="Loading this week…" lines={2} tone="hero" />
         )}
       </div>
-    </section>
+    </AreaHero>
   );
 }

@@ -33,7 +33,7 @@ export function ProjectsScreen() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="projects" data-wide className="flex flex-col gap-6">
       <ProjectsHero counts={countByColumn(projects)} total={projects.length} />
       {isAdding ? (
         <section

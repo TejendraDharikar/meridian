@@ -16,7 +16,7 @@ import { comparisonName, PERIOD_NOUNS } from "../periods";
 import type { Insights, MetricInsight } from "../types";
 import { InsightCard } from "./insight-card";
 
-const GRID_CLASSES = "grid gap-4 md:grid-cols-2";
+const GRID_CLASSES = "grid gap-4 md:grid-cols-2 xl:grid-cols-3";
 
 interface TotalInsightProps {
   insights: Insights;
