@@ -11,6 +11,7 @@ import type {
   PersistQueryClientOptions,
 } from "@tanstack/react-query-persist-client";
 import { forgetDeviceDrafts } from "@/lib/device-drafts";
+import { deviceStorage, REMINDERS_STORAGE_KEY, writeDeviceValue } from "@/lib/device-storage";
 import { isOfflineWrite } from "@/lib/offline-writes";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -42,15 +43,6 @@ const SAVED_PARTS: DehydrateOptions = {
 
 // Removes the listener saveWhenLeaving added last, so it is only ever added once.
 let stopSavingWhenLeaving: (() => void) | undefined;
-
-/** This browser's local storage, or undefined on the server and where storage is blocked. */
-function deviceStorage(): Storage | undefined {
-  try {
-    return typeof window === "undefined" ? undefined : window.localStorage;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * A waiting save that is being sent when the page goes away may never reach the server. So it is
@@ -129,8 +121,8 @@ export function markRestoredDataOutOfDate(queryClient: QueryClient): void {
 }
 
 /**
- * Drops every cached query, unfinished drafts and this device's saved copy, so the next person to use the device
- * sees none of it. Clearing removes the queries one at a time and each removal saves the cache,
+ * Drops every cached query, unfinished drafts, reminder settings and this device's saved copy, so
+ * the next person to use the device sees none of it. Clearing removes the queries one at a time and each removal saves the cache,
  * so those saves leave every query out: otherwise they would write back the queries not yet
  * removed, after the copy is gone. Skipping those saves would not do: a save waiting for the
  * throttle would then write the cache as it was before clearing.
@@ -143,6 +135,7 @@ export function forgetSavedData(queryClient: QueryClient): void {
     isForgetting = false;
   }
   forgetDeviceDrafts();
+  writeDeviceValue(REMINDERS_STORAGE_KEY, null);
   try {
     deviceStorage()?.removeItem(SAVED_DATA_KEY);
   } catch {

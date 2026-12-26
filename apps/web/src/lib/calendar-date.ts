@@ -31,6 +31,16 @@ export function todayInTimeZone(timeZone: string, now: Date = new Date()): Calen
   }).format(now);
 }
 
+/** The time on the user's clock as `HH:MM`, which sorts in the order of the day. */
+export function clockTimeInTimeZone(timeZone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+}
+
 export function addDays(date: CalendarDate, days: number): CalendarDate {
   return new Date(toUtcDate(date).getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clockTimeInTimeZone,
   addDays,
   addMonths,
   formatLongDate,
@@ -13,6 +14,11 @@ import {
 } from "@/lib/calendar-date";
 
 describe("calendar-date", () => {
+  it("reads the user's clock in 24 hours, also just after midnight", () => {
+    expect(clockTimeInTimeZone("Asia/Kathmandu", new Date("2026-12-26T14:15:00Z"))).toBe("20:00");
+    expect(clockTimeInTimeZone("Asia/Kathmandu", new Date("2026-12-26T18:20:00Z"))).toBe("00:05");
+  });
+
   it("uses the user's time zone for today", () => {
     const instant = new Date("2026-11-28T20:00:00Z");
 

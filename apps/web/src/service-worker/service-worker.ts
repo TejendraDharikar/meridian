@@ -1,5 +1,6 @@
 import { NetworkOnly, type PrecacheEntry, Serwist, type SerwistGlobalConfig } from "serwist";
 import { OFFLINE_PATH } from "../lib/offline";
+import { openPage } from "./open-page";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -44,3 +45,10 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+// Reminders (ADR 0035). The page to open is the notification's data, set in lib/notifications.ts.
+self.addEventListener("notificationclick", (event) => {
+  const path: unknown = event.notification.data;
+  event.notification.close();
+  if (typeof path === "string") event.waitUntil(openPage(self.clients, path));
+});
