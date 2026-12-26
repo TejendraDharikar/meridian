@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   RefreshControl,
   ScrollView,
   type ScrollViewInstance,
@@ -65,60 +64,59 @@ export function GymScreen() {
 
   return (
     <SafeAreaView
+      // Android itself makes room for the keyboard. Making room here too hides the box typed in.
       edges={["top", "left", "right"]}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView
-          ref={scrollView}
-          contentContainerStyle={styles.content}
-          // Without this, the first tap on a tick only closes the keyboard.
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={exercises.isRefetching || trend.isRefetching}
-              onRefresh={() => {
-                void invalidateGym();
-                void invalidateMetrics();
-                void invalidateBodyProfile();
-              }}
-            />
-          }
-        >
-          <Heading size="screen">Gym</Heading>
-          <OfflineNotice />
-          <WaitingSaves />
-          {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
-          {trend.data ? <GymWeek trend={trend.data} /> : null}
-          <ChoiceGroup label="Show" choices={VIEW_CHOICES} value={view} onChange={setView} />
-          {isReady && view === "train" ? (
-            <TrainView
-              exercises={exercises.data}
-              today={today}
-              draft={draft}
-              onSaveDraft={save}
-              onChangeDraft={change}
-            />
-          ) : null}
-          {isReady && view === "progress" ? (
-            <ProgressView exercises={exercises.data} today={today} />
-          ) : null}
-          {isReady && view === "exercises" ? <ExercisesView exercises={exercises.data} /> : null}
-          {isReady && view === "body" ? <BodyView today={today} /> : null}
-          {isReady || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
-        </ScrollView>
-        {draft?.restEndsAt ? (
-          <RestBar
-            // A new rest starts a new countdown, so it vibrates again at the end.
-            key={draft.restEndsAt}
-            endsAt={draft.restEndsAt}
-            seconds={draft.restSeconds}
-            onClose={() => {
-              change((current) => ({ ...current, restEndsAt: null }));
+      <ScrollView
+        ref={scrollView}
+        contentContainerStyle={styles.content}
+        // Without this, the first tap on a tick only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={exercises.isRefetching || trend.isRefetching}
+            onRefresh={() => {
+              void invalidateGym();
+              void invalidateMetrics();
+              void invalidateBodyProfile();
             }}
           />
+        }
+      >
+        <Heading size="screen">Gym</Heading>
+        <OfflineNotice />
+        <WaitingSaves />
+        {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
+        {trend.data ? <GymWeek trend={trend.data} /> : null}
+        <ChoiceGroup label="Show" choices={VIEW_CHOICES} value={view} onChange={setView} />
+        {isReady && view === "train" ? (
+          <TrainView
+            exercises={exercises.data}
+            today={today}
+            draft={draft}
+            onSaveDraft={save}
+            onChangeDraft={change}
+          />
         ) : null}
-      </KeyboardAvoidingView>
+        {isReady && view === "progress" ? (
+          <ProgressView exercises={exercises.data} today={today} />
+        ) : null}
+        {isReady && view === "exercises" ? <ExercisesView exercises={exercises.data} /> : null}
+        {isReady && view === "body" ? <BodyView today={today} /> : null}
+        {isReady || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
+      </ScrollView>
+      {draft?.restEndsAt ? (
+        <RestBar
+          // A new rest starts a new countdown, so it vibrates again at the end.
+          key={draft.restEndsAt}
+          endsAt={draft.restEndsAt}
+          seconds={draft.restSeconds}
+          onClose={() => {
+            change((current) => ({ ...current, restEndsAt: null }));
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
   RefreshControl,
   ScrollView,
   type ScrollViewInstance,
@@ -56,95 +55,94 @@ export function MetricsScreen() {
 
   return (
     <SafeAreaView
+      // Android itself makes room for the keyboard. Making room here too hides the box typed in.
       edges={["top", "left", "right"]}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView
-          ref={scrollView}
-          contentContainerStyle={styles.content}
-          // Without this, the first tap on Log only closes the keyboard.
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={metrics.isRefetching}
-              onRefresh={() => {
-                void me.refetch();
-                void invalidateMetrics();
+      <ScrollView
+        ref={scrollView}
+        contentContainerStyle={styles.content}
+        // Without this, the first tap on Log only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={metrics.isRefetching}
+            onRefresh={() => {
+              void me.refetch();
+              void invalidateMetrics();
+            }}
+          />
+        }
+      >
+        <Heading size="screen">Metrics</Heading>
+        <OfflineNotice />
+        <WaitingSaves />
+        {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
+        {recent.some(({ hasLoadError }) => hasLoadError) ? (
+          <Notice message={VALUES_FAILED} />
+        ) : null}
+        {isLoaded && items.length > 0 ? (
+          <>
+            <PeriodSwitcher
+              isCompact
+              label={describeDay(day, today)}
+              previousLabel="Previous day"
+              nextLabel="Next day"
+              isNextDisabled={daysBack === 0}
+              isPreviousDisabled={day <= firstLoadedDay(today)}
+              onPrevious={() => {
+                setDaysBack(daysBack + 1);
+              }}
+              onNext={() => {
+                setDaysBack(daysBack - 1);
               }}
             />
-          }
-        >
-          <Heading size="screen">Metrics</Heading>
-          <OfflineNotice />
-          <WaitingSaves />
-          {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
-          {recent.some(({ hasLoadError }) => hasLoadError) ? (
-            <Notice message={VALUES_FAILED} />
-          ) : null}
-          {isLoaded && items.length > 0 ? (
-            <>
-              <PeriodSwitcher
-                isCompact
-                label={describeDay(day, today)}
-                previousLabel="Previous day"
-                nextLabel="Next day"
-                isNextDisabled={daysBack === 0}
-                isPreviousDisabled={day <= firstLoadedDay(today)}
-                onPrevious={() => {
-                  setDaysBack(daysBack + 1);
-                }}
-                onNext={() => {
-                  setDaysBack(daysBack - 1);
-                }}
-              />
-              <Text style={[styles.progress, { color: colors.ink }]}>
-                {describeLogged(countLogged(logs, day))}
-              </Text>
-              {items.map((metric, index) => (
-                <MetricCard
-                  key={metric.id}
-                  metric={metric}
-                  entries={recent[index]?.entries}
-                  hasLoadError={recent[index]?.hasLoadError ?? false}
-                  day={day}
-                  today={today}
-                />
-              ))}
-              <Button
-                label={isAdding ? "Close the library" : "Add a metric"}
-                variant="secondary"
-                onPress={() => {
-                  shouldShowLibrary.current = !isAdding;
-                  setIsAdding(!isAdding);
-                }}
-              />
-            </>
-          ) : null}
-          {isLoaded && items.length === 0 ? (
-            <Text style={{ color: colors.inkMuted }}>
-              No metrics yet. Pick some below or make your own, and log a value each day.
+            <Text style={[styles.progress, { color: colors.ink }]}>
+              {describeLogged(countLogged(logs, day))}
             </Text>
-          ) : null}
-          {isLoaded && (isAdding || items.length === 0) ? (
-            <View
-              onLayout={({ nativeEvent }) => {
-                if (!shouldShowLibrary.current) return;
-                shouldShowLibrary.current = false;
-                scrollView.current?.scrollTo({ y: nativeEvent.layout.y, animated: true });
-              }}
-            >
-              <AddMetric
-                metrics={items}
-                onAdded={() => {
-                  setIsAdding(true);
-                }}
+            {items.map((metric, index) => (
+              <MetricCard
+                key={metric.id}
+                metric={metric}
+                entries={recent[index]?.entries}
+                hasLoadError={recent[index]?.hasLoadError ?? false}
+                day={day}
+                today={today}
               />
-            </View>
-          ) : null}
-          {isLoaded || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
-        </ScrollView>
-      </KeyboardAvoidingView>
+            ))}
+            <Button
+              label={isAdding ? "Close the library" : "Add a metric"}
+              variant="secondary"
+              onPress={() => {
+                shouldShowLibrary.current = !isAdding;
+                setIsAdding(!isAdding);
+              }}
+            />
+          </>
+        ) : null}
+        {isLoaded && items.length === 0 ? (
+          <Text style={{ color: colors.inkMuted }}>
+            No metrics yet. Pick some below or make your own, and log a value each day.
+          </Text>
+        ) : null}
+        {isLoaded && (isAdding || items.length === 0) ? (
+          <View
+            onLayout={({ nativeEvent }) => {
+              if (!shouldShowLibrary.current) return;
+              shouldShowLibrary.current = false;
+              scrollView.current?.scrollTo({ y: nativeEvent.layout.y, animated: true });
+            }}
+          >
+            <AddMetric
+              metrics={items}
+              onAdded={() => {
+                setIsAdding(true);
+              }}
+            />
+          </View>
+        ) : null}
+        {isLoaded || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
+      </ScrollView>
     </SafeAreaView>
   );
 }

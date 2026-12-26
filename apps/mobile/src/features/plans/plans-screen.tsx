@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
@@ -114,61 +114,60 @@ export function PlansScreen() {
 
   return (
     <SafeAreaView
+      // Android itself makes room for the keyboard. Making room here too hides the box typed in.
       edges={["left", "right"]}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          // Without this, the first tap on a button only closes the keyboard.
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={plans.isRefetching}
-              onRefresh={() => {
-                void me.refetch();
-                void plans.refetch();
-              }}
-            />
-          }
-        >
-          <OfflineNotice />
-          {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
-          {today && isAdding ? (
-            <PlanForm
-              today={today}
-              onClose={() => {
-                setIsAdding(false);
-              }}
-            />
-          ) : (
-            <Button
-              label="New plan"
-              isDisabled={today === undefined}
-              onPress={() => {
-                setIsAdding(true);
-              }}
-            />
-          )}
-          {items && items.length > 0 ? (
-            <ChoiceGroup
-              label="Show"
-              choices={filterChoices(items)}
-              value={filter}
-              onChange={setFilter}
-            />
-          ) : null}
-          {items && today ? <PlanTimeline plans={shown} today={today} /> : null}
-          {items && shown.length === 0 ? (
-            <Text style={{ color: colors.inkMuted }}>
-              {items.length === 0
-                ? "No plans yet. A plan is a goal with a start and an end."
-                : "No plans like that."}
-            </Text>
-          ) : null}
-          {items || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        // Without this, the first tap on a button only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={plans.isRefetching}
+            onRefresh={() => {
+              void me.refetch();
+              void plans.refetch();
+            }}
+          />
+        }
+      >
+        <OfflineNotice />
+        {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
+        {today && isAdding ? (
+          <PlanForm
+            today={today}
+            onClose={() => {
+              setIsAdding(false);
+            }}
+          />
+        ) : (
+          <Button
+            label="New plan"
+            isDisabled={today === undefined}
+            onPress={() => {
+              setIsAdding(true);
+            }}
+          />
+        )}
+        {items && items.length > 0 ? (
+          <ChoiceGroup
+            label="Show"
+            choices={filterChoices(items)}
+            value={filter}
+            onChange={setFilter}
+          />
+        ) : null}
+        {items && today ? <PlanTimeline plans={shown} today={today} /> : null}
+        {items && shown.length === 0 ? (
+          <Text style={{ color: colors.inkMuted }}>
+            {items.length === 0
+              ? "No plans yet. A plan is a goal with a start and an end."
+              : "No plans like that."}
+          </Text>
+        ) : null}
+        {items || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
+      </ScrollView>
     </SafeAreaView>
   );
 }

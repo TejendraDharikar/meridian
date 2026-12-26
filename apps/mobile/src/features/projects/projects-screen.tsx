@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
@@ -42,57 +42,56 @@ export function ProjectsScreen() {
 
   return (
     <SafeAreaView
+      // Android itself makes room for the keyboard. Making room here too hides the box typed in.
       edges={["left", "right"]}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
-      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          // Without this, the first tap on a button only closes the keyboard.
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={projects.isRefetching}
-              onRefresh={() => void projects.refetch()}
-            />
-          }
-        >
-          <OfflineNotice />
-          {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
-          {isAdding ? (
-            <ProjectForm
-              onClose={() => {
-                setIsAdding(false);
-              }}
-            />
-          ) : (
-            <Button
-              label="New project"
-              onPress={() => {
-                setIsAdding(true);
-              }}
-            />
-          )}
-          {data && data.length > 0 ? <StatusRing projects={data} /> : null}
-          {data
-            ? PROJECT_STATUSES.map((status) => (
-                <ProjectSection
-                  key={status}
-                  status={status}
-                  projects={inSection(data, status)}
-                  failureOf={failureOf}
-                  onMove={(projectId, target, position = inSection(data, target).length) => {
-                    moveProject.mutate({ projectId, to: { status: target, position } });
-                  }}
-                  onDelete={(projectId) => {
-                    deleteProject.mutate(projectId);
-                  }}
-                />
-              ))
-            : null}
-          {data || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        // Without this, the first tap on a button only closes the keyboard.
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={projects.isRefetching}
+            onRefresh={() => void projects.refetch()}
+          />
+        }
+      >
+        <OfflineNotice />
+        {error ? <Notice message={requestErrorMessage(error, LOAD_FAILED)} /> : null}
+        {isAdding ? (
+          <ProjectForm
+            onClose={() => {
+              setIsAdding(false);
+            }}
+          />
+        ) : (
+          <Button
+            label="New project"
+            onPress={() => {
+              setIsAdding(true);
+            }}
+          />
+        )}
+        {data && data.length > 0 ? <StatusRing projects={data} /> : null}
+        {data
+          ? PROJECT_STATUSES.map((status) => (
+              <ProjectSection
+                key={status}
+                status={status}
+                projects={inSection(data, status)}
+                failureOf={failureOf}
+                onMove={(projectId, target, position = inSection(data, target).length) => {
+                  moveProject.mutate({ projectId, to: { status: target, position } });
+                }}
+                onDelete={(projectId) => {
+                  deleteProject.mutate(projectId);
+                }}
+              />
+            ))
+          : null}
+        {data || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
+      </ScrollView>
     </SafeAreaView>
   );
 }
