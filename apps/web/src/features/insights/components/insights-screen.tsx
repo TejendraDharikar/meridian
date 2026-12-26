@@ -11,6 +11,7 @@ import { useInsights } from "../api/use-insights";
 import { PERIOD_NOUNS, periodTitle, shiftPeriod, startOfPeriod } from "../periods";
 import type { InsightPeriod } from "../types";
 import { InsightGrid } from "./insight-grid";
+import { PatternsSection } from "./patterns-section";
 
 const PERIOD_OPTIONS = [
   { value: "WEEK", label: "Week" },
@@ -148,7 +149,10 @@ function InsightsContent({
             aria-busy={insights.isPlaceholderData}
             className={`transition-opacity duration-200 ${insights.isPlaceholderData ? "opacity-60" : ""} ${ENTRANCE_CLASSES[direction]}`}
           >
-            <InsightGrid insights={insights.data} today={today} />
+            <div className="flex flex-col gap-6">
+              <InsightGrid insights={insights.data} today={today} />
+              <PatternsSection insights={insights.data} today={today} />
+            </div>
           </div>
         </div>
       ) : null}

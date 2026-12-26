@@ -129,4 +129,37 @@ describe("InsightsScreen", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: /try again/i }));
     expect(await screen.findByRole("article", { name: "Activities done" })).toBeInTheDocument();
   });
+
+  it("puts mood next to sleep once there are enough days", async () => {
+    const buckets = [21, 22, 23, 24, 25, 26].map((day) => ({
+      start: `2026-12-${String(day)}`,
+      totals: NOTHING,
+    }));
+    const metric = (name: string, unit: string, values: number[]) => ({
+      metricId: `0194f0c2-0000-7000-8000-${name.toLowerCase()}`,
+      name,
+      unit,
+      goalMin: null,
+      goalMax: null,
+      average: 5,
+      previousAverage: null,
+      daysLogged: values.length,
+      buckets: values,
+    });
+    useInsightsApi(
+      makeInsights({
+        buckets,
+        metrics: [
+          metric("Mood", "1-5", [5, 4, 5, 2, 3, 3]),
+          metric("Sleep", "hours", [8, 7, 7.5, 5, 6, 6.5]),
+        ],
+      }),
+    );
+    renderWithProviders(<InsightsScreen />);
+
+    const card = await screen.findByRole("article", { name: "Mood after sleep" });
+    expect(card).toHaveTextContent("After 7 hours or more · 3 days4.7 / 5");
+    expect(card).toHaveTextContent("After less sleep · 3 days2.7 / 5");
+    expect(screen.queryByRole("article", { name: "Mood and training" })).not.toBeInTheDocument();
+  });
 });
