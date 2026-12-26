@@ -18,6 +18,7 @@ import { createMetricController } from "./controllers/metric.controller.js";
 import { createExerciseController } from "./controllers/exercise.controller.js";
 import { createWorkoutController } from "./controllers/workout.controller.js";
 import { createWorkoutTemplateController } from "./controllers/workout-template.controller.js";
+import { createInsightsController } from "./controllers/insights.controller.js";
 import { createExportController } from "./controllers/export.controller.js";
 import { createHealthController } from "./controllers/health.controller.js";
 import { createUserController } from "./controllers/user.controller.js";
@@ -45,6 +46,7 @@ import { createPlanRouter } from "./routes/plan.routes.js";
 import { createProjectRouter } from "./routes/project.routes.js";
 import { createMetricRouter } from "./routes/metric.routes.js";
 import { createGymRouter } from "./routes/gym.routes.js";
+import { createInsightsRouter } from "./routes/insights.routes.js";
 import { createExportRouter } from "./routes/export.routes.js";
 import { createHealthRouter } from "./routes/health.routes.js";
 import { createUserRouter } from "./routes/user.routes.js";
@@ -64,6 +66,7 @@ import type { ExerciseService } from "./services/exercise.service.js";
 import type { WorkoutService } from "./services/workout.service.js";
 import type { WorkoutTemplateService } from "./services/workout-template.service.js";
 import type { GymTrendService } from "./services/gym-trend.service.js";
+import type { InsightsService } from "./services/insights.service.js";
 import type { ExportService } from "./services/export.service.js";
 import type { HealthService } from "./services/health.service.js";
 import type { PasswordResetService } from "./services/password-reset.service.js";
@@ -97,6 +100,7 @@ export interface AppServices {
   workouts: WorkoutService;
   workoutTemplates: WorkoutTemplateService;
   gymTrends: GymTrendService;
+  insights: InsightsService;
   exports: ExportService;
 }
 
@@ -178,6 +182,7 @@ export function createApp(dependencies: AppDependencies): Express {
       templates: createWorkoutTemplateController(services.workoutTemplates),
     }),
   );
+  app.use(createInsightsRouter(createInsightsController(services.insights)));
   app.use(createExportRouter(createExportController(services.exports)));
 
   app.use(notFoundHandler);

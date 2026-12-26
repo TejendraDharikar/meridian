@@ -51,6 +51,8 @@ tags:
     description: User-defined daily numbers such as sleep or weight.
   - name: gym
     description: Exercises, workouts with their sets, templates and training trends (ADR 0030).
+  - name: insights
+    description: A week, month or year across every part of the app, next to the period before.
   - name: export
     description: Download your own data as CSV files.
 
@@ -2123,6 +2125,40 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /v1/insights:
+    get:
+      operationId: getInsights
+      summary: Activities, gym, money and metrics over one period, next to the period before
+      description: >
+        Counts days up to the user's today only. While the period is still running, the period
+        before is counted up to the same point, so a half week is compared with a half week.
+      tags: [insights]
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/InsightPeriod"
+        - name: date
+          in: query
+          required: true
+          description: Any day in the period. The period must not start after today.
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The period's insights.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Insights"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/export/{dataset}:
     parameters:
       - name: dataset
@@ -3977,3 +4013,115 @@ components:
           description: Sets per trained muscle group over the period, most first.
           items:
             $ref: "#/components/schemas/MuscleGroupSets"
+
+    # ------------------------------------------------------------ insights
+    InsightPeriod:
+      type: string
+      enum: [WEEK, MONTH, YEAR]
+      description: Weeks run Monday to Sunday.
+    InsightRange:
+      type: object
+      required: [first, last]
+      properties:
+        first:
+          $ref: "#/components/schemas/CalendarDate"
+        last:
+          $ref: "#/components/schemas/CalendarDate"
+    InsightTotals:
+      type: object
+      required:
+        [
+          activitiesDone,
+          activityMinutes,
+          workouts,
+          workoutMinutes,
+          volumeGrams,
+          incomeMinor,
+          expenseMinor,
+        ]
+      properties:
+        activitiesDone:
+          type: integer
+        activityMinutes:
+          type: integer
+        workouts:
+          type: integer
+        workoutMinutes:
+          type: integer
+        volumeGrams:
+          $ref: "#/components/schemas/VolumeGrams"
+        incomeMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+        expenseMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+    InsightBucket:
+      type: object
+      description: One bar. A day in a week or month, a month in a year.
+      required: [start, totals]
+      properties:
+        start:
+          $ref: "#/components/schemas/CalendarDate"
+        totals:
+          $ref: "#/components/schemas/InsightTotals"
+    MetricInsight:
+      type: object
+      required:
+        [metricId, name, unit, goalMin, goalMax, average, previousAverage, daysLogged, buckets]
+      properties:
+        metricId:
+          $ref: "#/components/schemas/Id"
+        name:
+          $ref: "#/components/schemas/MetricName"
+        unit:
+          type: [string, "null"]
+        goalMin:
+          type: [number, "null"]
+        goalMax:
+          type: [number, "null"]
+        average:
+          type: [number, "null"]
+          description: The average logged value. Null when nothing was logged.
+        previousAverage:
+          type: [number, "null"]
+        daysLogged:
+          type: integer
+        buckets:
+          type: array
+          description: The average per bar, in the same order as the insights' buckets.
+          items:
+            type: [number, "null"]
+    Insights:
+      type: object
+      required:
+        [period, range, comparedWith, isRunning, currency, buckets, totals, previousTotals, metrics]
+      properties:
+        period:
+          $ref: "#/components/schemas/InsightPeriod"
+        range:
+          description: The whole period, also when it is still running.
+          allOf:
+            - $ref: "#/components/schemas/InsightRange"
+        comparedWith:
+          description: The days `previousTotals` and `previousAverage` cover.
+          allOf:
+            - $ref: "#/components/schemas/InsightRange"
+        isRunning:
+          type: boolean
+          description: True when today is before the period's last day.
+        currency:
+          description: The user's currency. Amounts in other currencies are left out.
+          allOf:
+            - $ref: "#/components/schemas/CurrencyCode"
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/InsightBucket"
+        totals:
+          $ref: "#/components/schemas/InsightTotals"
+        previousTotals:
+          $ref: "#/components/schemas/InsightTotals"
+        metrics:
+          type: array
+          description: Metrics logged in this period or the one before, sorted by name.
+          items:
+            $ref: "#/components/schemas/MetricInsight"

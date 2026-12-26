@@ -50,6 +50,11 @@ export function addDays(date: CalendarDate, days: number): CalendarDate {
   return fromDateColumn(new Date(toDateColumn(date).getTime() + days * MS_PER_DAY));
 }
 
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  return Math.round((toDateColumn(to).getTime() - toDateColumn(from).getTime()) / MS_PER_DAY);
+}
+
 const SUNDAY_FROM_GET_DAY = 0;
 const ISO_SUNDAY = 7;
 

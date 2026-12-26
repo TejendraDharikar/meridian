@@ -18,6 +18,7 @@ import { PrismaMetricRepository } from "./repositories/metric.repository.js";
 import { PrismaExerciseRepository } from "./repositories/exercise.repository.js";
 import { PrismaWorkoutRepository } from "./repositories/workout.repository.js";
 import { PrismaWorkoutTemplateRepository } from "./repositories/workout-template.repository.js";
+import { PrismaInsightsRepository } from "./repositories/insights.repository.js";
 import { PrismaExportRepository } from "./repositories/export.repository.js";
 import { PrismaRefreshTokenRepository } from "./repositories/refresh-token.repository.js";
 import { PrismaUserRepository } from "./repositories/user.repository.js";
@@ -38,6 +39,7 @@ import { ExerciseService } from "./services/exercise.service.js";
 import { WorkoutService } from "./services/workout.service.js";
 import { WorkoutTemplateService } from "./services/workout-template.service.js";
 import { GymTrendService } from "./services/gym-trend.service.js";
+import { InsightsService } from "./services/insights.service.js";
 import { ExportService } from "./services/export.service.js";
 import { PasswordResetService } from "./services/password-reset.service.js";
 import { RegistrationService } from "./services/registration.service.js";
@@ -163,6 +165,13 @@ export function createServices(deps: ServiceDependencies): AppServices {
       exerciseRepository,
     ),
     gymTrends: new GymTrendService({ workouts: workoutRepository, users, clock }),
+    insights: new InsightsService({
+      insights: new PrismaInsightsRepository(prisma),
+      transactions: transactionRepository,
+      workouts: workoutRepository,
+      users,
+      clock,
+    }),
     exports: new ExportService({ exports: new PrismaExportRepository(prisma), users, clock }),
     tokens,
     sessions,

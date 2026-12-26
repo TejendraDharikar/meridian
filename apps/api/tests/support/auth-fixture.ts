@@ -15,6 +15,7 @@ import { ExerciseService } from "../../src/services/exercise.service.js";
 import { WorkoutService } from "../../src/services/workout.service.js";
 import { WorkoutTemplateService } from "../../src/services/workout-template.service.js";
 import { GymTrendService } from "../../src/services/gym-trend.service.js";
+import { InsightsService } from "../../src/services/insights.service.js";
 import { ExportService } from "../../src/services/export.service.js";
 import { PasswordResetService } from "../../src/services/password-reset.service.js";
 import { RegistrationService } from "../../src/services/registration.service.js";
@@ -37,6 +38,7 @@ import { InMemoryMetricRepository } from "./fakes/in-memory-metric.repository.js
 import { InMemoryExerciseRepository } from "./fakes/in-memory-exercise.repository.js";
 import { InMemoryWorkoutRepository } from "./fakes/in-memory-workout.repository.js";
 import { InMemoryWorkoutTemplateRepository } from "./fakes/in-memory-workout-template.repository.js";
+import { InMemoryInsightsRepository } from "./fakes/in-memory-insights.repository.js";
 import { InMemoryExportRepository } from "./fakes/in-memory-export.repository.js";
 import { InMemoryRefreshTokenRepository } from "./fakes/in-memory-refresh-token.repository.js";
 import { InMemoryUserRepository } from "./fakes/in-memory-user.repository.js";
@@ -150,6 +152,13 @@ export function createAuthFixture() {
       exerciseRepository,
     ),
     gymTrends: new GymTrendService({ workouts: workoutRepository, users, clock }),
+    insights: new InsightsService({
+      insights: new InMemoryInsightsRepository(),
+      transactions: transactionRepository,
+      workouts: workoutRepository,
+      users,
+      clock,
+    }),
     exports: new ExportService({ exports: new InMemoryExportRepository(), users, clock }),
   };
 }
