@@ -22,12 +22,11 @@ page would push the transactions, which are used daily, several screens down.
 - **Budgets, repeating payments and routines can be read offline, but changing them needs a
   connection**, like plans and projects (ADR 0033). They are set up once and rarely changed.
 - **The app asks the server to record what is due** (ADR 0021, ADR 0023) when Money or a day opens,
-  when the date changes, on pull-to-refresh and after a rule changes. A failure is quiet, because
-  the next of these tries again. Asking twice is safe: the server records each repeat once.
+  when the date changes, when the connection returns, on pull-to-refresh and after a rule changes.
+  It asks nothing while offline. A failure is quiet, because the next of these tries again. Asking twice is safe: the server records each repeat once.
 
 ## Consequences
 
-- Repeats due while the phone is offline appear once it is back online and Money or Today is opened
-  or refreshed.
+- Repeats due while the phone is offline appear once it is back online.
 - The rules for budget warnings, schedules, trend summaries and weekday names are copied from the
   website, as ADR 0028 allows until there is a third copy.

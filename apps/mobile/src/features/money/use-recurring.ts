@@ -2,6 +2,7 @@ import type { components } from "@meridian/contract";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { dataOrThrow, throwIfProblem } from "@/lib/api-result";
+import { useIsOffline } from "@/lib/connection";
 import type { CalendarDate } from "@/lib/dates";
 import { useServices } from "@/lib/services";
 import { moneyKeys } from "./use-money";
@@ -37,14 +38,15 @@ export function useApplyDueRepeats() {
 }
 
 /**
- * Records due repeats when Money opens and again when the date changes, since the app can stay
- * open for days. A failure is quiet: the next time tries again.
+ * Records due repeats when Money opens, when the date changes (the app can stay open for days) and
+ * when the connection returns. A failure is quiet: the next time tries again.
  */
 export function useApplyDueRepeatsOnOpen(today: CalendarDate | undefined) {
   const { mutate } = useApplyDueRepeats();
+  const isOffline = useIsOffline();
   useEffect(() => {
-    if (today) mutate();
-  }, [mutate, today]);
+    if (today && !isOffline) mutate();
+  }, [mutate, today, isOffline]);
 }
 
 /**
