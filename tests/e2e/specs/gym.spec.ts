@@ -58,6 +58,8 @@ test("gym: make a template, train with it, beat a record and see it in the chart
 
   await chooseView(page, "Progress");
   await expect(page.getByRole("img", { name: /^Weight lifted per week: highest/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Sets per week: highest/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Sets per muscle group: Chest/ })).toBeVisible();
   await page.getByLabel("Exercise", { exact: true }).selectOption({ label: "Bench press" });
   await expect(
     page.getByRole("img", { name: /^Bench press: heaviest set per workout: highest 65 kg/ }),
@@ -95,8 +97,11 @@ test("gym: edit and delete a workout, and manage exercises", async ({
   await form.getByLabel("Name").fill("Hill sprints");
   await form.getByLabel("Kind").selectOption({ label: "Cardio" });
   await form.getByLabel("Muscle group").selectOption({ label: "Legs" });
+  await form.getByLabel("Sets").fill("4");
+  await form.getByLabel("Time").fill("2:00");
   await form.getByRole("button", { name: "Save exercise" }).click();
   await expect(page.getByText("Hill sprints")).toBeVisible();
+  await expect(page.getByText(/4 × 2m/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Edit Hill sprints" })).toBeVisible();
 
   await chooseView(page, "Train");

@@ -75,6 +75,12 @@ test("money: add, edit and delete transactions and see totals and spending updat
   await expect(heroTotal(page, "Spent")).toHaveText("NPR 1,250.50");
   await expect(heroTotal(page, "Net")).toHaveText(/^NPR\s48,749\.50\s*97% of income saved so far$/);
   await expect(spending(page).getByText("Food")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Share of spending: Food 100%" })).toBeVisible();
+  await expect(
+    page.getByRole("img", {
+      name: /^Income and spending per week: highest income NPR\s50,000\.00/,
+    }),
+  ).toBeVisible();
 
   await transactions(page)
     .getByRole("button", { name: /^Edit Food expense/ })
