@@ -18,10 +18,10 @@ import {
   writeDeviceValue,
 } from "@/lib/device-storage";
 import { isOfflineWrite } from "@/lib/offline-writes";
+import { SAVED_DATA_KEY } from "@/lib/saved-data-key";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SAVED_DATA_DAYS = 7;
-const SAVED_DATA_KEY = "meridian-saved-data";
 
 /**
  * Data saved on the device is dropped after a week without opening the app (ADR 0025). Every

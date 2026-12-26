@@ -3,7 +3,7 @@ import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-f
 import { StepIndicator } from "@/features/auth/components/step-indicator";
 import { readEmailParam } from "@/features/auth/search-params";
 
-export const metadata: Metadata = { title: "Forgot password · Meridian" };
+export const metadata: Metadata = { title: "Forgot password · Meridian", robots: { index: false } };
 
 export default async function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-password">) {
   return (

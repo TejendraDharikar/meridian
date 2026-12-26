@@ -125,8 +125,13 @@ age-keygen -o meridian-backup-key.txt
    | ------------------ | ----------------------------------------- |
    | `API_INTERNAL_URL` | `https://<your-service>.onrender.com`     |
    | `ORIGIN_SECRET`    | secret 3, **the same value as on Render** |
+   | `SITE_URL`         | `https://meridian.example.com`            |
 
-   Keep both marked **Sensitive** (the default). Only Vercel's build servers can read sensitive
+   `SITE_URL` is your public address, for the sitemap and shared links. Without it, search engines
+   are asked to stay away. Once the site is live, add it to
+   [Google Search Console](https://search.google.com/search-console) and submit `/sitemap.xml`.
+
+   Keep the first two marked **Sensitive** (the default). Only Vercel's build servers can read sensitive
    values, which is why the deploy workflow has Vercel build the app instead of building it in
    GitHub Actions.
 
