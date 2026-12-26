@@ -14,14 +14,17 @@ describe("AppTabs", () => {
     expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("href", "/today");
   });
 
-  it("offers all five main screens, with icons hidden from screen readers", () => {
+  it("offers four screens and More on phones, and every screen on wider ones, with icons hidden from screen readers", () => {
     pathnameMock.current = "/today";
 
     const { container } = render(<AppTabs />);
 
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
       "Today",
+      "Gym",
       "Money",
+      "Insights",
+      "More",
       "Plans",
       "Projects",
       "Metrics",

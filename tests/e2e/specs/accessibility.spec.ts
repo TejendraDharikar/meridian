@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
 import { expectNoAccessibilityViolations } from "../support/accessibility.js";
 import { addDemoData } from "../support/demo-data.js";
+import { APP_SCREENS, openScreen } from "../support/navigation.js";
 
-const SCREENS = ["Today", "Money", "Plans", "Projects", "Metrics", "Settings"] as const;
 const THEMES = ["light", "dark"] as const;
 
 async function chooseTheme(page: Page, theme: (typeof THEMES)[number]) {
@@ -42,8 +42,9 @@ test("accessibility: every screen passes WCAG 2.2 AA in both themes", async ({
 
   for (const theme of THEMES) {
     await chooseTheme(page, theme);
-    for (const screen of SCREENS) {
-      await page.getByRole("link", { name: screen }).click();
+    await expectNoAccessibilityViolations(page, `Settings (${theme})`);
+    for (const screen of APP_SCREENS) {
+      await openScreen(page, screen);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.getByText(/^Loading/)).toHaveCount(0);
       await expectNoAccessibilityViolations(page, `${screen} (${theme})`);

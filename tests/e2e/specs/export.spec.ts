@@ -39,7 +39,7 @@ test("export: download each kind of data as CSV from Settings", async ({
   expect(metrics.lines[0]).toBe("metric,unit,date,value");
   expect(metrics.lines.at(-1)).toBe(`Sleep,hours,${kathmanduDay()},7.5`);
 
-  for (const label of ["Activities", "Plans", "Projects"]) {
+  for (const label of ["Activities", "Plans", "Projects", "Workouts"]) {
     const file = await downloadCsv(page, label);
     // A header plus the demo rows.
     expect(file.lines.length, label).toBeGreaterThan(1);

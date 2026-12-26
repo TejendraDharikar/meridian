@@ -1,6 +1,7 @@
 # Meridian
 
-A personal life tracker for activities, money, plans, projects and metrics.
+A personal life tracker for activities, gym workouts, money, plans, projects and metrics, with weekly,
+monthly and yearly insights across all of them.
 It is built as a single-user tool on a multi-user-ready foundation.
 
 The full spec and phase plan live in [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md).

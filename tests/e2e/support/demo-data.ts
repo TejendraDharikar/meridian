@@ -41,4 +41,24 @@ export async function addDemoData(page: Page) {
   ] as const) {
     await post(`/v1/metrics/${sleep.id}/entries/${kathmanduDay(days)}`, { value }, "put");
   }
+  await addDemoWorkout(page);
+}
+
+/** A push day with a starter exercise every new account has. */
+async function addDemoWorkout(page: Page) {
+  const response = await page.request.get("/v1/exercises");
+  const { items } = (await response.json()) as { items: { id: string; name: string }[] };
+  const bench = items.find((exercise) => exercise.name === "Bench press");
+  expect(bench, "the Bench press starter exercise").toBeDefined();
+  const set = { reps: 8, weightGrams: 60_000, durationSeconds: null, distanceMeters: null };
+  const saved = await page.request.post("/v1/workouts", {
+    data: {
+      date: kathmanduDay(-7),
+      name: "Push day",
+      minutes: 45,
+      notes: null,
+      exercises: [{ exerciseId: bench?.id, sets: [set, set, set] }],
+    },
+  });
+  expect(saved.ok(), "POST /v1/workouts").toBe(true);
 }

@@ -10,7 +10,17 @@ const MANIFEST_ICONS = [
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
 ];
-const KEPT_APP_PAGES = ["/today", "/money", "/plans", "/projects", "/metrics", "/settings"];
+const KEPT_APP_PAGES = [
+  "/today",
+  "/gym",
+  "/money",
+  "/insights",
+  "/more",
+  "/plans",
+  "/projects",
+  "/metrics",
+  "/settings",
+];
 // apps/web/src/lib/saved-data.ts
 const SAVED_DATA_KEY = "meridian-saved-data";
 

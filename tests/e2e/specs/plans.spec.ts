@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
 import { kathmanduDay } from "../support/demo-data.js";
+import { openScreen } from "../support/navigation.js";
 
 function timeline(page: Page) {
   return page.getByRole("region", { name: "Timeline" });
@@ -25,8 +26,7 @@ test("plans: add plans, see them on the timeline, filter, complete, edit and del
   request,
 }, testInfo) => {
   await signUp(page, request, uniqueEmail(testInfo));
-  await page.getByRole("link", { name: "Plans" }).click();
-  await expect(page).toHaveURL(/\/plans$/);
+  await openScreen(page, "Plans");
   await expect(page.getByText(/No plans yet/)).toBeVisible();
 
   await addPlan(page, "Read 4 books", kathmanduDay(-10), kathmanduDay(30));

@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
 import { addDemoData } from "../support/demo-data.js";
-
-const SCREENS = ["Today", "Money", "Plans", "Projects", "Metrics"] as const;
+import { APP_SCREENS, openScreen } from "../support/navigation.js";
 
 test("appearance: dark mode applies at once, survives a reload and covers every screen", async ({
   page,
@@ -22,9 +21,9 @@ test("appearance: dark mode applies at once, survives a reload and covers every 
   await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const screen of SCREENS) {
-    await page.getByRole("link", { name: screen }).click();
-    await expect(page.getByRole("link", { name: screen })).toHaveAttribute("aria-current", "page");
+  for (const screen of APP_SCREENS) {
+    await openScreen(page, screen);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText(/^Loading/)).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`dark-${screen}.png`), fullPage: true });
   }

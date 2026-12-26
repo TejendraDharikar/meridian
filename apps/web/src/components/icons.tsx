@@ -69,6 +69,32 @@ export function MetricsIcon(props: IconProps) {
   );
 }
 
+export function GymIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12" />
+    </Icon>
+  );
+}
+
+export function InsightsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 21h18M6 17v-5M11 17V8M16 17v-7M21 17V4" />
+    </Icon>
+  );
+}
+
+export function MoreIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="5" cy="12" r="1.5" />
+      <circle cx="12" cy="12" r="1.5" />
+      <circle cx="19" cy="12" r="1.5" />
+    </Icon>
+  );
+}
+
 /** Gear outline (after Lucide's "settings", ISC licence). */
 export function SettingsIcon(props: IconProps) {
   return (

@@ -11,6 +11,9 @@ export const SERVICE_WORKER_URL = "/serwist/sw.js";
 export const OFFLINE_APP_PAGES = [
   "/today",
   "/money",
+  "/gym",
+  "/insights",
+  "/more",
   "/plans",
   "/projects",
   "/metrics",
