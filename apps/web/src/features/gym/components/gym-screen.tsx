@@ -6,6 +6,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { SegmentedChoice } from "@/components/ui/segmented-choice";
 import { LinesSkeleton, ListSkeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/features/auth/api/use-current-user";
+import { BodyView } from "@/features/body/components/body-view";
 import { useApiClient } from "@/lib/api-client-context";
 import { type CalendarDate, todayInTimeZone } from "@/lib/calendar-date";
 import { gymQueries } from "../api/gym-queries";
@@ -27,6 +28,7 @@ const VIEW_OPTIONS = [
   { value: "train", label: "Train" },
   { value: "progress", label: "Progress" },
   { value: "exercises", label: "Exercises" },
+  { value: "body", label: "Body" },
 ] as const;
 type GymView = (typeof VIEW_OPTIONS)[number]["value"];
 
@@ -117,7 +119,7 @@ function TrainView({
   );
 }
 
-function ProgressView({ exercises }: GymViewProps) {
+function ProgressView({ exercises, today }: GymViewProps & Readonly<{ today: CalendarDate }>) {
   const [length, setLength] = useState<LengthOption>("8");
   const trend = useGymTrend(LENGTH_BY_OPTION[length]);
   return (
@@ -136,12 +138,12 @@ function ProgressView({ exercises }: GymViewProps) {
         <LoadError onRetry={() => void trend.refetch()}>We could not load your charts.</LoadError>
       ) : null}
       {trend.data ? <TrainingTrend trend={trend.data} /> : null}
-      <ExerciseProgressPanel exercises={exercises} />
+      <ExerciseProgressPanel exercises={exercises} today={today} />
     </>
   );
 }
 
-/** Gym: train and look back, see progress in charts, and manage exercises. */
+/** Gym: train and look back, see progress in charts, manage exercises, and follow the body. */
 export function GymScreen() {
   const currentUser = useCurrentUser();
   const exercises = useExercises();
@@ -163,13 +165,19 @@ export function GymScreen() {
         onChange={setView}
         width="fill"
       />
-      {exercises.isPending ? <ListSkeleton label="Loading exercises…" /> : null}
-      {exercises.isError && !exercises.data ? (
+      {view === "body" ? (
+        // Apart from the exercises, so it also opens when they could not load.
+        <div className="flex flex-col gap-6 motion-safe:animate-rise-in">
+          <BodyView today={todayInTimeZone(timeZone)} />
+        </div>
+      ) : null}
+      {view !== "body" && exercises.isPending ? <ListSkeleton label="Loading exercises…" /> : null}
+      {view !== "body" && exercises.isError && !exercises.data ? (
         <LoadError onRetry={() => void exercises.refetch()}>
           We could not load your exercises.
         </LoadError>
       ) : null}
-      {exercises.data ? (
+      {view !== "body" && exercises.data ? (
         // Keyed by view so each one rises in when it is chosen.
         <div key={view} className="flex flex-col gap-6 motion-safe:animate-rise-in">
           {view === "train" ? (
@@ -179,7 +187,9 @@ export function GymScreen() {
               today={todayInTimeZone(timeZone)}
             />
           ) : null}
-          {view === "progress" ? <ProgressView exercises={exercises.data} /> : null}
+          {view === "progress" ? (
+            <ProgressView exercises={exercises.data} today={todayInTimeZone(timeZone)} />
+          ) : null}
           {view === "exercises" ? <ExerciseManager exercises={exercises.data} /> : null}
         </div>
       ) : null}

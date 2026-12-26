@@ -5,10 +5,19 @@ import { BarChart } from "@/components/ui/bar-chart";
 import { LoadError } from "@/components/ui/load-error";
 import { SelectField } from "@/components/ui/select-field";
 import { LinesSkeleton } from "@/components/ui/skeleton";
+import { useBodyWeight } from "@/features/body/api/use-body-weight";
+import type { CalendarDate } from "@/lib/calendar-date";
 import { useExerciseProgress } from "../api/use-gym";
 import { measureFor, workoutBars } from "../progress-charts";
 import type { Exercise, ExerciseProgress, ExerciseRecords } from "../types";
-import { formatClock, formatDistance, formatSeconds, formatVolume, formatWeight } from "../units";
+import {
+  formatClock,
+  formatDistance,
+  formatSeconds,
+  formatVolume,
+  formatWeight,
+  GRAMS_PER_KILOGRAM,
+} from "../units";
 
 // The one-rep max is an estimate, so it is shown in whole kilograms.
 const RECORD_LABELS: readonly {
@@ -26,7 +35,13 @@ const RECORD_LABELS: readonly {
 function RecordTiles({
   records,
   isCardio,
-}: Readonly<{ records: ExerciseRecords; isCardio: boolean }>) {
+  bodyWeightKg,
+}: Readonly<{
+  records: ExerciseRecords;
+  isCardio: boolean;
+  bodyWeightKg: number | undefined;
+}>) {
+  const { bestOneRepMaxGrams } = records;
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {RECORD_LABELS.map(({ key, label, format }) => {
@@ -41,6 +56,14 @@ function RecordTiles({
           </div>
         );
       })}
+      {bestOneRepMaxGrams !== null && bodyWeightKg !== undefined ? (
+        <div className="rounded-2xl bg-background p-3 motion-safe:animate-pop-in">
+          <dt className="text-sm text-ink/75">One-rep max for your weight</dt>
+          <dd className="font-display text-lg font-bold">
+            {(bestOneRepMaxGrams / GRAMS_PER_KILOGRAM / bodyWeightKg).toFixed(2)}×
+          </dd>
+        </div>
+      ) : null}
     </dl>
   );
 }
@@ -48,14 +71,24 @@ function RecordTiles({
 function ProgressBody({
   exercise,
   progress,
-}: Readonly<{ exercise: Exercise; progress: ExerciseProgress }>) {
+  bodyWeightKg,
+}: Readonly<{
+  exercise: Exercise;
+  progress: ExerciseProgress;
+  bodyWeightKg: number | undefined;
+}>) {
   if (progress.points.length === 0) {
     return <p className="text-center">Not trained yet. Add it to a workout to see it grow.</p>;
   }
   const measure = measureFor(exercise, progress.points);
   return (
     <>
-      <RecordTiles records={progress.records} isCardio={exercise.kind === "CARDIO"} />
+      <RecordTiles
+        records={progress.records}
+        isCardio={exercise.kind === "CARDIO"}
+        // Weight on a bodyweight exercise is extra, so comparing only that would mislead.
+        bodyWeightKg={exercise.kind === "STRENGTH" ? bodyWeightKg : undefined}
+      />
       <h3 className="font-semibold">{measure.title}</h3>
       <BarChart
         title={`${exercise.name}: ${measure.title.toLowerCase()}`}
@@ -68,7 +101,11 @@ function ProgressBody({
 }
 
 /** Records and a bar per workout for one exercise. */
-export function ExerciseProgressPanel({ exercises }: Readonly<{ exercises: readonly Exercise[] }>) {
+export function ExerciseProgressPanel({
+  exercises,
+  today,
+}: Readonly<{ exercises: readonly Exercise[]; today: CalendarDate }>) {
+  const bodyWeightKg = useBodyWeight(today);
   const [chosenId, setChosenId] = useState<string>();
   // Falls back to the first exercise, also after the chosen one is deleted.
   const exercise = exercises.find(({ id }) => id === chosenId) ?? exercises[0];
@@ -95,7 +132,7 @@ export function ExerciseProgressPanel({ exercises }: Readonly<{ exercises: reado
               </option>
             ))}
           </SelectField>
-          <LoadedProgress key={exercise.id} exercise={exercise} />
+          <LoadedProgress key={exercise.id} exercise={exercise} bodyWeightKg={bodyWeightKg} />
         </>
       ) : (
         <p className="text-center">Add an exercise first.</p>
@@ -104,9 +141,16 @@ export function ExerciseProgressPanel({ exercises }: Readonly<{ exercises: reado
   );
 }
 
-function LoadedProgress({ exercise }: Readonly<{ exercise: Exercise }>) {
+function LoadedProgress({
+  exercise,
+  bodyWeightKg,
+}: Readonly<{ exercise: Exercise; bodyWeightKg: number | undefined }>) {
   const progress = useExerciseProgress(exercise.id);
-  if (progress.data) return <ProgressBody exercise={exercise} progress={progress.data} />;
+  if (progress.data) {
+    return (
+      <ProgressBody exercise={exercise} progress={progress.data} bodyWeightKg={bodyWeightKg} />
+    );
+  }
   if (progress.isError) {
     return (
       <LoadError onRetry={() => void progress.refetch()}>

@@ -7,7 +7,10 @@ import { countDeviceDrafts } from "@/lib/device-drafts";
 import { apiUrl } from "@tests/support/api-url";
 import { ANY_CLIENT_ID } from "@tests/support/client-id";
 import { useFakeGymApi } from "@tests/support/fake-gym-api";
-import { PROBLEM_HEADERS, problem } from "@tests/support/fixtures";
+import { todayInTimeZone } from "@/lib/calendar-date";
+import { useFakeMetricApi } from "@tests/support/fake-metric-api";
+import { makeEntry, makeMetric } from "@tests/support/metric-fixtures";
+import { PROBLEM_HEADERS, problem, TEST_USER } from "@tests/support/fixtures";
 import { makeExercise, makeTemplate, makeWorkout, strengthSet } from "@tests/support/gym-fixtures";
 import { server } from "@tests/support/msw-server";
 import { renderWithProviders } from "@tests/support/render-with-providers";
@@ -224,6 +227,13 @@ describe("GymScreen: training", () => {
 
 describe("GymScreen: progress and exercises", () => {
   it("draws weekly totals, muscle groups and one exercise's progress", async () => {
+    const weight = makeMetric({ name: "Weight", unit: "kg" });
+    useFakeMetricApi({
+      metrics: [weight],
+      entries: [
+        makeEntry({ metricId: weight.id, date: todayInTimeZone(TEST_USER.timeZone), value: 80 }),
+      ],
+    });
     useFakeGymApi({
       exercises: [bench, squat],
       progress: {
@@ -272,6 +282,9 @@ describe("GymScreen: progress and exercises", () => {
         name: "Bench press: heaviest set per workout: highest 60 kg, Fri 20 Nov",
       }),
     ).toBeInTheDocument();
+
+    // 76 kg for one rep, at a body weight of 80 kg.
+    expect(await screen.findByText("0.95×")).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Exercise"), "Squat");
     expect(await screen.findByText(/Not trained yet/)).toBeInTheDocument();

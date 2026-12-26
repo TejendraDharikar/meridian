@@ -114,6 +114,16 @@ export function daysBetween(from: CalendarDate, to: CalendarDate): number {
   return Math.round((toUtcDate(to).getTime() - toUtcDate(from).getTime()) / MS_PER_DAY);
 }
 
+/** With the year always there, as for a birth date, e.g. "12 Apr 1997". */
+export function formatFullDate(date: CalendarDate): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(toUtcDate(date));
+}
+
 /** For compact ranges, e.g. "8 Nov" or "8 Nov 2027" when the year differs from `currentYear`. */
 export function formatDayMonth(date: CalendarDate, currentYear?: string): string {
   const sameYear = currentYear === undefined || date.startsWith(currentYear);
