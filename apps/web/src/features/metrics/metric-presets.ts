@@ -1,0 +1,68 @@
+import type { Metric } from "./types";
+
+/** A metric ready to add with one tap. A goal is only a suggestion; it can be edited or removed. */
+export type MetricPreset = Pick<Metric, "name" | "goalMin" | "goalMax"> & { unit: string };
+
+export interface MetricPresetGroup {
+  name: string;
+  presets: readonly MetricPreset[];
+}
+
+const RATING = "1-5";
+
+function preset(
+  name: string,
+  unit: string,
+  goal: { atLeast?: number; atMost?: number } = {},
+): MetricPreset {
+  return { name, unit, goalMin: goal.atLeast ?? null, goalMax: goal.atMost ?? null };
+}
+
+/**
+ * The library. Numbers that depend on the person, such as weight or calories, come without a goal.
+ */
+export const METRIC_PRESET_GROUPS: readonly MetricPresetGroup[] = [
+  {
+    name: "Body",
+    presets: [
+      preset("Weight", "kg"),
+      preset("Body fat", "%"),
+      preset("Resting heart rate", "bpm"),
+      preset("Steps", "steps", { atLeast: 8000 }),
+    ],
+  },
+  {
+    name: "Health",
+    presets: [
+      preset("Sleep", "hours", { atLeast: 7 }),
+      preset("Water", "glasses", { atLeast: 8 }),
+      preset("Calories", "kcal"),
+      preset("Protein", "g"),
+    ],
+  },
+  {
+    name: "Mind",
+    presets: [
+      preset("Mood", RATING),
+      preset("Energy", RATING),
+      preset("Stress", RATING),
+      preset("Meditation", "minutes", { atLeast: 10 }),
+    ],
+  },
+  {
+    name: "Habits",
+    presets: [
+      preset("Reading", "minutes", { atLeast: 20 }),
+      preset("Screen time", "hours", { atMost: 3 }),
+    ],
+  },
+];
+
+/** The library without what the user already tracks (names are unique, ignoring case). */
+export function availablePresetGroups(metrics: readonly Metric[]): MetricPresetGroup[] {
+  const taken = new Set(metrics.map((metric) => metric.name.toLowerCase()));
+  return METRIC_PRESET_GROUPS.map((group) => ({
+    ...group,
+    presets: group.presets.filter(({ name }) => !taken.has(name.toLowerCase())),
+  })).filter((group) => group.presets.length > 0);
+}

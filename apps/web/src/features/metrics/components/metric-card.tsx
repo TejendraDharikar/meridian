@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Celebration } from "@/components/ui/celebration";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { type CalendarDate, formatShortDate } from "@/lib/calendar-date";
-import { currentStreak, describeGoal, describeStreak } from "../goals";
+import { currentStreak, describeGoal, describeStreak, hasGoal, meetsGoal } from "../goals";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
 import { QuickLogForm } from "./quick-log-form";
@@ -60,10 +62,12 @@ function GoalSummary({
 /** One metric: its latest value, the change since the entry before, and a quick log field. */
 export function MetricCard(props: MetricCardProps) {
   const { metric, entries, hasLoadError, today, isSelected, onSelect } = props;
+  // Goes up each time a logged value reaches the goal, which replays the confetti.
+  const [goalsReached, setGoalsReached] = useState(0);
   return (
     <article
       aria-labelledby={`metric-${metric.id}`}
-      className={`flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-rise-in ${
+      className={`relative flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-rise-in ${
         isSelected ? "ring-2 ring-accent" : ""
       }`}
     >
@@ -91,7 +95,22 @@ export function MetricCard(props: MetricCardProps) {
           Trend
         </Button>
       </div>
-      <QuickLogForm metric={metric} today={today} />
+      <QuickLogForm
+        metric={metric}
+        today={today}
+        onSaved={(value) => {
+          const isReached = hasGoal(metric) && meetsGoal(value, metric);
+          setGoalsReached(isReached ? goalsReached + 1 : 0);
+        }}
+      />
+      {goalsReached > 0 ? (
+        <>
+          <p role="status" className="text-sm font-semibold text-accent-strong">
+            Goal reached today
+          </p>
+          <Celebration key={goalsReached} />
+        </>
+      ) : null}
     </article>
   );
 }
