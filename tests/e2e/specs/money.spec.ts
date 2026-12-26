@@ -73,7 +73,7 @@ test("money: add, edit and delete transactions and see totals and spending updat
 
   await expect(heroTotal(page, "Income")).toHaveText("NPR 50,000.00");
   await expect(heroTotal(page, "Spent")).toHaveText("NPR 1,250.50");
-  await expect(heroTotal(page, "Net")).toHaveText("NPR 48,749.50");
+  await expect(heroTotal(page, "Net")).toHaveText(/^NPR\s48,749\.50\s*97% of income saved so far$/);
   await expect(spending(page).getByText("Food")).toBeVisible();
 
   await transactions(page)
@@ -84,7 +84,7 @@ test("money: add, edit and delete transactions and see totals and spending updat
   await editForm.getByLabel("Amount (NPR)").fill("2000");
   await editForm.getByRole("button", { name: "Save changes" }).click();
   await expect(transactionRows(page).getByText("−NPR 2,000.00")).toBeVisible();
-  await expect(heroTotal(page, "Net")).toHaveText("NPR 48,000.00");
+  await expect(heroTotal(page, "Net")).toHaveText(/^NPR\s48,000\.00\s*96% of income saved so far$/);
 
   await transactions(page)
     .getByRole("button", { name: /^Delete Salary income/ })

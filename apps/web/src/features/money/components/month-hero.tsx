@@ -6,6 +6,7 @@ import type { CalendarMonth } from "@/lib/calendar-date";
 import { LoadError } from "@/components/ui/load-error";
 import { formatMoney } from "@/lib/money";
 import { useMonthlySummary } from "../api/use-money";
+import { savingsRatePercent } from "../trend-summary";
 import type { CurrencyTotals } from "../types";
 import { BudgetAlert } from "./budget-alert";
 import { CountingMoneyAmount } from "./money-amount";
@@ -47,7 +48,11 @@ function OtherCurrencies({ totals }: Readonly<{ totals: CurrencyTotals[] }>) {
   );
 }
 
-function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; currency: string }>) {
+function MonthTotals({
+  month,
+  currency,
+  isRunning,
+}: Readonly<{ month: CalendarMonth; currency: string; isRunning: boolean }>) {
   const summary = useMonthlySummary(month);
 
   if (summary.isPending) {
@@ -63,6 +68,7 @@ function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; curre
 
   const main =
     summary.data.totals.find((total) => total.currency === currency) ?? emptyTotals(currency);
+  const savedPercent = savingsRatePercent(main);
   const others = summary.data.totals.filter((total) => total.currency !== currency);
   return (
     <>
@@ -96,6 +102,11 @@ function MonthTotals({ month, currency }: Readonly<{ month: CalendarMonth; curre
               currency={currency}
               className={`font-display text-2xl font-bold ${main.netMinor < 0 ? "text-highlight" : ""}`}
             />
+            {savedPercent !== null && savedPercent >= 0 ? (
+              <span className="block text-sm text-white/85">
+                {savedPercent}% of income saved{isRunning ? " so far" : ""}
+              </span>
+            ) : null}
           </dd>
         </div>
       </dl>
@@ -118,7 +129,9 @@ export function MonthHero({
       <div className={`depth-3d relative ${HERO_DEPTH_CLASSES}`}>
         <MonthNavigator month={month} currentMonth={currentMonth} onNavigate={onNavigate} />
       </div>
-      {showTotals ? <MonthTotals month={month} currency={currency} /> : null}
+      {showTotals ? (
+        <MonthTotals month={month} currency={currency} isRunning={month === currentMonth} />
+      ) : null}
     </AreaHero>
   );
 }

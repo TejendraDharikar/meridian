@@ -63,6 +63,7 @@ describe("MoneyScreen", () => {
     });
     expect(within(hero).getByText("NPR 1,250.50")).toBeInTheDocument();
     expect(within(hero).getByText("NPR 98,749.50")).toBeInTheDocument();
+    expect(within(hero).getByText("99% of income saved")).toBeInTheDocument();
     expect(within(hero).getByText(/USD: income \$0\.00, spent \$20\.00/)).toBeInTheDocument();
   });
 
