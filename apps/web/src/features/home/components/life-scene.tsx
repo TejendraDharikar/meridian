@@ -68,7 +68,7 @@ export function LifeScene() {
   return (
     <div
       aria-hidden="true"
-      className="perspective-distant pointer-events-none flex justify-center select-none max-sm:-mx-4 max-sm:-my-14 max-sm:scale-[0.72] max-[380px]:scale-[0.6]"
+      className="perspective-distant pointer-events-none flex justify-center select-none max-sm:-mx-4 max-sm:-my-14 max-sm:translate-x-3 max-sm:scale-[0.66] max-[380px]:scale-[0.54]"
     >
       <div className="scene-turn relative size-[27rem] shrink-0 transform-3d">
         <div className="tilt-3d absolute inset-0 transform-3d">
