@@ -108,6 +108,23 @@ function MoveButton({ activity, today }: Readonly<{ activity: Activity; today: C
   );
 }
 
+/** The check that draws itself inside the box. The checkbox before it carries the meaning. */
+function TickMark() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth={3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="pointer-events-none absolute size-5 stroke-on-accent opacity-0 transition-[stroke-dashoffset,opacity] delay-75 duration-300 ease-out [stroke-dasharray:1] [stroke-dashoffset:1] peer-checked:opacity-100 peer-checked:[stroke-dashoffset:0] forced-colors:hidden"
+    >
+      <path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 type RowMode = "view" | "edit" | "confirmDelete";
 
 /** One activity: tick it done, edit it in place, or delete it after a confirmation. */
@@ -143,9 +160,9 @@ export function ActivityItem({ activity, category, today, isWaiting, onTick }: A
   }
 
   return (
-    <li className="rounded-2xl bg-surface p-3 shadow-sm motion-safe:animate-row-in">
+    <li className="rounded-2xl bg-surface p-3 shadow-sm transition-[translate,box-shadow] duration-200 ease-out hover:shadow-md motion-safe:animate-row-in motion-safe:hover:-translate-y-0.5">
       <div className="flex min-w-0 items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center">
+        <span className="relative flex size-11 shrink-0 items-center justify-center">
           <input
             id={checkboxId}
             type="checkbox"
@@ -153,13 +170,14 @@ export function ActivityItem({ activity, category, today, isWaiting, onTick }: A
             onChange={(event) => {
               tick(event.target.checked);
             }}
-            className="size-6 cursor-pointer accent-accent motion-safe:checked:animate-pop-in focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="peer size-7 cursor-pointer appearance-none rounded-full border-2 border-ink/50 transition-colors duration-200 checked:border-accent checked:bg-accent hover:border-accent motion-safe:checked:animate-tick focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:appearance-auto"
           />
+          <TickMark />
         </span>
         <div className="min-w-0 flex-1 pt-2.5">
           <label
             htmlFor={checkboxId}
-            className={`block cursor-pointer font-semibold break-words ${isChecked ? "text-ink/75 line-through" : ""}`}
+            className={`block cursor-pointer font-semibold break-words transition-colors duration-300 ${isChecked ? "text-ink/75 line-through" : ""}`}
           >
             {activity.title}
           </label>

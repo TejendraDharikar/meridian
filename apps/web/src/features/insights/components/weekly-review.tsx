@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { InsightsIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import type { CalendarDate } from "@/lib/calendar-date";
 import {
@@ -39,15 +40,21 @@ function ReviewCard({ week, today }: ReviewCardProps) {
   return (
     <section
       aria-labelledby="weekly-review-heading"
+      data-area="insights"
       className="flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-rise-in sm:p-6"
     >
-      <div>
-        <h2 id="weekly-review-heading" className="font-display text-xl font-bold">
-          Your week
-        </h2>
-        <p className="text-sm text-ink/75">{periodTitle("WEEK", week, today)}</p>
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-area/14 text-area">
+          <InsightsIcon />
+        </span>
+        <div>
+          <h2 id="weekly-review-heading" className="font-display text-xl font-bold">
+            Your week
+          </h2>
+          <p className="text-sm text-ink/75">{periodTitle("WEEK", week, today)}</p>
+        </div>
       </div>
-      <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-accent">
+      <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-area">
         {sentences.map((sentence) => (
           <li key={sentence}>{sentence}</li>
         ))}
@@ -55,7 +62,7 @@ function ReviewCard({ week, today }: ReviewCardProps) {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link
           href={insightsWeekPath(week)}
-          className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 items-center font-semibold text-area underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           See the charts
         </Link>
