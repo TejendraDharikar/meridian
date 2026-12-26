@@ -11,6 +11,10 @@ import { MoneySummaryService } from "../../src/services/money-summary.service.js
 import { PlanService } from "../../src/services/plan.service.js";
 import { ProjectService } from "../../src/services/project.service.js";
 import { MetricService } from "../../src/services/metric.service.js";
+import { ExerciseService } from "../../src/services/exercise.service.js";
+import { WorkoutService } from "../../src/services/workout.service.js";
+import { WorkoutTemplateService } from "../../src/services/workout-template.service.js";
+import { GymTrendService } from "../../src/services/gym-trend.service.js";
 import { ExportService } from "../../src/services/export.service.js";
 import { PasswordResetService } from "../../src/services/password-reset.service.js";
 import { RegistrationService } from "../../src/services/registration.service.js";
@@ -30,6 +34,9 @@ import { InMemoryTransactionRepository } from "./fakes/in-memory-transaction.rep
 import { InMemoryPlanRepository } from "./fakes/in-memory-plan.repository.js";
 import { InMemoryProjectRepository } from "./fakes/in-memory-project.repository.js";
 import { InMemoryMetricRepository } from "./fakes/in-memory-metric.repository.js";
+import { InMemoryExerciseRepository } from "./fakes/in-memory-exercise.repository.js";
+import { InMemoryWorkoutRepository } from "./fakes/in-memory-workout.repository.js";
+import { InMemoryWorkoutTemplateRepository } from "./fakes/in-memory-workout-template.repository.js";
 import { InMemoryExportRepository } from "./fakes/in-memory-export.repository.js";
 import { InMemoryRefreshTokenRepository } from "./fakes/in-memory-refresh-token.repository.js";
 import { InMemoryUserRepository } from "./fakes/in-memory-user.repository.js";
@@ -67,6 +74,9 @@ export function createAuthFixture() {
   const categories = new CategoryService(categoryRepository);
   const transactionRepository = new InMemoryTransactionRepository(categoryRepository);
   const activityRepository = new InMemoryActivityRepository();
+  const exerciseRepository = new InMemoryExerciseRepository();
+  const workoutRepository = new InMemoryWorkoutRepository(exerciseRepository);
+  const exercises = new ExerciseService(exerciseRepository, workoutRepository);
   const registration = new RegistrationService({
     users,
     passwords,
@@ -74,6 +84,7 @@ export function createAuthFixture() {
     mailer,
     sessions,
     categories,
+    exercises,
     clock,
   });
 
@@ -127,6 +138,18 @@ export function createAuthFixture() {
     plans: new PlanService({ plans: new InMemoryPlanRepository(), users, clock }),
     projects: new ProjectService(new InMemoryProjectRepository()),
     metrics: new MetricService({ metrics: new InMemoryMetricRepository(), users, clock }),
+    exercises,
+    workouts: new WorkoutService({
+      workouts: workoutRepository,
+      exercises: exerciseRepository,
+      users,
+      clock,
+    }),
+    workoutTemplates: new WorkoutTemplateService(
+      new InMemoryWorkoutTemplateRepository(),
+      exerciseRepository,
+    ),
+    gymTrends: new GymTrendService({ workouts: workoutRepository, users, clock }),
     exports: new ExportService({ exports: new InMemoryExportRepository(), users, clock }),
   };
 }

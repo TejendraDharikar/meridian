@@ -3,6 +3,7 @@ import type { Clock } from "../lib/clock.js";
 import type { PasswordHasher } from "../lib/password-hasher.js";
 import type { UserRepository } from "../repositories/user.repository.js";
 import type { CategoryService } from "./category.service.js";
+import type { ExerciseService } from "./exercise.service.js";
 import type { CodeMailer } from "./code-mailer.js";
 import { invalidCodeError, invalidTicketError, normalizeEmail } from "./email-rules.js";
 import { assertValidLocaleSettings } from "./profile-rules.js";
@@ -24,6 +25,7 @@ export interface RegistrationServiceDependencies {
   mailer: CodeMailer;
   sessions: SessionService;
   categories: CategoryService;
+  exercises: ExerciseService;
   clock: Clock;
 }
 
@@ -75,7 +77,7 @@ export class RegistrationService {
 
   /**
    * Step 3: sets the password with the ticket from step 2, gives the account its starter
-   * categories and starts the first session.
+   * categories and exercises, and starts the first session.
    */
   async completeRegistration(ticket: string, password: string): Promise<AuthResult> {
     const userId = await this.deps.codes.spendTicket("EMAIL_VERIFICATION", ticket);
@@ -88,6 +90,7 @@ export class RegistrationService {
     const passwordHash = await this.deps.passwords.hash(password);
     await this.deps.users.updatePasswordHash(userId, passwordHash);
     await this.deps.categories.createDefaults(userId);
+    await this.deps.exercises.createDefaults(userId);
     return { user: { ...user, passwordHash }, session: await this.deps.sessions.start(userId) };
   }
 

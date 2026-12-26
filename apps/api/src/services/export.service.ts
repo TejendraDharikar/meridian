@@ -13,6 +13,7 @@ export const EXPORT_DATASETS = [
   "plans",
   "projects",
   "metric-entries",
+  "workouts",
 ] as const;
 export type ExportDataset = (typeof EXPORT_DATASETS)[number];
 
@@ -32,6 +33,7 @@ export interface ExportServiceDependencies {
   clock: Clock;
 }
 
+const GRAMS_PER_KILOGRAM = 1000;
 const YES = "yes";
 const NO = "no";
 
@@ -62,6 +64,8 @@ export class ExportService {
         return this.projects(userId);
       case "metric-entries":
         return this.metricEntries(userId);
+      case "workouts":
+        return this.workouts(userId);
     }
   }
 
@@ -125,6 +129,35 @@ export class ExportService {
     return {
       header: ["metric", "unit", "date", "value"],
       rows: rows.map((row) => [row.metric, row.unit, row.date, row.value]),
+    };
+  }
+
+  /** One row per set, so a spreadsheet can total and chart them. */
+  private async workouts(userId: string): Promise<Table> {
+    const rows = await this.deps.exports.listWorkoutSets(userId);
+    return {
+      header: [
+        "date",
+        "workout",
+        "workout_minutes",
+        "exercise",
+        "set",
+        "reps",
+        "weight_kg",
+        "seconds",
+        "meters",
+      ],
+      rows: rows.map((row) => [
+        row.date,
+        row.workout,
+        row.workoutMinutes,
+        row.exercise,
+        row.setNumber,
+        row.reps,
+        row.weightGrams === null ? null : row.weightGrams / GRAMS_PER_KILOGRAM,
+        row.durationSeconds,
+        row.distanceMeters,
+      ]),
     };
   }
 }

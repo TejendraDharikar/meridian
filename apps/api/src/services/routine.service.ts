@@ -1,5 +1,5 @@
 import { NotFoundError, ValidationError } from "../errors/app-errors.js";
-import { type CalendarDate, toDateColumn, todayInTimeZone } from "../lib/calendar-date.js";
+import { type CalendarDate, isoWeekday, todayInTimeZone } from "../lib/calendar-date.js";
 import type { Clock } from "../lib/clock.js";
 import type { CategoryRepository } from "../repositories/category.repository.js";
 import type {
@@ -16,8 +16,6 @@ import { requireNonBlank } from "./text-rules.js";
 const TITLE_PATH = "/body/title";
 const TITLE_LABEL = "Title";
 const DEFAULT_MINUTES = 0;
-const SUNDAY_FROM_GET_DAY = 0;
-const ISO_SUNDAY = 7;
 
 export interface CreateRoutineInput {
   title: string;
@@ -39,12 +37,6 @@ export interface RoutineServiceDependencies {
   categories: CategoryRepository;
   users: UserRepository;
   clock: Clock;
-}
-
-/** The ISO day of the week of a calendar day: 1 = Monday to 7 = Sunday. */
-export function isoWeekday(date: CalendarDate): number {
-  const day = toDateColumn(date).getUTCDay();
-  return day === SUNDAY_FROM_GET_DAY ? ISO_SUNDAY : day;
 }
 
 /** Ascending and without repeats; the contract has already checked each is 1 to 7. */

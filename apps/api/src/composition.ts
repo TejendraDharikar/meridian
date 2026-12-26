@@ -15,6 +15,9 @@ import { PrismaTransactionRepository } from "./repositories/transaction.reposito
 import { PrismaPlanRepository } from "./repositories/plan.repository.js";
 import { PrismaProjectRepository } from "./repositories/project.repository.js";
 import { PrismaMetricRepository } from "./repositories/metric.repository.js";
+import { PrismaExerciseRepository } from "./repositories/exercise.repository.js";
+import { PrismaWorkoutRepository } from "./repositories/workout.repository.js";
+import { PrismaWorkoutTemplateRepository } from "./repositories/workout-template.repository.js";
 import { PrismaExportRepository } from "./repositories/export.repository.js";
 import { PrismaRefreshTokenRepository } from "./repositories/refresh-token.repository.js";
 import { PrismaUserRepository } from "./repositories/user.repository.js";
@@ -31,6 +34,10 @@ import { MoneySummaryService } from "./services/money-summary.service.js";
 import { PlanService } from "./services/plan.service.js";
 import { ProjectService } from "./services/project.service.js";
 import { MetricService } from "./services/metric.service.js";
+import { ExerciseService } from "./services/exercise.service.js";
+import { WorkoutService } from "./services/workout.service.js";
+import { WorkoutTemplateService } from "./services/workout-template.service.js";
+import { GymTrendService } from "./services/gym-trend.service.js";
 import { ExportService } from "./services/export.service.js";
 import { PasswordResetService } from "./services/password-reset.service.js";
 import { RegistrationService } from "./services/registration.service.js";
@@ -93,6 +100,9 @@ export function createServices(deps: ServiceDependencies): AppServices {
   const categoryRepository = new PrismaCategoryRepository(prisma);
   const categories = new CategoryService(categoryRepository);
   const transactionRepository = new PrismaTransactionRepository(prisma);
+  const exerciseRepository = new PrismaExerciseRepository(prisma);
+  const workoutRepository = new PrismaWorkoutRepository(prisma);
+  const exercises = new ExerciseService(exerciseRepository, workoutRepository);
   const registration = new RegistrationService({
     users,
     passwords,
@@ -100,6 +110,7 @@ export function createServices(deps: ServiceDependencies): AppServices {
     mailer,
     sessions,
     categories,
+    exercises,
     clock,
   });
 
@@ -140,6 +151,18 @@ export function createServices(deps: ServiceDependencies): AppServices {
     plans: new PlanService({ plans: new PrismaPlanRepository(prisma), users, clock }),
     projects: new ProjectService(new PrismaProjectRepository(prisma)),
     metrics: new MetricService({ metrics: new PrismaMetricRepository(prisma), users, clock }),
+    exercises,
+    workouts: new WorkoutService({
+      workouts: workoutRepository,
+      exercises: exerciseRepository,
+      users,
+      clock,
+    }),
+    workoutTemplates: new WorkoutTemplateService(
+      new PrismaWorkoutTemplateRepository(prisma),
+      exerciseRepository,
+    ),
+    gymTrends: new GymTrendService({ workouts: workoutRepository, users, clock }),
     exports: new ExportService({ exports: new PrismaExportRepository(prisma), users, clock }),
     tokens,
     sessions,
