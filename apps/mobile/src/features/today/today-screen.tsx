@@ -62,7 +62,11 @@ export function TodayScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      // No bottom edge: the tab bar keeps clear of it, and it grows by the keyboard's height.
+      edges={["top", "left", "right"]}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
       <FlatList
         data={items}
         keyExtractor={(activity) => activity.id}
