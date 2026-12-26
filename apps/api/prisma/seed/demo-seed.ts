@@ -5,9 +5,11 @@ import type { CategoryKind, ProjectStatus } from "../../src/generated/prisma/enu
 import {
   addDays,
   startOfMonth,
+  startOfWeek,
   toDateColumn,
   type CalendarDate,
 } from "../../src/lib/calendar-date.js";
+import { DEFAULT_EXERCISES } from "../../src/services/default-exercises.js";
 import { Argon2PasswordHasher } from "../../src/lib/password-hasher.js";
 
 export const DEMO_EMAIL = "demo@meridian.local";
@@ -16,6 +18,9 @@ const DEMO_CURRENCY = "NPR";
 const PAISA_PER_RUPEE = 100;
 const ACTIVITY_DAYS = 14;
 const METRIC_DAYS = 30;
+const GYM_WEEKS = 12;
+const DAYS_PER_WEEK = 7;
+const GRAMS_PER_KILOGRAM = 1000;
 /** A year, so the Money trends chart has every range filled. */
 const TRANSACTION_MONTHS = 12;
 
@@ -156,11 +161,16 @@ const PROJECTS: { title: string; status: ProjectStatus; position: number }[] = [
   { title: "Tax filing", status: "DONE", position: 0 },
 ];
 
-const METRICS = [
-  { name: "Sleep", unit: "hours", valueForDay: (i: number) => 6 + ((i * 7) % 5) * 0.5 },
-  { name: "Weight", unit: "kg", valueForDay: (i: number) => 72 - i * 0.05 + ((i * 3) % 4) * 0.1 },
-  { name: "Water", unit: "glasses", valueForDay: (i: number) => 5 + ((i * 5) % 5) },
-  { name: "Mood", unit: "1-5", valueForDay: (i: number) => 2 + ((i * 11) % 4) },
+const METRICS: {
+  name: string;
+  unit: string;
+  goalMin?: number;
+  valueForDay: (daysAgo: number) => number;
+}[] = [
+  { name: "Sleep", unit: "hours", goalMin: 7, valueForDay: (i) => 6 + ((i * 7) % 5) * 0.5 },
+  { name: "Weight", unit: "kg", valueForDay: (i) => 72 - i * 0.05 + ((i * 3) % 4) * 0.1 },
+  { name: "Water", unit: "glasses", goalMin: 8, valueForDay: (i) => 5 + ((i * 5) % 5) },
+  { name: "Mood", unit: "1-5", valueForDay: (i) => 2 + ((i * 11) % 4) },
 ];
 
 /**
@@ -194,6 +204,100 @@ function buildRecurringRules(userId: string, today: CalendarDate, categoryIds: C
     rule("INCOME", "Salary", 150_000, nextMonthStart, "Monthly salary"),
     rule("EXPENSE", "Rent", 25_000, addDays(nextMonthStart, 1), "Flat rent"),
   ];
+}
+
+/** Three workouts a week. Weights are where the plan starts; they climb a little every week. */
+const GYM_PLAN: {
+  name: string;
+  /** Days after Monday. */
+  dayOffset: number;
+  minutes: number;
+  lifts: { exercise: string; sets: number; reps: number; kilograms: number; weeklyGain: number }[];
+}[] = [
+  {
+    name: "Push day",
+    dayOffset: 0,
+    minutes: 55,
+    lifts: [
+      { exercise: "Bench press", sets: 4, reps: 8, kilograms: 50, weeklyGain: 1.25 },
+      { exercise: "Overhead press", sets: 3, reps: 8, kilograms: 30, weeklyGain: 0.5 },
+      { exercise: "Triceps pushdown", sets: 3, reps: 12, kilograms: 20, weeklyGain: 0.5 },
+    ],
+  },
+  {
+    name: "Pull day",
+    dayOffset: 2,
+    minutes: 50,
+    lifts: [
+      { exercise: "Deadlift", sets: 3, reps: 5, kilograms: 80, weeklyGain: 2.5 },
+      { exercise: "Barbell row", sets: 3, reps: 8, kilograms: 45, weeklyGain: 1 },
+      { exercise: "Biceps curl", sets: 3, reps: 10, kilograms: 12, weeklyGain: 0.25 },
+    ],
+  },
+  {
+    name: "Leg day",
+    dayOffset: 4,
+    minutes: 60,
+    lifts: [
+      { exercise: "Squat", sets: 4, reps: 6, kilograms: 65, weeklyGain: 2 },
+      { exercise: "Calf raise", sets: 3, reps: 15, kilograms: 40, weeklyGain: 1 },
+    ],
+  },
+];
+
+async function seedGym(prisma: PrismaClient, userId: string, today: CalendarDate): Promise<void> {
+  await prisma.exercise.createMany({
+    data: DEFAULT_EXERCISES.map((exercise) => ({ userId, ...exercise })),
+  });
+  const exercises = await prisma.exercise.findMany({ where: { userId } });
+  const exerciseIds = new Map(exercises.map((exercise) => [exercise.name, exercise.id]));
+  const exerciseId = (name: string) => {
+    const id = exerciseIds.get(name);
+    if (!id) throw new Error(`Seed exercise missing: ${name}`);
+    return id;
+  };
+
+  for (const { name, lifts } of GYM_PLAN) {
+    await prisma.workoutTemplate.create({
+      data: {
+        userId,
+        name,
+        exercises: {
+          create: lifts.map((lift, position) => ({
+            exerciseId: exerciseId(lift.exercise),
+            setCount: lift.sets,
+            position,
+          })),
+        },
+      },
+    });
+  }
+
+  const firstMonday = addDays(startOfWeek(today), -(GYM_WEEKS - 1) * DAYS_PER_WEEK);
+  for (let week = 0; week < GYM_WEEKS; week++) {
+    for (const [index, { name, dayOffset, minutes, lifts }] of GYM_PLAN.entries()) {
+      const date = addDays(firstMonday, week * DAYS_PER_WEEK + dayOffset);
+      // Miss one now and then, as people do, and never train in the future.
+      if (date > today || (week * GYM_PLAN.length + index) % 8 === 5) continue;
+      const sets = lifts.flatMap((lift) =>
+        Array.from({ length: lift.sets }, () => ({
+          userId,
+          exerciseId: exerciseId(lift.exercise),
+          reps: lift.reps,
+          weightGrams: (lift.kilograms + week * lift.weeklyGain) * GRAMS_PER_KILOGRAM,
+        })),
+      );
+      await prisma.workout.create({
+        data: {
+          userId,
+          date: toDateColumn(date),
+          name,
+          minutes: minutes + (week % 3) * 5,
+          sets: { createMany: { data: sets.map((set, position) => ({ ...set, position })) } },
+        },
+      });
+    }
+  }
 }
 
 export async function seedDemoData(
@@ -250,9 +354,16 @@ export async function seedDemoData(
     data: PROJECTS.map((project) => ({ userId: user.id, ...project })),
   });
 
+  await seedGym(prisma, user.id, today);
+
   for (const definition of METRICS) {
     const metric = await prisma.metric.create({
-      data: { userId: user.id, name: definition.name, unit: definition.unit },
+      data: {
+        userId: user.id,
+        name: definition.name,
+        unit: definition.unit,
+        goalMin: definition.goalMin ?? null,
+      },
     });
     await prisma.metricEntry.createMany({
       data: Array.from({ length: METRIC_DAYS }, (_, daysAgo) => ({
