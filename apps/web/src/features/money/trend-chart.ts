@@ -1,3 +1,4 @@
+import { niceStep } from "@/lib/bar-chart";
 import type { MonthTotals } from "./types";
 
 /** Bars never grow wider than this, however few months are shown (thin marks read better). */
@@ -8,10 +9,6 @@ const BAR_SHARE_OF_BAND = 0.3;
 const PAIR_GAP = 2;
 /** Radius of a bar's top corners; the baseline end stays square. */
 const BAR_RADIUS = 4;
-/** Aim for about this many gridlines between the lowest and highest value. */
-const TARGET_TICK_COUNT = 4;
-const NICE_STEPS = [1, 2, 5, 10] as const;
-const DECIMAL_BASE = 10;
 
 export interface ChartSize {
   width: number;
@@ -42,17 +39,6 @@ export interface MoneyTrendChart {
   baselineY: number;
   /** Gridline values (minor units) and their y, lowest first. */
   ticks: { value: number; y: number }[];
-}
-
-/**
- * The smallest 1, 2 or 5 × 10ⁿ step that splits `span` into at most TARGET_TICK_COUNT parts.
- * Never below one minor unit, since amounts are whole minor units.
- */
-export function niceStep(span: number): number {
-  const rough = Math.max(span / TARGET_TICK_COUNT, 1);
-  const magnitude = DECIMAL_BASE ** Math.floor(Math.log10(rough));
-  const step = NICE_STEPS.find((candidate) => candidate * magnitude >= rough) ?? DECIMAL_BASE;
-  return step * magnitude;
 }
 
 /** The value range the axis covers: always includes zero, widened to whole steps. */

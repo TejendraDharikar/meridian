@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildMoneyTrendChart, niceStep, toBarPath, toNetPath } from "@/features/money/trend-chart";
+import { buildMoneyTrendChart, toBarPath, toNetPath } from "@/features/money/trend-chart";
+import { niceStep } from "@/lib/bar-chart";
 import type { MonthTotals } from "@/features/money/types";
 
 const SIZE = { width: 300, height: 100 };
