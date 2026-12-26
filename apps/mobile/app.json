@@ -10,6 +10,7 @@
     "backgroundColor": "#edf1f4",
     "android": {
       "package": "app.meridian.mobile",
+      "permissions": ["android.permission.VIBRATE"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0d1b2a"

@@ -8,7 +8,7 @@ function changes(count: number): string {
   return count === 1 ? "1 change" : `${count} changes`;
 }
 
-/** How many of Today's and Money's changes are still on their way to the server (ADR 0028). */
+/** How many of Today's, Money's and Gym's changes are still on their way to the server (ADR 0028). */
 function WaitingSavesStatus() {
   const colors = useColors();
   const count = useWaitingSaveCount();

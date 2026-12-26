@@ -1,4 +1,5 @@
 import type { MutationOptions, QueryClient } from "@tanstack/react-query";
+import { workoutWrites } from "@/features/gym/workout-writes";
 import { transactionWrites } from "@/features/money/transaction-writes";
 import { activityWrites } from "@/features/today/activity-writes";
 import type { ApiClient } from "@/lib/api-client";
@@ -23,4 +24,5 @@ export function registerOfflineWrites(api: ApiClient, queryClient: QueryClient):
   register(queryClient, transactions.create);
   register(queryClient, transactions.update);
   register(queryClient, transactions.delete);
+  register(queryClient, workoutWrites(api, queryClient).create);
 }
