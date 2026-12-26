@@ -193,7 +193,8 @@ export function WorkoutEditor(props: WorkoutEditorProps) {
         exercises={exercises}
         chosenIds={new Set(draft.exercises.map((exercise) => exercise.exerciseId))}
         onPick={(exerciseId) => {
-          onChange((current) => addExercise(current, exerciseId));
+          const added = exerciseById.get(exerciseId);
+          if (added) onChange((current) => addExercise(current, added));
         }}
       />
       <TextAreaField

@@ -7,6 +7,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { RowActions } from "@/components/ui/row-actions";
 import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { useDeleteTemplate, useWorkoutTemplates } from "../api/use-gym";
+import { withUsualPlans } from "../exercise-plan";
 import type { Exercise, WorkoutTemplate } from "../types";
 import { formatPlan } from "../units";
 import { TemplateForm } from "./template-form";
@@ -104,17 +105,18 @@ export function StartWorkout({ exercises, onStart }: StartWorkoutProps) {
         </div>
       );
     }
+    const complete = withUsualPlans(template, exerciseById);
     return (
       <TemplateCard
         template={template}
-        exercises={template.exercises.flatMap((planned) => {
+        exercises={complete.exercises.flatMap((planned) => {
           const exercise = exerciseById.get(planned.exerciseId);
           return exercise
             ? [{ name: exercise.name, plan: formatPlan(planned, exercise.kind) }]
             : [];
         })}
         onStart={() => {
-          onStart(template);
+          onStart(complete);
         }}
         onEdit={() => {
           setOpen({ kind: "edit", templateId: template.id });

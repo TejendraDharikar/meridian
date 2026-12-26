@@ -7,12 +7,11 @@ import { TEXT_BUTTON_CLASSES } from "@/components/ui/row-actions";
 import { TextField } from "@/components/ui/text-field";
 import { getProblemMessage } from "@/lib/problem";
 import { useCreateTemplate, useReplaceTemplate } from "../api/use-gym";
+import { usualPlan } from "../exercise-plan";
 import type { Exercise, TemplateExercise, WorkoutTemplate } from "../types";
-import { formatClock, parseClock, parseReps } from "../units";
-import { MAX_EXERCISES, MAX_SETS_PER_EXERCISE, MAX_WORKOUT_NAME_LENGTH } from "../workout-draft";
+import { formatClock, MAX_SETS_PER_EXERCISE, parseClock, parseReps } from "../units";
+import { MAX_EXERCISES, MAX_WORKOUT_NAME_LENGTH } from "../workout-draft";
 import { ExercisePicker } from "./exercise-picker";
-
-const DEFAULT_SET_COUNT = 3;
 
 interface TemplateFormProps {
   exercises: readonly Exercise[];
@@ -235,7 +234,8 @@ export function TemplateForm({ exercises, template, onClose }: TemplateFormProps
           exercises={exercises}
           chosenIds={new Set(chosen.map((item) => item.exerciseId))}
           onPick={(exerciseId) => {
-            setChosen([...chosen, { exerciseId, setCount: DEFAULT_SET_COUNT, reps: "", time: "" }]);
+            const added = exerciseById.get(exerciseId);
+            if (added) setChosen([...chosen, toRow(usualPlan(added))]);
           }}
         />
       ) : null}

@@ -2,8 +2,10 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type { CalendarDate } from "@/lib/calendar-date";
 import type { Exercise, Workout, WorkoutDetails, WorkoutTemplate } from "./types";
+import { usualPlan } from "./exercise-plan";
 import {
   formatClock,
+  MAX_SETS_PER_EXERCISE,
   parseSetFields,
   type SetFields,
   SECONDS_PER_MINUTE,
@@ -14,9 +16,7 @@ import {
 const MS_PER_MINUTE = 60_000;
 const MS_PER_SECOND = 1000;
 const MINUTES_PER_DAY = 1440;
-const DEFAULT_SET_COUNT = 3;
 export const DEFAULT_REST_SECONDS = 90;
-export const MAX_SETS_PER_EXERCISE = 50;
 export const MAX_EXERCISES = 30;
 export const MAX_WORKOUT_NAME_LENGTH = 80;
 export const MAX_NOTES_LENGTH = 1000;
@@ -150,19 +150,16 @@ function withSets(
   };
 }
 
-export function addExercise(draft: WorkoutDraft, exerciseId: string): WorkoutDraft {
+/** Adds an exercise with its usual sets, reps and time. */
+export function addExercise(draft: WorkoutDraft, added: Exercise): WorkoutDraft {
+  const { exerciseId, setCount, targetReps, targetSeconds } = usualPlan(added);
   const isListed = draft.exercises.some((exercise) => exercise.exerciseId === exerciseId);
   if (isListed || draft.exercises.length >= MAX_EXERCISES) return draft;
   return {
     ...draft,
     exercises: [
       ...draft.exercises,
-      {
-        exerciseId,
-        targetReps: null,
-        targetSeconds: null,
-        sets: blankSets(DEFAULT_SET_COUNT),
-      },
+      { exerciseId, targetReps, targetSeconds, sets: blankSets(setCount) },
     ],
   };
 }

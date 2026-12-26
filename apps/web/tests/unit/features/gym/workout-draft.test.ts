@@ -36,7 +36,7 @@ function keyOf(draft: WorkoutDraft, exerciseId: string, index: number): string {
 }
 
 function benchDraft(): WorkoutDraft {
-  return addExercise(startDraft("2026-11-28", NOW), bench.id);
+  return addExercise(startDraft("2026-11-28", NOW), bench);
 }
 
 describe("workout draft", () => {
@@ -53,7 +53,7 @@ describe("workout draft", () => {
   });
 
   it("adds an exercise once, and adds and removes sets", () => {
-    let draft = addExercise(benchDraft(), bench.id);
+    let draft = addExercise(benchDraft(), bench);
     expect(draft.exercises).toHaveLength(1);
 
     draft = addSet(draft, bench.id);
@@ -90,7 +90,7 @@ describe("workout draft", () => {
   });
 
   it("saves only ticked sets and exercises that have one", () => {
-    let draft = addExercise(benchDraft(), row.id);
+    let draft = addExercise(benchDraft(), row);
     draft = changeSet(draft, bench.id, keyOf(draft, bench.id, 0), {
       amount: "8",
       load: "60",

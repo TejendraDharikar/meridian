@@ -290,6 +290,32 @@ describe("GymScreen: progress and exercises", () => {
     expect(await screen.findByText(/Not trained yet/)).toBeInTheDocument();
   });
 
+  it("keeps an exercise's usual sets and reps, and starts a workout with them", async () => {
+    useFakeGymApi({ exercises: [bench, squat] });
+    renderWithProviders(<GymScreen />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("radio", { name: "Exercises" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Bench press" }));
+    const form = within(screen.getByRole("form", { name: "Edit Bench press" }));
+
+    await user.type(form.getByLabelText("Sets"), "4");
+    await user.type(form.getByLabelText("Reps"), "0");
+    await user.click(form.getByRole("button", { name: "Save exercise" }));
+    expect(form.getByText("Enter 1 to 1000")).toBeInTheDocument();
+
+    await user.clear(form.getByLabelText("Reps"));
+    await user.type(form.getByLabelText("Reps"), "8");
+    await user.click(form.getByRole("button", { name: "Save exercise" }));
+    expect(await screen.findByText(/4 × 8/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("radio", { name: "Train" }));
+    await user.click(await screen.findByRole("button", { name: "Start empty workout" }));
+    await user.selectOptions(screen.getByLabelText("Add an exercise"), "Bench press");
+    expect(
+      await screen.findAllByRole("checkbox", { name: /^Bench press set \d+ done$/ }),
+    ).toHaveLength(4);
+  });
+
   it("says why an exercise in use cannot be deleted", async () => {
     useFakeGymApi({ exercises: [bench, squat], usedExerciseIds: [bench.id] });
     renderWithProviders(<GymScreen />);

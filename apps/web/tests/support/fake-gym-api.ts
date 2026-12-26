@@ -13,6 +13,7 @@ import { makeWorkout } from "./gym-fixtures";
 import { server } from "./msw-server";
 
 type CreateWorkoutRequest = components["schemas"]["CreateWorkoutRequest"];
+type UpdateExerciseRequest = components["schemas"]["UpdateExerciseRequest"];
 
 interface FakeGymOptions {
   exercises?: Exercise[];
@@ -46,6 +47,18 @@ export function useFakeGymApi(options: FakeGymOptions = {}) {
   server.use(
     http.get(apiUrl("/v1/me"), () => HttpResponse.json(TEST_USER)),
     http.get(apiUrl("/v1/exercises"), () => HttpResponse.json({ items: state.exercises })),
+    http.patch<{ id: string }, UpdateExerciseRequest>(
+      apiUrl("/v1/exercises/:id"),
+      async ({ params, request }) => {
+        const existing = state.exercises.find((exercise) => exercise.id === params.id);
+        if (!existing) return new HttpResponse(null, { status: 404 });
+        const updated = { ...existing, ...(await request.json()) };
+        state.exercises = state.exercises.map((exercise) =>
+          exercise.id === updated.id ? updated : exercise,
+        );
+        return HttpResponse.json(updated);
+      },
+    ),
     http.delete(apiUrl("/v1/exercises/:id"), ({ params }) => {
       if (usedExerciseIds.includes(String(params.id))) {
         return HttpResponse.json(

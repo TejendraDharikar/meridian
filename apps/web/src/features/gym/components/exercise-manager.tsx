@@ -9,6 +9,13 @@ import { SelectField } from "@/components/ui/select-field";
 import { TextField } from "@/components/ui/text-field";
 import { getProblemMessage } from "@/lib/problem";
 import { useCreateExercise, useDeleteExercise, useUpdateExercise } from "../api/use-gym";
+import {
+  DEFAULT_SET_COUNT,
+  describeUsualPlan,
+  parsePlanFields,
+  type PlanFields,
+  toPlanFields,
+} from "../exercise-plan";
 import type { Exercise, ExerciseKind, MuscleGroup } from "../types";
 import { EXERCISE_KIND_LABELS, MUSCLE_GROUP_LABELS } from "../units";
 
@@ -44,6 +51,62 @@ function ChoiceField<Value extends string>(props: ChoiceFieldProps<Value>) {
   );
 }
 
+interface PlanFieldsProps {
+  kind: ExerciseKind;
+  fields: PlanFields;
+  errors: Partial<Record<keyof PlanFields, string>>;
+  onChange: (changes: Partial<PlanFields>) => void;
+}
+
+/** What is usually done, which workouts and templates then start with. */
+function UsualSets({ kind, fields, errors, onChange }: PlanFieldsProps) {
+  const isCardio = kind === "CARDIO";
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="font-semibold">Usual sets (optional)</legend>
+      <p className="text-sm text-ink/75">
+        Workouts and templates start with these, so you do not type them again.
+      </p>
+      <div className={`grid gap-3 ${isCardio ? "grid-cols-2" : "grid-cols-3"}`}>
+        <TextField
+          label="Sets"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder={String(DEFAULT_SET_COUNT)}
+          value={fields.sets}
+          error={errors.sets}
+          onChange={(event) => {
+            onChange({ sets: event.target.value });
+          }}
+        />
+        {isCardio ? null : (
+          <TextField
+            label="Reps"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="10"
+            value={fields.reps}
+            error={errors.reps}
+            onChange={(event) => {
+              onChange({ reps: event.target.value });
+            }}
+          />
+        )}
+        <TextField
+          label="Time"
+          autoComplete="off"
+          placeholder={isCardio ? "20:00" : "0:45"}
+          value={fields.time}
+          error={errors.time}
+          onChange={(event) => {
+            onChange({ time: event.target.value });
+          }}
+        />
+      </div>
+    </fieldset>
+  );
+}
+
 /** Adds an exercise, or edits one. The kind is fixed once saved (ADR 0030). */
 function ExerciseForm({
   exercise,
@@ -53,15 +116,19 @@ function ExerciseForm({
   const updateExercise = useUpdateExercise();
   const save = exercise ? updateExercise : createExercise;
   const [name, setName] = useState(exercise?.name ?? "");
-  const [kind, setKind] = useState<ExerciseKind>("STRENGTH");
+  const [kind, setKind] = useState<ExerciseKind>(exercise?.kind ?? "STRENGTH");
   const [muscleGroup, setMuscleGroup] = useState<MuscleGroup>(exercise?.muscleGroup ?? "CHEST");
   const [isNameMissing, setIsNameMissing] = useState(false);
+  const [plan, setPlan] = useState(() => toPlanFields(exercise));
+  const [planErrors, setPlanErrors] = useState<PlanFieldsProps["errors"]>({});
 
   const submit = () => {
     const trimmed = name.trim();
     setIsNameMissing(trimmed === "");
-    if (trimmed === "") return;
-    const body = { name: trimmed, muscleGroup };
+    const parsed = parsePlanFields(plan, kind);
+    setPlanErrors(parsed.ok ? {} : parsed.wrong);
+    if (trimmed === "" || !parsed.ok) return;
+    const body = { name: trimmed, muscleGroup, ...parsed.targets };
     if (exercise) {
       updateExercise.mutate(
         { params: { path: { exerciseId: exercise.id } }, body },
@@ -109,6 +176,14 @@ function ExerciseForm({
           onChange={setMuscleGroup}
         />
       </div>
+      <UsualSets
+        kind={kind}
+        fields={plan}
+        errors={planErrors}
+        onChange={(changes) => {
+          setPlan((current) => ({ ...current, ...changes }));
+        }}
+      />
       {save.isError ? (
         <FormAlert>{getProblemMessage(save.error, "Could not save. Please try again.")}</FormAlert>
       ) : null}
@@ -153,12 +228,14 @@ function ExerciseRow({ exercise }: Readonly<{ exercise: Exercise }>): ReactNode 
       </DeleteConfirmation>
     );
   }
+  const usual = describeUsualPlan(exercise);
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3">
       <div>
         <p className="font-semibold break-words">{exercise.name}</p>
         <p className="text-sm text-ink/75">
           {MUSCLE_GROUP_LABELS[exercise.muscleGroup]} · {EXERCISE_KIND_LABELS[exercise.kind]}
+          {usual ? <span className="font-semibold text-accent-strong"> · {usual}</span> : null}
         </p>
       </div>
       <RowActions
@@ -175,7 +252,7 @@ function ExerciseRow({ exercise }: Readonly<{ exercise: Exercise }>): ReactNode 
   );
 }
 
-/** The user's exercises: add, rename, regroup and delete. */
+/** The user's exercises: add, change, plan and delete. */
 export function ExerciseManager({ exercises }: Readonly<{ exercises: readonly Exercise[] }>) {
   const [isAdding, setIsAdding] = useState(false);
   return (

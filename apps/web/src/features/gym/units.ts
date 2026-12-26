@@ -7,6 +7,7 @@ export const SECONDS_PER_MINUTE = 60;
 const DISPLAY_LOCALE = "en-GB";
 // Mirror WorkoutSet in openapi.yaml; the API enforces them too.
 const MAX_REPS = 1000;
+export const MAX_SETS_PER_EXERCISE = 50;
 const MAX_WEIGHT_GRAMS = 1_000_000;
 const MAX_DURATION_SECONDS = 86_400;
 const MAX_DISTANCE_METERS = 1_000_000;
