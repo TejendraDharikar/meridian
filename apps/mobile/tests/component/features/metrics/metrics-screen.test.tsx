@@ -51,6 +51,16 @@ afterEach(() => {
 });
 
 describe("Metrics: logging", () => {
+  it("does not ask for a weight logged this week, or call it a streak", async () => {
+    const weight = makeMetric({ name: "Weight", unit: "kg" });
+    const entries = [makeEntry({ metricId: weight.id, date: YESTERDAY, value: 77 })];
+    await renderMetrics(createFakeMetrics({ metrics: [weight], entries }));
+
+    expect(await screen.findByText("Nothing to log")).toBeOnTheScreen();
+    expect(await screen.findByText("77 kg")).toBeOnTheScreen();
+    expect(screen.queryByText(/streak/)).not.toBeOnTheScreen();
+  });
+
   it("logs today's value, extends the streak and celebrates the goal", async () => {
     const fake = fakeSleep();
     const { user } = await renderMetrics(fake);

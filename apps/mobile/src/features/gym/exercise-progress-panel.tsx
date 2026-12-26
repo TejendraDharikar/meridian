@@ -5,12 +5,20 @@ import { Card } from "@/components/card";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
 import { TextButton } from "@/components/text-button";
+import { useBodyWeight } from "@/features/body/use-body-metrics";
+import type { CalendarDate } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { ExerciseChooser } from "./exercise-chooser";
 import { measureFor, workoutBars } from "./progress-charts";
 import type { Exercise, ExerciseRecords } from "./types";
-import { formatDistance, formatSeconds, formatVolume, formatWeight } from "./units";
+import {
+  formatDistance,
+  formatSeconds,
+  formatVolume,
+  formatWeight,
+  GRAMS_PER_KILOGRAM,
+} from "./units";
 import { useExerciseProgress } from "./use-gym";
 
 const LOAD_FAILED = "Could not load this exercise. Pull down to try again.";
@@ -28,25 +36,41 @@ const RECORDS: readonly {
   { key: "longestSeconds", label: "Longest", format: formatSeconds },
 ];
 
-function RecordList({ records }: Readonly<{ records: ExerciseRecords }>) {
+function RecordRow({ label, value }: Readonly<{ label: string; value: string }>) {
   const colors = useColors();
-  return RECORDS.map(({ key, label, format }) => {
-    const value = records[key];
-    return value === null ? null : (
-      <View
-        key={key}
-        accessible
-        accessibilityLabel={`${label} ${format(value)}`}
-        style={styles.record}
-      >
-        <Text style={{ color: colors.inkMuted }}>{label}</Text>
-        <Text style={[styles.value, { color: colors.ink }]}>{format(value)}</Text>
-      </View>
-    );
-  });
+  return (
+    <View accessible accessibilityLabel={`${label} ${value}`} style={styles.record}>
+      <Text style={{ color: colors.inkMuted }}>{label}</Text>
+      <Text style={[styles.value, { color: colors.ink }]}>{value}</Text>
+    </View>
+  );
 }
 
-function LoadedProgress({ exercise }: Readonly<{ exercise: Exercise }>) {
+function RecordList({
+  records,
+  bodyWeightKg,
+}: Readonly<{ records: ExerciseRecords; bodyWeightKg: number | undefined }>) {
+  const { bestOneRepMaxGrams } = records;
+  return (
+    <>
+      {RECORDS.map(({ key, label, format }) => {
+        const value = records[key];
+        return value === null ? null : <RecordRow key={key} label={label} value={format(value)} />;
+      })}
+      {bestOneRepMaxGrams !== null && bodyWeightKg !== undefined ? (
+        <RecordRow
+          label="One-rep max for your weight"
+          value={`${(bestOneRepMaxGrams / GRAMS_PER_KILOGRAM / bodyWeightKg).toFixed(2)}×`}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function LoadedProgress({
+  exercise,
+  bodyWeightKg,
+}: Readonly<{ exercise: Exercise; bodyWeightKg: number | undefined }>) {
   const colors = useColors();
   const { data, error } = useExerciseProgress(exercise.id);
   if (!data) {
@@ -66,7 +90,11 @@ function LoadedProgress({ exercise }: Readonly<{ exercise: Exercise }>) {
   const measure = measureFor(exercise, data.points);
   return (
     <>
-      <RecordList records={data.records} />
+      <RecordList
+        records={data.records}
+        // Weight on a bodyweight exercise is extra, so comparing only that would mislead.
+        bodyWeightKg={exercise.kind === "STRENGTH" ? bodyWeightKg : undefined}
+      />
       <Text style={[styles.value, { color: colors.ink }]}>{measure.title}</Text>
       <BarChart
         title={`${exercise.name}: ${measure.title.toLowerCase()}`}
@@ -79,7 +107,11 @@ function LoadedProgress({ exercise }: Readonly<{ exercise: Exercise }>) {
 }
 
 /** Records and a bar per workout for one exercise. */
-export function ExerciseProgressPanel({ exercises }: Readonly<{ exercises: readonly Exercise[] }>) {
+export function ExerciseProgressPanel({
+  exercises,
+  today,
+}: Readonly<{ exercises: readonly Exercise[]; today: CalendarDate }>) {
+  const bodyWeightKg = useBodyWeight(today);
   const [chosenId, setChosenId] = useState<string>();
   const [isChoosing, setIsChoosing] = useState(false);
   // Falls back to the first exercise, also after the chosen one is deleted.
@@ -109,7 +141,7 @@ export function ExerciseProgressPanel({ exercises }: Readonly<{ exercises: reado
           }}
         />
       ) : null}
-      <LoadedProgress key={exercise.id} exercise={exercise} />
+      <LoadedProgress key={exercise.id} exercise={exercise} bodyWeightKg={bodyWeightKg} />
     </Card>
   );
 }

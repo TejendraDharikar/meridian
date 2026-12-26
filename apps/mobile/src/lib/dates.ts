@@ -36,6 +36,15 @@ function toUtcDate(date: CalendarDate): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }
 
+const CALENDAR_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** True for a real `YYYY-MM-DD` day, so not for `2026-02-30`. */
+export function isCalendarDate(value: string): boolean {
+  if (!CALENDAR_DATE_PATTERN.test(value)) return false;
+  const parsed = toUtcDate(value);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 export function addDays(date: CalendarDate, days: number): CalendarDate {
   return new Date(toUtcDate(date).getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
 }

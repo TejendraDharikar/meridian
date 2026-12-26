@@ -63,6 +63,7 @@ describe("TodayScreen", () => {
       session: makeSession(),
       answer: (request) => {
         if (request.path === "/v1/me") return json(USER);
+        if (request.path === "/v1/metrics") return json({ items: [], nextCursor: null });
         const title = request.query.get("date") === yesterday ? "Yesterday's run" : "Read";
         return json({ items: [makeActivity({ title, minutes: 0 })], nextCursor: null });
       },

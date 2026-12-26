@@ -12,6 +12,11 @@ export interface MetricPresetGroup {
 
 const RATING = "1-5";
 
+/** The Body page finds its values by these names, which are unique per user (ADR 0040). */
+export const WEIGHT_NAME = "Weight";
+export const WAIST_NAME = "Waist";
+export const MEASUREMENT_NAMES = [WAIST_NAME, "Chest", "Hips", "Upper arm", "Thigh"] as const;
+
 function preset(
   name: string,
   unit: string,
@@ -20,6 +25,11 @@ function preset(
   return { name, unit, goalMin: goal.atLeast ?? null, goalMax: goal.atMost ?? null };
 }
 
+export const WEIGHT_PRESET = preset(WEIGHT_NAME, "kg");
+export const MEASUREMENT_PRESETS: readonly MetricPreset[] = MEASUREMENT_NAMES.map((name) =>
+  preset(name, "cm"),
+);
+
 /**
  * The library. Numbers that depend on the person, such as weight or calories, come without a goal.
  */
@@ -27,12 +37,13 @@ export const METRIC_PRESET_GROUPS: readonly MetricPresetGroup[] = [
   {
     name: "Body",
     presets: [
-      preset("Weight", "kg"),
+      WEIGHT_PRESET,
       preset("Body fat", "%"),
       preset("Resting heart rate", "bpm"),
       preset("Steps", "steps", { atLeast: 8000 }),
     ],
   },
+  { name: "Measurements", presets: MEASUREMENT_PRESETS },
   {
     name: "Health",
     presets: [

@@ -17,6 +17,7 @@ const SAVE_WAIT_MS = 1500;
 
 function api(request: SentRequest) {
   if (request.path === "/v1/me") return json(USER);
+  if (request.path === "/v1/metrics") return json({ items: [], nextCursor: null });
   return json({ items: [makeActivity({ title: "Run", minutes: 30 })], nextCursor: null });
 }
 

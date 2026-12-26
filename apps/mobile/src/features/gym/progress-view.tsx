@@ -5,6 +5,7 @@ import { Card } from "@/components/card";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
+import type { CalendarDate } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { ExerciseProgressPanel } from "./exercise-progress-panel";
@@ -95,7 +96,10 @@ function TrainingTrend({ trend }: Readonly<{ trend: GymTrend }>) {
 }
 
 /** The Progress view: weekly charts, then one exercise's records and progress. */
-export function ProgressView({ exercises }: Readonly<{ exercises: readonly Exercise[] }>) {
+export function ProgressView({
+  exercises,
+  today,
+}: Readonly<{ exercises: readonly Exercise[]; today: CalendarDate }>) {
   const colors = useColors();
   const [length, setLength] = useState<LengthChoice>("8");
   const trend = useGymTrend(LENGTH_BY_CHOICE[length]);
@@ -111,7 +115,7 @@ export function ProgressView({ exercises }: Readonly<{ exercises: readonly Exerc
       {trend.isPending ? <Text style={{ color: colors.inkMuted }}>Loading…</Text> : null}
       {trend.data ? <TrainingTrend trend={trend.data} /> : null}
       <Heading>Exercise progress</Heading>
-      <ExerciseProgressPanel exercises={exercises} />
+      <ExerciseProgressPanel exercises={exercises} today={today} />
     </View>
   );
 }

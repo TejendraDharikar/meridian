@@ -1,7 +1,7 @@
 # ADR 0040: Body numbers come from metrics and a small profile
 
 - Status: Accepted
-- Date: 2026-12-28
+- Date: 2026-12-26
 - Builds on: [ADR 0010](0010-metric-entries-and-the-trend-chart.md), [ADR 0030](0030-gym-workouts-and-records.md)
 
 ## Context

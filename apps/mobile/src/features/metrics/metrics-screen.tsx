@@ -20,11 +20,16 @@ import { addDays, describeDay } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { AddMetric } from "./add-metric";
+import { countLogged } from "./log-cadence";
 import { MetricCard } from "./metric-card";
 import { firstLoadedDay, useInvalidateMetrics, useMetrics, useRecentEntries } from "./use-metrics";
 
 const LOAD_FAILED = "Could not load your metrics. Pull down to try again.";
 const VALUES_FAILED = "Some values could not be loaded. Pull down to try again.";
+
+function describeLogged({ done, total }: { done: number; total: number }): string {
+  return total === 0 ? "Nothing to log" : `${String(done)} of ${String(total)} logged`;
+}
 
 /** Metrics: a card each to log a day's value, today first; the arrows step to earlier days. */
 export function MetricsScreen() {
@@ -45,9 +50,7 @@ export function MetricsScreen() {
   );
   const invalidateMetrics = useInvalidateMetrics();
   const day = today ? addDays(today, -daysBack) : undefined;
-  const loggedCount = recent.filter(({ entries }) =>
-    entries?.some((entry) => entry.date === day),
-  ).length;
+  const logs = items.map((metric, index) => ({ metric, entries: recent[index]?.entries ?? [] }));
   const error = me.error ?? metrics.error;
   const isLoaded = metrics.data !== undefined && today !== undefined && day !== undefined;
 
@@ -96,7 +99,7 @@ export function MetricsScreen() {
                 }}
               />
               <Text style={[styles.progress, { color: colors.ink }]}>
-                {loggedCount} of {items.length} logged
+                {describeLogged(countLogged(logs, day))}
               </Text>
               {items.map((metric, index) => (
                 <MetricCard

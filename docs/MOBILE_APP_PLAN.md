@@ -143,7 +143,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 10. **Done:** Reminders ([ADR 0034](adr/0034-reminders-set-on-the-phone.md)), set on the phone and
     turned on under More: a daily one when nothing was logged, plans that start or end, and the end
     of a rest with the screen locked.
-11. Next: to be agreed with the owner.
+11. **Done:** Body ([ADR 0040](adr/0040-body-numbers-from-metrics.md)), a fourth view in Gym as on the
+    website: weight and measurements with their trends, a few personal details, and the numbers that
+    follow from them. Today asks for the weight once a week. Logging works offline; changing the
+    details needs a connection.
+12. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

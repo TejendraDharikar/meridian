@@ -12,6 +12,9 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
+import { BodyView } from "@/features/body/body-view";
+import { useInvalidateBodyProfile } from "@/features/body/use-body-profile";
+import { useInvalidateMetrics } from "@/features/metrics/use-metrics";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
 import { useRestAlarm } from "@/features/reminders/use-reminders";
 import { useToday } from "@/features/today/use-today";
@@ -33,16 +36,19 @@ const VIEW_CHOICES = [
   { value: "train", label: "Train" },
   { value: "progress", label: "Progress" },
   { value: "exercises", label: "Exercises" },
+  { value: "body", label: "Body" },
 ] as const;
 type GymView = (typeof VIEW_CHOICES)[number]["value"];
 
-/** Gym: train and look back, see progress in charts, and manage exercises. */
+/** Gym: train and look back, see progress in charts, manage exercises, and follow your body. */
 export function GymScreen() {
   const colors = useColors();
   const today = useToday();
   const exercises = useExercises();
   const trend = useGymTrend(WEEKS_FOR_STREAK);
   const invalidateGym = useInvalidateGym();
+  const invalidateMetrics = useInvalidateMetrics();
+  const invalidateBodyProfile = useInvalidateBodyProfile();
   const { draft, save, change } = useWorkoutDraft();
   useRestAlarm(draft === undefined ? undefined : (draft?.restEndsAt ?? null));
   const [view, setView] = useState<GymView>("train");
@@ -71,7 +77,11 @@ export function GymScreen() {
           refreshControl={
             <RefreshControl
               refreshing={exercises.isRefetching || trend.isRefetching}
-              onRefresh={() => void invalidateGym()}
+              onRefresh={() => {
+                void invalidateGym();
+                void invalidateMetrics();
+                void invalidateBodyProfile();
+              }}
             />
           }
         >
@@ -90,8 +100,11 @@ export function GymScreen() {
               onChangeDraft={change}
             />
           ) : null}
-          {isReady && view === "progress" ? <ProgressView exercises={exercises.data} /> : null}
+          {isReady && view === "progress" ? (
+            <ProgressView exercises={exercises.data} today={today} />
+          ) : null}
           {isReady && view === "exercises" ? <ExercisesView exercises={exercises.data} /> : null}
+          {isReady && view === "body" ? <BodyView today={today} /> : null}
           {isReady || error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}
         </ScrollView>
         {draft?.restEndsAt ? (

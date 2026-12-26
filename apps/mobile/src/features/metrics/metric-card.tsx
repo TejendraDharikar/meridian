@@ -9,15 +9,15 @@ import { type CalendarDate, describeDay } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { currentStreak, describeGoal, describeStreak } from "./goals";
-import { LogValue } from "./log-value";
+import { isLoggedDaily } from "./log-cadence";
+import { LogDay } from "./log-day";
 import { MetricForm } from "./metric-form";
 import { MetricHistory } from "./metric-history";
 import { describeChange, formatMetricValue, getLatestEntries } from "./metric-values";
 import type { Metric, MetricEntry } from "./types";
-import { useRemoveEntry, useSaveEntry } from "./use-entry-writes";
+import { useRemoveEntry } from "./use-entry-writes";
 import { useDeleteMetric, useUpdateMetric } from "./use-metrics";
 
-const SAVE_FAILED = "Could not save that value. Please try again.";
 const REMOVE_FAILED = "Could not remove that value. Please try again.";
 const DELETE_FAILED = "Could not delete the metric. Please try again.";
 
@@ -107,7 +107,6 @@ function MetricActions({
 export function MetricCard(props: Readonly<MetricCardProps>) {
   const { metric, entries, hasLoadError, day, today } = props;
   const colors = useColors();
-  const saveEntry = useSaveEntry(metric.id);
   const removeEntry = useRemoveEntry(metric.id);
   const updateMetric = useUpdateMetric(metric.id);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -133,7 +132,9 @@ export function MetricCard(props: Readonly<MetricCardProps>) {
   const { latest, previous } = getLatestEntries(
     (entries ?? []).filter((entry) => entry.date <= day),
   );
-  const streak = entries ? describeStreak(currentStreak(entries, today, metric)) : null;
+  // Days in a row only mean something for a metric that is logged every day.
+  const streak =
+    entries && isLoggedDaily(metric) ? describeStreak(currentStreak(entries, today, metric)) : null;
   const goalAndStreak = [describeGoal(metric, metric.unit), streak].filter((part) => part !== null);
   const dayName = describeDay(day, today);
 
@@ -171,20 +172,7 @@ export function MetricCard(props: Readonly<MetricCardProps>) {
       {goalAndStreak.length > 0 ? (
         <Text style={[styles.goal, { color: colors.inkMuted }]}>{goalAndStreak.join(" · ")}</Text>
       ) : null}
-      <LogValue
-        // A new field per day, so a half-typed value never lands on another day.
-        key={day}
-        metric={metric}
-        day={day}
-        today={today}
-        isSaving={saveEntry.isPending}
-        onSave={(value, callbacks) => {
-          saveEntry.save(day, value, callbacks);
-        }}
-      />
-      {saveEntry.isError ? (
-        <Notice message={requestErrorMessage(saveEntry.error, SAVE_FAILED)} />
-      ) : null}
+      <LogDay metric={metric} day={day} today={today} />
       {removeEntry.isError ? (
         <Notice message={requestErrorMessage(removeEntry.error, REMOVE_FAILED)} />
       ) : null}

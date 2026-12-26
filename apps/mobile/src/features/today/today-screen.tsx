@@ -5,6 +5,7 @@ import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
+import { WeighInCard } from "@/features/body/weigh-in-card";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
 import { addDays, describeDay } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
@@ -117,6 +118,7 @@ export function TodayScreen() {
             <OfflineNotice />
             <WaitingSaves />
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
+            {today && dayOffset === 0 ? <WeighInCard today={today} /> : null}
             {date && editing ? (
               <ActivityForm
                 // A new form per activity, so its fields start from that activity.
