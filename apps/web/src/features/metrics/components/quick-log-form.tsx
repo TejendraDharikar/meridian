@@ -11,7 +11,11 @@ import { entryValueSchema, type EntryValueValues } from "../schemas";
 import type { Metric } from "../types";
 
 /** Logs today's value in one step. The card updates before the server answers. */
-export function QuickLogForm({ metric, today }: Readonly<{ metric: Metric; today: CalendarDate }>) {
+export function QuickLogForm({
+  metric,
+  today,
+  onSaved,
+}: Readonly<{ metric: Metric; today: CalendarDate; onSaved?: (value: number) => void }>) {
   const saveEntry = useSaveEntry(metric.id, today);
   const {
     register,
@@ -27,7 +31,7 @@ export function QuickLogForm({ metric, today }: Readonly<{ metric: Metric; today
     const parsed = parseMetricValue(value);
     if (parsed === null) return;
     reset();
-    await saveEntry.save(today, parsed);
+    if (await saveEntry.save(today, parsed)) onSaved?.(parsed);
   });
 
   return (

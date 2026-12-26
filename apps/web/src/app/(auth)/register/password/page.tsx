@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { SignUpPasswordForm } from "@/features/auth/components/sign-up-steps";
 import { StepIndicator } from "@/features/auth/components/step-indicator";
 
-export const metadata: Metadata = { title: "Choose a password · Meridian" };
+export const metadata: Metadata = {
+  title: "Choose a password · Meridian",
+  robots: { index: false },
+};
 
 export default function RegisterPasswordPage() {
   return (

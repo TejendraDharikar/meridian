@@ -1,4 +1,5 @@
 import type { PrismaClient } from "../db/prisma-client.js";
+import { isUniqueConstraintViolation } from "../db/prisma-errors.js";
 import { type CalendarDate, fromDateColumn, toDateColumn } from "../lib/calendar-date.js";
 
 export interface ActivityRecord {
@@ -53,6 +54,12 @@ export interface ActivityRepository {
   ): Promise<ActivityRecord[]>;
   findById(userId: string, activityId: string): Promise<ActivityRecord | null>;
   create(userId: string, activity: NewActivity): Promise<ActivityRecord>;
+  /** Saves with a device-made ID; undefined when any activity already has that ID. */
+  createWithId(
+    userId: string,
+    id: string,
+    activity: NewActivity,
+  ): Promise<ActivityRecord | undefined>;
   /** Returns null when the activity does not exist for this user. */
   update(
     userId: string,
@@ -134,6 +141,24 @@ export class PrismaActivityRepository implements ActivityRepository {
       select: ACTIVITY_FIELDS,
     });
     return toActivityRecord(row);
+  }
+
+  async createWithId(
+    userId: string,
+    id: string,
+    activity: NewActivity,
+  ): Promise<ActivityRecord | undefined> {
+    try {
+      const row = await this.prisma.activity.create({
+        data: { ...activity, id, date: toDateColumn(activity.date), userId },
+        select: ACTIVITY_FIELDS,
+      });
+      return toActivityRecord(row);
+    } catch (error) {
+      // The ID is the only unique key an activity has, so this means the ID is taken.
+      if (isUniqueConstraintViolation(error)) return undefined;
+      throw error;
+    }
   }
 
   async update(

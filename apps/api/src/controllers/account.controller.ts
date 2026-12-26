@@ -1,10 +1,7 @@
 import type { Request, Response } from "express";
 import { getContractBody } from "../http/contract-types.js";
-import {
-  clearSessionCookies,
-  type SessionCookieConfig,
-  setSessionCookies,
-} from "../http/session-cookies.js";
+import { createClientSession } from "../http/client-session.js";
+import type { SessionCookieConfig } from "../http/session-cookies.js";
 import { getAuthenticatedUserId } from "../middleware/require-auth.js";
 import type { AccountService } from "../services/account.service.js";
 import { toUserResponse } from "./user-response.js";
@@ -26,6 +23,8 @@ export function createAccountController(
   account: AccountService,
   cookieConfig: SessionCookieConfig,
 ): AccountController {
+  const client = createClientSession(cookieConfig);
+
   return {
     changePassword: async (req, res) => {
       const { currentPassword, newPassword } = getContractBody<"changePassword">(req);
@@ -35,8 +34,7 @@ export function createAccountController(
         newPassword,
       );
       // The old session was ended with the others, so this device gets the new one.
-      setSessionCookies(res, session, cookieConfig);
-      res.json(toUserResponse(user));
+      client.sendSignedIn(req, res, toUserResponse(user), session);
     },
 
     requestEmailChange: async (req, res) => {
@@ -58,7 +56,7 @@ export function createAccountController(
     deleteAccount: async (req, res) => {
       const { password } = getContractBody<"deleteAccount">(req);
       await account.deleteAccount(getAuthenticatedUserId(req), password);
-      clearSessionCookies(res, cookieConfig);
+      client.clear(req, res);
       res.status(HTTP_NO_CONTENT).end();
     },
   };

@@ -24,15 +24,23 @@ describe("TokenService access tokens", () => {
     const { clock } = createClock("2026-11-28T10:00:00Z");
     const service = createService(clock);
 
-    const token = await service.issueAccessToken("user-1");
+    const { token } = await service.issueAccessToken("user-1");
 
     await expect(service.verifyAccessToken(token)).resolves.toBe("user-1");
+  });
+
+  it("reports when the token expires, rounded down to the second like the token itself", async () => {
+    const { clock } = createClock("2026-11-28T10:00:00.750Z");
+
+    const { expiresAt } = await createService(clock).issueAccessToken("user-1");
+
+    expect(expiresAt.toISOString()).toBe("2026-11-28T10:15:00.000Z");
   });
 
   it("rejects a token after it expires", async () => {
     const { clock, advanceSeconds } = createClock("2026-11-28T10:00:00Z");
     const service = createService(clock);
-    const token = await service.issueAccessToken("user-1");
+    const { token } = await service.issueAccessToken("user-1");
 
     advanceSeconds(TTL_SECONDS + 1);
 
@@ -41,7 +49,7 @@ describe("TokenService access tokens", () => {
 
   it("rejects a token signed with another secret", async () => {
     const { clock } = createClock("2026-11-28T10:00:00Z");
-    const forged = await createService(
+    const { token: forged } = await createService(
       clock,
       "another-secret-that-is-32-characters!!",
     ).issueAccessToken("user-1");

@@ -29,6 +29,8 @@
   --color-plan-upcoming: #3d5a80;
   --color-plan-upcoming-soft: #8fb0d8;
   --color-accent-soft: #3dd6c6;
+  /* In progress, for plans and projects. Its own token, so it stays teal inside every area. */
+  --color-plan-ongoing: #0b6a73;
   /* Project columns reuse the plan palette: pending is slate, ongoing teal, done grey. */
   /* Done plans: visible on both the dark hero and white surfaces. */
   --color-plan-done: #8d99ae;
@@ -36,10 +38,57 @@
   /* Money trend series. Checked for colour-blind separation and 3:1 against the surface. */
   --color-chart-income: #008c99;
   --color-chart-spent: #e76f51;
+  /* The slice of a ring that stands for several small ones. */
+  --color-chart-other: #66727f;
+  /* Pending projects in the ring on the dark hero; ongoing is accent-soft and done is highlight. */
+  --color-project-pending: #7aa2ff;
+
+  /* Muscle groups in the ring, in the order they were checked in for colour-blind readers. */
+  --color-muscle-chest: #257de0;
+  --color-muscle-back: #f47230;
+  --color-muscle-shoulders: #00b894;
+  --color-muscle-arms: #f2a600;
+  --color-muscle-legs: #ee7fac;
+  --color-muscle-core: #008a17;
+  --color-muscle-full-body: #6a4ce2;
+
+  /*
+   * Each area's own colour, for text, icons and tints. All are at least 4.5:1 on the surface, on the
+   * background and on their own 14% tint, in both themes (checked in area-colors.test.ts).
+   */
+  --color-area-today: #0b6a73;
+  --color-area-gym: #ad3f08;
+  --color-area-money: #17703a;
+  --color-area-insights: #6a3fc4;
+  --color-area-plans: #1f5cb8;
+  --color-area-projects: #ad2a70;
+  --color-area-metrics: #7d5200;
+  /*
+   * The far end of each area's hero card, the same in both themes. White text at 85% is 4.5:1 or
+   * more on a tile over the brightest part of the glow (checked in area-colors.test.ts).
+   */
+  --color-area-deep-today: #0a565f;
+  --color-area-deep-gym: #7a2f0a;
+  --color-area-deep-money: #14532d;
+  --color-area-deep-insights: #4a2a94;
+  --color-area-deep-plans: #1b4080;
+  --color-area-deep-projects: #7d1e50;
+  --color-area-deep-metrics: #5c3d06;
+  /* The colour of the area an element belongs to: set by the nearest `data-area` (below). */
+  --color-area: var(--color-area-today);
+  --color-area-deep: var(--color-area-deep-today);
 
   /* Timeline motion: bars grow from their start, rows rise in. Used with motion-safe: only. */
   --animate-bar-grow: bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-rise-in: rise-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Ticking something off: the box springs while a ring spreads out from it. */
+  --animate-tick: tick 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The soft light in the corner of a hero card, blooming once as the card arrives. */
+  --animate-bloom: bloom 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* A coin turning to face you: Today's ring, on arrival and when the last thing is ticked off. */
+  --animate-turn-in: turn-in 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* A piece of the home page's scene arriving from far away. */
+  --animate-fly-in: fly-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-pop-in: pop-in 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   /*
    * List rows: a short fade-and-rise when a row appears (added, or swapped into edit mode), and a
@@ -48,6 +97,40 @@
    */
   --animate-row-in: row-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-row-out: row-out 200ms ease-in forwards;
+
+  /* A period's content sliding in from the side it was reached from. */
+  --animate-slide-from-right: slide-from-right 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  --animate-slide-from-left: slide-from-left 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* One piece of confetti. Its direction and delay are set per piece in celebration.tsx. */
+  --animate-confetti: confetti 1100ms cubic-bezier(0.16, 0.8, 0.4, 1) both;
+
+  @keyframes slide-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+
+  @keyframes slide-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-28px);
+    }
+  }
+
+  @keyframes confetti {
+    from {
+      opacity: 1;
+      transform: translate(0, 0) rotate(0deg) scale(0.6);
+    }
+    70% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--confetti-x), var(--confetti-y)) rotate(420deg) scale(1);
+    }
+  }
 
   @keyframes bar-grow {
     from {
@@ -69,6 +152,15 @@
     }
   }
 
+  /* From the top edge and set back, so a section never reaches past the sides of the page. */
+  @keyframes stand-up {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) translate3d(0, 28px, -120px) rotateX(-8deg);
+      transform-origin: 50% 0;
+    }
+  }
+
   @keyframes row-in {
     from {
       opacity: 0;
@@ -80,6 +172,50 @@
     to {
       opacity: 0;
       transform: translateX(16px);
+    }
+  }
+
+  @keyframes tick {
+    from {
+      transform: perspective(200px) rotateY(180deg) scale(0.6);
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent) 50%, transparent);
+    }
+    to {
+      transform: perspective(200px) rotateY(0) scale(1);
+      box-shadow: 0 0 0 12px transparent;
+    }
+  }
+
+  @keyframes turn-in {
+    from {
+      transform: perspective(700px) rotateY(-150deg) scale(0.85);
+    }
+  }
+
+  @keyframes fly-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 80px, -500px) rotateX(50deg);
+    }
+  }
+
+  @keyframes reveal-3d {
+    from {
+      opacity: 0.2;
+      transform: perspective(900px) translateY(60px) rotateX(-25deg);
+    }
+  }
+
+  @keyframes scene-turn {
+    to {
+      transform: rotateX(28deg) rotateY(-22deg);
+    }
+  }
+
+  @keyframes bloom {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
     }
   }
 
@@ -113,11 +249,173 @@
     --color-danger-strong: #ffb4ab;
     /* 11:1 on surface, 8.6:1 on its own 12% tint. */
     --color-warning: #ffc46b;
+    --color-plan-ongoing: #5fe0d2;
     --color-plan-upcoming: #9dbbe0;
     --color-plan-upcoming-soft: #c3d6ee;
+    --color-area-today: #5fe0d2;
+    --color-area-gym: #ffa268;
+    --color-area-money: #74dc92;
+    --color-area-insights: #bba6ff;
+    --color-area-plans: #8fbcff;
+    --color-area-projects: #ff9ccb;
+    --color-area-metrics: #ffce6b;
     --color-chart-income: #1aa596;
     --color-chart-spent: #e46a43;
+    --color-chart-other: #7c8896;
+    --color-muscle-chest: #338ced;
+    --color-muscle-back: #e76624;
+    --color-muscle-shoulders: #00a888;
+    --color-muscle-arms: #d28e05;
+    --color-muscle-legs: #e24d8b;
+    --color-muscle-core: #0aac23;
+    --color-muscle-full-body: #9887ef;
   }
+}
+
+/* `data-area` gives an element and everything in it that area's colour, through `*-area` utilities. */
+@layer base {
+  [data-area="today"] {
+    --color-area: var(--color-area-today);
+    --color-area-deep: var(--color-area-deep-today);
+  }
+  [data-area="gym"] {
+    --color-area: var(--color-area-gym);
+    --color-area-deep: var(--color-area-deep-gym);
+  }
+  [data-area="money"] {
+    --color-area: var(--color-area-money);
+    --color-area-deep: var(--color-area-deep-money);
+  }
+  [data-area="insights"] {
+    --color-area: var(--color-area-insights);
+    --color-area-deep: var(--color-area-deep-insights);
+  }
+  [data-area="plans"] {
+    --color-area: var(--color-area-plans);
+    --color-area-deep: var(--color-area-deep-plans);
+  }
+  [data-area="projects"] {
+    --color-area: var(--color-area-projects);
+    --color-area-deep: var(--color-area-deep-projects);
+  }
+  [data-area="metrics"] {
+    --color-area: var(--color-area-metrics);
+    --color-area-deep: var(--color-area-deep-metrics);
+  }
+}
+
+/*
+ * Inside a screen, the accent is the area's own colour, so its buttons, ticks and links match its
+ * hero. Hovering moves it away from the text on it: darker in light mode, lighter in dark mode.
+ */
+@layer base {
+  main [data-area] {
+    --color-accent: var(--color-area);
+    --color-accent-strong: color-mix(in oklab, var(--color-area) 84%, black);
+  }
+  [data-theme="dark"] main [data-area] {
+    --color-accent-strong: color-mix(in oklab, var(--color-area) 75%, white);
+  }
+}
+
+/*
+ * The main menu's highlight. CSS anchor positioning places it on the current link, so it slides
+ * there when the link changes, at every width and without measuring anything in JavaScript.
+ * Browsers without it tint the current link itself instead.
+ */
+@utility nav-current {
+  anchor-name: --current-screen;
+  @supports not (anchor-name: --current-screen) {
+    background-color: color-mix(in oklab, var(--color-area) 14%, transparent);
+  }
+}
+@utility nav-highlight {
+  display: none;
+  @supports (anchor-name: --current-screen) {
+    display: block;
+    position: absolute;
+    position-anchor: --current-screen;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    background-color: color-mix(in oklab, var(--color-area) 14%, transparent);
+    transition:
+      top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 380ms ease-out;
+  }
+}
+
+/*
+ * Depth, drawn by the browser's own 3D transforms (ADR 0038). `tilt-3d` leans an element by the
+ * variables lib/tilt.ts sets while the mouse is over it. Children with `depth-3d` ease towards you
+ * on hover (`translate-z-*`) and lie flat otherwise, which keeps their text sharp. All movement and depth is left out for reduced motion.
+ */
+@utility tilt-3d {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transform-style: preserve-3d;
+    transition:
+      transform 250ms ease-out,
+      translate 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+}
+
+@utility depth-3d {
+  transition: translate 300ms ease-out;
+}
+
+/* The home page's scene turns away as the page scrolls, where the browser can link the two. */
+@utility scene-turn {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: rotateX(8deg) rotateY(-14deg);
+    @supports (animation-timeline: scroll()) {
+      animation: scene-turn linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+/* Cards that stand up as they scroll into view. Elsewhere they are simply there. */
+@utility reveal-3d {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal-3d ease-out backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+/* A card with a visible edge, like a thick tile, and the shadow it throws. */
+@utility scene-slab {
+  box-shadow:
+    1px 1px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 80%, #5f7f8c),
+    2px 2px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 72%, #5f7f8c),
+    3px 3px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 64%, #5f7f8c),
+    4px 4px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 56%, #5f7f8c),
+    18px 28px 50px rgb(0 0 0 / 0.4);
+}
+
+/* The logo's sun as a lit ball. */
+@utility scene-sun {
+  background: radial-gradient(circle at 32% 28%, #fff2cc, var(--color-highlight) 45%, #b86a00);
+  box-shadow: 0 0 70px color-mix(in oklab, var(--color-highlight) 60%, transparent);
+}
+
+/* A hero card, from the shared dark blue to its area's deep colour. */
+@utility bg-hero-area {
+  background-color: var(--color-hero);
+  background-image: linear-gradient(
+    130deg,
+    var(--color-hero) 5%,
+    color-mix(in oklab, var(--color-hero) 30%, var(--color-area-deep)) 60%,
+    var(--color-area-deep)
+  );
 }
 
 /*
@@ -153,14 +451,14 @@
 }
 
 /*
- * The tab-switch entrance: each section of a screen (the screen root's children) rises in a little
+ * The tab-switch entrance: each section of a screen (the screen root's children) stands up a little
  * after the one before. `backwards` fill leaves no transform behind once it ends, because a lasting
  * transform would make the section the containing block for fixed children such as the drag preview.
  */
 @utility stagger-entrance {
   @media (prefers-reduced-motion: no-preference) {
     & > * > * {
-      animation: rise-in 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation: stand-up 550ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     & > * > :nth-child(2) {
       animation-delay: 70ms;

@@ -83,6 +83,7 @@ export default defineConfig({
         SMTP_PORT: "1025",
         // Every test shares one IP behind the web proxy, so lift the per-IP auth limits.
         AUTH_CREDENTIALS_RATE_LIMIT: "1000",
+        AUTH_ACCOUNT_RATE_LIMIT: "1000",
         AUTH_REFRESH_RATE_LIMIT: "1000",
         ORIGIN_SECRET: E2E_ORIGIN_SECRET,
       },
@@ -98,6 +99,7 @@ export default defineConfig({
       env: {
         API_INTERNAL_URL: apiOrigin,
         NEXT_DIST_DIR: ".next-e2e",
+        SITE_URL: webOrigin,
         ORIGIN_SECRET: E2E_ORIGIN_SECRET,
       },
     },

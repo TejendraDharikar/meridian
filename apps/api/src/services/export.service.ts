@@ -2,6 +2,7 @@ import { type CalendarDate, todayInTimeZone } from "../lib/calendar-date.js";
 import type { Clock } from "../lib/clock.js";
 import { type CsvCell, toCsv } from "../lib/csv.js";
 import { formatMinorUnits } from "../lib/minor-units.js";
+import type { BodyProfileRepository } from "../repositories/body-profile.repository.js";
 import type { ExportRepository } from "../repositories/export.repository.js";
 import type { UserRepository } from "../repositories/user.repository.js";
 import { derivePlanStatus } from "./plan-status.js";
@@ -13,6 +14,8 @@ export const EXPORT_DATASETS = [
   "plans",
   "projects",
   "metric-entries",
+  "workouts",
+  "body-profile",
 ] as const;
 export type ExportDataset = (typeof EXPORT_DATASETS)[number];
 
@@ -28,10 +31,13 @@ interface Table {
 
 export interface ExportServiceDependencies {
   exports: ExportRepository;
+  bodyProfiles: BodyProfileRepository;
   users: UserRepository;
   clock: Clock;
 }
 
+const GRAMS_PER_KILOGRAM = 1000;
+const MILLIMETERS_PER_CENTIMETER = 10;
 const YES = "yes";
 const NO = "no";
 
@@ -62,6 +68,10 @@ export class ExportService {
         return this.projects(userId);
       case "metric-entries":
         return this.metricEntries(userId);
+      case "workouts":
+        return this.workouts(userId);
+      case "body-profile":
+        return this.bodyProfile(userId);
     }
   }
 
@@ -125,6 +135,54 @@ export class ExportService {
     return {
       header: ["metric", "unit", "date", "value"],
       rows: rows.map((row) => [row.metric, row.unit, row.date, row.value]),
+    };
+  }
+
+  /** One row, or none when the profile was never filled in. */
+  private async bodyProfile(userId: string): Promise<Table> {
+    const profile = await this.deps.bodyProfiles.find(userId);
+    return {
+      header: ["height_cm", "birth_date", "sex", "activity_level", "goal_weight_kg"],
+      rows: profile
+        ? [
+            [
+              profile.heightMillimeters && profile.heightMillimeters / MILLIMETERS_PER_CENTIMETER,
+              profile.birthDate,
+              profile.sex?.toLowerCase() ?? null,
+              profile.activityLevel?.toLowerCase() ?? null,
+              profile.goalWeightGrams && profile.goalWeightGrams / GRAMS_PER_KILOGRAM,
+            ],
+          ]
+        : [],
+    };
+  }
+
+  /** One row per set, so a spreadsheet can total and chart them. */
+  private async workouts(userId: string): Promise<Table> {
+    const rows = await this.deps.exports.listWorkoutSets(userId);
+    return {
+      header: [
+        "date",
+        "workout",
+        "workout_minutes",
+        "exercise",
+        "set",
+        "reps",
+        "weight_kg",
+        "seconds",
+        "meters",
+      ],
+      rows: rows.map((row) => [
+        row.date,
+        row.workout,
+        row.workoutMinutes,
+        row.exercise,
+        row.setNumber,
+        row.reps,
+        row.weightGrams === null ? null : row.weightGrams / GRAMS_PER_KILOGRAM,
+        row.durationSeconds,
+        row.distanceMeters,
+      ]),
     };
   }
 }

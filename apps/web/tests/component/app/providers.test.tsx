@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Providers } from "@/app/providers";
 import { SAVED_ACTIVITY_TITLE, SAVED_QUERY_KEY, saveDataOnDevice } from "@tests/support/saved-data";
@@ -41,6 +41,10 @@ describe("Providers", () => {
     );
 
     expect(await screen.findByText(SAVED_ACTIVITY_TITLE)).toBeInTheDocument();
+    // The saved copy can show a moment before the request; an answer sent then would be lost.
+    await waitFor(() => {
+      expect(fetchActivities).toHaveBeenCalled();
+    });
     sendActivities([{ title: "Morning run" }]);
     expect(await screen.findByText("Morning run")).toBeInTheDocument();
     expect(screen.queryByText(SAVED_ACTIVITY_TITLE)).not.toBeInTheDocument();

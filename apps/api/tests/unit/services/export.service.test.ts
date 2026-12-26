@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { UnauthorizedError } from "../../../src/errors/app-errors.js";
 import { ExportService } from "../../../src/services/export.service.js";
 import { FakeClock } from "../../support/fakes/fake-clock.js";
+import { InMemoryBodyProfileRepository } from "../../support/fakes/in-memory-body-profile.repository.js";
 import { InMemoryExportRepository } from "../../support/fakes/in-memory-export.repository.js";
 import { InMemoryUserRepository } from "../../support/fakes/in-memory-user.repository.js";
 
@@ -17,7 +18,12 @@ let userId: string;
 beforeEach(async () => {
   const users = new InMemoryUserRepository();
   exports = new InMemoryExportRepository();
-  service = new ExportService({ exports, users, clock: new FakeClock(NOW) });
+  service = new ExportService({
+    exports,
+    bodyProfiles: new InMemoryBodyProfileRepository(),
+    users,
+    clock: new FakeClock(NOW),
+  });
   userId = (await users.create({ email: "a@b.test", displayName: "A", timeZone: "Asia/Kathmandu" }))
     .id;
 });

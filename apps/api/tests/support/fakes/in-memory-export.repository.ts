@@ -5,6 +5,7 @@ import type {
   PlanExportRow,
   ProjectExportRow,
   TransactionExportRow,
+  WorkoutSetExportRow,
 } from "../../../src/repositories/export.repository.js";
 
 interface UserRows {
@@ -13,10 +14,18 @@ interface UserRows {
   plans: PlanExportRow[];
   projects: ProjectExportRow[];
   metricEntries: MetricEntryExportRow[];
+  workoutSets: WorkoutSetExportRow[];
 }
 
 function emptyRows(): UserRows {
-  return { activities: [], transactions: [], plans: [], projects: [], metricEntries: [] };
+  return {
+    activities: [],
+    transactions: [],
+    plans: [],
+    projects: [],
+    metricEntries: [],
+    workoutSets: [],
+  };
 }
 
 /** Rows set directly per user; the Prisma version is covered by the integration tests. */
@@ -49,5 +58,9 @@ export class InMemoryExportRepository implements ExportRepository {
 
   listMetricEntries(userId: string) {
     return Promise.resolve(this.rowsOf(userId).metricEntries);
+  }
+
+  listWorkoutSets(userId: string) {
+    return Promise.resolve(this.rowsOf(userId).workoutSets);
   }
 }

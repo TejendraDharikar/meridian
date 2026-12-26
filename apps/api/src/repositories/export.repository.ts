@@ -42,6 +42,19 @@ export interface MetricEntryExportRow {
   value: number;
 }
 
+export interface WorkoutSetExportRow {
+  date: CalendarDate;
+  workout: string;
+  workoutMinutes: number;
+  exercise: string;
+  /** 1 for the exercise's first set in the workout. */
+  setNumber: number;
+  reps: number | null;
+  weightGrams: number | null;
+  durationSeconds: number | null;
+  distanceMeters: number | null;
+}
+
 /**
  * Every row of one kind for one user, in a stable order, for CSV export. Unpaged: one person's data
  * fits comfortably in memory.
@@ -53,6 +66,7 @@ export interface ExportRepository {
   listPlans(userId: string): Promise<PlanExportRow[]>;
   listProjects(userId: string): Promise<ProjectExportRow[]>;
   listMetricEntries(userId: string): Promise<MetricEntryExportRow[]>;
+  listWorkoutSets(userId: string): Promise<WorkoutSetExportRow[]>;
 }
 
 const CATEGORY_NAME = { category: { select: { name: true } } } as const;
@@ -133,5 +147,38 @@ export class PrismaExportRepository implements ExportRepository {
       date: fromDateColumn(date),
       value,
     }));
+  }
+
+  async listWorkoutSets(userId: string): Promise<WorkoutSetExportRow[]> {
+    const workouts = await this.prisma.workout.findMany({
+      where: { userId },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
+      select: {
+        date: true,
+        name: true,
+        minutes: true,
+        sets: {
+          orderBy: { position: "asc" },
+          select: {
+            reps: true,
+            weightGrams: true,
+            durationSeconds: true,
+            distanceMeters: true,
+            exercise: { select: { name: true } },
+          },
+        },
+      },
+    });
+    return workouts.flatMap(({ date, name, minutes, sets }) =>
+      sets.map(({ exercise, ...numbers }, index) => ({
+        date: fromDateColumn(date),
+        workout: name,
+        workoutMinutes: minutes,
+        exercise: exercise.name,
+        setNumber: sets.slice(0, index + 1).filter((set) => set.exercise.name === exercise.name)
+          .length,
+        ...numbers,
+      })),
+    );
   }
 }

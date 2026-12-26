@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Controller, useForm, useWatch, type UseFormSetError } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -22,6 +22,8 @@ import {
 } from "../schemas";
 import type { DraftExpense } from "../budget-warning";
 import type { Transaction, TransactionType } from "../types";
+import type { QuickFill } from "../quick-fill";
+import { QuickAdd } from "./quick-add";
 import { BudgetOverageWarning } from "./budget-overage-warning";
 
 const TYPE_OPTIONS: readonly { value: TransactionType; label: string }[] = [
@@ -42,6 +44,8 @@ interface TransactionFormProps {
   /** Currency for new transactions; an edited transaction keeps its own. */
   currency: string;
   defaultDate: CalendarDate;
+  /** Also offers to fill in the form from one typed line, reading days from this one. */
+  quickAddToday?: CalendarDate;
   /** When given, the form edits this transaction instead of adding a new one. */
   transaction?: Transaction;
   /** Called after a successful edit or on cancel (edit mode only). */
@@ -83,13 +87,24 @@ function showServerFieldErrors(error: unknown, setError: UseFormSetError<Transac
   }
 }
 
+/** Browsers centre what gets the focus, which would push the amount to check out of view. */
+function focusWithLeastScroll(button: HTMLButtonElement | null) {
+  button?.focus({ preventScroll: true });
+  // After the next render, as what it adds to the form moves the button.
+  requestAnimationFrame(() => {
+    button?.scrollIntoView({ block: "nearest" });
+  });
+}
+
 export function TransactionForm({
   currency,
   defaultDate,
+  quickAddToday,
   transaction,
   onClose,
 }: TransactionFormProps) {
   const isEditing = transaction !== undefined;
+  const submitRef = useRef<HTMLButtonElement>(null);
   const amountCurrency = transaction?.currency ?? currency;
   const schema = useMemo(() => createTransactionFormSchema(amountCurrency), [amountCurrency]);
   const createTransaction = useCreateTransaction();
@@ -101,6 +116,7 @@ export function TransactionForm({
     handleSubmit,
     reset,
     setError,
+    setFocus,
     setValue,
     formState: { errors },
   } = useForm<TransactionFormValues>({
@@ -122,7 +138,7 @@ export function TransactionForm({
       showServerFieldErrors(error, setError);
     };
     if (transaction) {
-      updateTransaction.mutate(
+      updateTransaction.save(
         {
           params: { path: { transactionId: transaction.id } },
           body: {
@@ -133,22 +149,22 @@ export function TransactionForm({
             note: note || null,
           },
         },
-        { onSuccess: () => onClose?.(), onError },
+        { onDone: () => onClose?.(), onError },
       );
       return;
     }
-    createTransaction.mutate(
+    createTransaction.save(
       {
-        body: {
-          type: values.type,
-          amountMinor,
-          date: values.date,
-          ...(values.categoryId ? { categoryId: values.categoryId } : {}),
-          ...(note ? { note } : {}),
-        },
+        type: values.type,
+        amountMinor,
+        // Sent even though the server would default to it, so a waiting entry shows it too.
+        currency: amountCurrency,
+        date: values.date,
+        ...(values.categoryId ? { categoryId: values.categoryId } : {}),
+        ...(note ? { note } : {}),
       },
       {
-        onSuccess: () => {
+        onDone: () => {
           reset({ ...defaultValuesFor(undefined, values.date), type: values.type });
           onClose?.();
         },
@@ -157,9 +173,18 @@ export function TransactionForm({
     );
   });
 
+  const fillIn = (fill: QuickFill) => {
+    // Without keepFieldsRef, a field cannot be focused until the next render.
+    reset(fill.values, { keepFieldsRef: true });
+    // On to what is left to do: the first open field that must be filled in, or saving.
+    if (fill.missing.includes("amount")) setFocus("amount");
+    else if (fill.missing.includes("date")) setFocus("date");
+    else focusWithLeastScroll(submitRef.current);
+  };
+
   const title = isEditing ? "Edit transaction" : "Add a transaction";
 
-  return (
+  const form = (
     <form
       aria-label={title}
       onSubmit={(event) => void onSubmit(event)}
@@ -231,7 +256,14 @@ export function TransactionForm({
         {...register("note")}
       />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" isPending={save.isPending} pendingLabel="Saving…">
+        <Button
+          ref={submitRef}
+          // Keeps clear of the phone's tab bar when scrolled to.
+          className="scroll-mb-28 sm:scroll-mb-6"
+          type="submit"
+          isPending={save.isPending}
+          pendingLabel="Saving…"
+        >
           {isEditing ? "Save changes" : "Add transaction"}
         </Button>
         {onClose ? (
@@ -241,5 +273,17 @@ export function TransactionForm({
         ) : null}
       </div>
     </form>
+  );
+  if (quickAddToday === undefined) return form;
+  return (
+    <div className="flex flex-col gap-5">
+      <QuickAdd
+        currency={amountCurrency}
+        today={quickAddToday}
+        defaultDate={defaultDate}
+        onFill={fillIn}
+      />
+      <div className="border-t border-ink/10 pt-5">{form}</div>
+    </div>
   );
 }

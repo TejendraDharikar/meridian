@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
+import { expectNoAccessibilityViolations } from "../support/accessibility.js";
+import { kathmanduDay } from "../support/demo-data.js";
 
 function hero(page: Page) {
   return page.getByRole("region", { name: "Month totals" });
@@ -71,8 +73,14 @@ test("money: add, edit and delete transactions and see totals and spending updat
 
   await expect(heroTotal(page, "Income")).toHaveText("NPR 50,000.00");
   await expect(heroTotal(page, "Spent")).toHaveText("NPR 1,250.50");
-  await expect(heroTotal(page, "Net")).toHaveText("NPR 48,749.50");
+  await expect(heroTotal(page, "Net")).toHaveText(/^NPR\s48,749\.50\s*97% of income saved so far$/);
   await expect(spending(page).getByText("Food")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Share of spending: Food 100%" })).toBeVisible();
+  await expect(
+    page.getByRole("img", {
+      name: /^Income and spending per week: highest income NPR\s50,000\.00/,
+    }),
+  ).toBeVisible();
 
   await transactions(page)
     .getByRole("button", { name: /^Edit Food expense/ })
@@ -82,7 +90,7 @@ test("money: add, edit and delete transactions and see totals and spending updat
   await editForm.getByLabel("Amount (NPR)").fill("2000");
   await editForm.getByRole("button", { name: "Save changes" }).click();
   await expect(transactionRows(page).getByText("−NPR 2,000.00")).toBeVisible();
-  await expect(heroTotal(page, "Net")).toHaveText("NPR 48,000.00");
+  await expect(heroTotal(page, "Net")).toHaveText(/^NPR\s48,000\.00\s*96% of income saved so far$/);
 
   await transactions(page)
     .getByRole("button", { name: /^Delete Salary income/ })
@@ -135,7 +143,7 @@ test("money: an amount with too many decimals is caught before anything is sent"
   await expect(page.getByText("No transactions this month")).toBeVisible();
 });
 
-test("New transaction opens the form in view with the cursor in Amount", async ({
+test("New transaction opens the form in view with the cursor in the quick line", async ({
   page,
   request,
 }, testInfo) => {
@@ -144,8 +152,45 @@ test("New transaction opens the form in view with the cursor in Amount", async (
 
   const form = await openTransactionForm(page);
 
-  await expect(form.getByLabel(/^Amount/)).toBeFocused();
+  await expect(page.getByLabel("Type it in one line")).toBeFocused();
   await expect(form).toBeInViewport();
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toHaveCount(0);
+});
+
+test("money: quick add fills in the form from one line and remembers the category", async ({
+  page,
+  request,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page, request, uniqueEmail(testInfo));
+  await page.goto("/money");
+
+  let form = await openTransactionForm(page);
+  await page.keyboard.type("spent 1,250 on momo today");
+  await page.keyboard.press("Enter");
+  await expect(form.getByLabel(/^Amount/)).toHaveValue("1250");
+  await expect(form.getByLabel("Date")).toHaveValue(kathmanduDay());
+  await expect(form.getByLabel("Note (optional)")).toHaveValue("momo");
+  await expect(page.getByText(/except the category/)).toBeVisible();
+  await form.getByLabel("Category").selectOption({ label: "Food" });
+  await form.getByRole("button", { name: "Add transaction" }).click();
+  await expect(transactionRows(page).getByText("−NPR 1,250.00")).toBeVisible();
+
+  form = await openTransactionForm(page);
+  await page.keyboard.type("300 momo");
+  await page.keyboard.press("Enter");
+  await expect(form.getByLabel("Category").locator("option:checked")).toHaveText("Food");
+  // What was filled in must be in view to be checked, down to the button.
+  await expect(form.getByLabel(/^Amount/)).toBeInViewport({ ratio: 1 });
+  await expect(form.getByRole("button", { name: "Add transaction" })).toBeInViewport({ ratio: 1 });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({ path: testInfo.outputPath(`quick-add-${colorScheme}.png`) });
+    await expectNoAccessibilityViolations(page, `Quick add (${colorScheme})`);
+  }
+
+  // The cursor is on the button by now, so a second Enter saves.
+  await page.keyboard.press("Enter");
+  await expect(transactionRows(page).getByText("−NPR 300.00")).toBeVisible();
 });

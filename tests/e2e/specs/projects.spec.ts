@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
+import { openScreen } from "../support/navigation.js";
 
 const DRAG_STEPS = 12;
 /** Past dnd-kit's 6px activation distance, so the drag starts before heading for the target. */
@@ -63,8 +64,7 @@ async function dragTo(
 }
 
 async function openBoard(page: Page) {
-  await page.getByRole("link", { name: "Projects" }).click();
-  await expect(page).toHaveURL(/\/projects$/);
+  await openScreen(page, "Projects");
   await expect(page.getByText("Your board is empty")).toBeVisible();
 }
 
@@ -101,6 +101,7 @@ test("projects: add, drag across columns, reorder with the keyboard, edit and de
   );
   await expect(cardTitles(page, "Done")).toHaveText(["Design logo"]);
   await expect(page.getByText("1 of 3 done · 33%")).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Projects by status: .*Done 33%$/ })).toBeVisible();
 
   // Keyboard: pick up the top Ongoing card, move it down one, drop it.
   const ongoingBefore = await cardTitles(page, "Ongoing").allTextContents();

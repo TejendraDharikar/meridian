@@ -60,8 +60,8 @@ describe("TransactionItem", () => {
     useFakeMoneyApi({});
     server.use(
       http.delete(apiUrl("/v1/transactions/:transactionId"), () =>
-        HttpResponse.json(problem(404, "Not Found", { detail: "Transaction not found" }), {
-          status: 404,
+        HttpResponse.json(problem(403, "Forbidden", { detail: "This transaction is locked" }), {
+          status: 403,
           headers: PROBLEM_HEADERS,
         }),
       ),
@@ -72,7 +72,7 @@ describe("TransactionItem", () => {
     await user.click(screen.getByRole("button", { name: `Delete ${ROW_NAME}` }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Transaction not found");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This transaction is locked");
   });
 
   it("switches to an edit form and back", async () => {

@@ -1,4 +1,4 @@
-import { daysBetween, formatShortDate } from "@/lib/calendar-date";
+import { addDays, type CalendarDate, formatShortDate } from "@/lib/calendar-date";
 import type { MetricEntry } from "./types";
 
 // Mirror MetricValue in openapi.yaml; the API enforces it too.
@@ -62,9 +62,13 @@ export function formatChange(change: number): string {
  * "−3 since Fri 27 Nov" or "No change since yesterday". The comparison is with the entry
  * before, which is not always yesterday.
  */
-export function describeChange(latest: MetricEntry, previous: MetricEntry): string {
-  const since =
-    daysBetween(previous.date, latest.date) === 1 ? "yesterday" : formatShortDate(previous.date);
+export function describeChange(
+  latest: MetricEntry,
+  previous: MetricEntry,
+  today: CalendarDate,
+): string {
+  const isYesterday = previous.date === addDays(today, -1);
+  const since = isYesterday ? "yesterday" : formatShortDate(previous.date);
   return `${formatChange(latest.value - previous.value)} since ${since}`;
 }
 

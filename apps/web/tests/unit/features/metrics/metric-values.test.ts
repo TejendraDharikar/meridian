@@ -49,8 +49,10 @@ describe("formatting", () => {
     const today = makeEntry({ date: "2026-11-28", value: 2 });
     const weekAgo = makeEntry({ date: "2026-11-21", value: 2 });
 
-    expect(describeChange(today, yesterday)).toBe("−3 since yesterday");
-    expect(describeChange(today, weekAgo)).toBe("No change since Sat 21 Nov");
+    expect(describeChange(today, yesterday, "2026-11-28")).toBe("−3 since yesterday");
+    expect(describeChange(today, weekAgo, "2026-11-28")).toBe("No change since Sat 21 Nov");
+    // A day later, the same two values are no longer from today and yesterday.
+    expect(describeChange(today, yesterday, "2026-11-29")).toBe("−3 since Fri 27 Nov");
   });
 
   it("signs a change and names no change", () => {

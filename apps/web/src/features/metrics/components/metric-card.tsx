@@ -1,9 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Celebration } from "@/components/ui/celebration";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { type CalendarDate, formatShortDate } from "@/lib/calendar-date";
-import { currentStreak, describeGoal, describeStreak } from "../goals";
+import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
+import { currentStreak, describeGoal, describeStreak, hasGoal, meetsGoal } from "../goals";
+import { isLoggedDaily } from "../log-cadence";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
 import { QuickLogForm } from "./quick-log-form";
@@ -36,7 +40,7 @@ function LatestSummary({
       />
       <span className="text-sm text-ink/75">
         {when}
-        {previous ? ` · ${describeChange(latest, previous)}` : ""}
+        {previous ? ` · ${describeChange(latest, previous, today)}` : ""}
       </span>
     </p>
   );
@@ -51,7 +55,9 @@ function GoalSummary({
   entries,
   today,
 }: Readonly<{ metric: Metric; entries: readonly MetricEntry[] | undefined; today: CalendarDate }>) {
-  const streak = entries ? describeStreak(currentStreak(entries, today, metric)) : null;
+  // Days in a row only mean something for a metric that is logged every day.
+  const streak =
+    entries && isLoggedDaily(metric) ? describeStreak(currentStreak(entries, today, metric)) : null;
   const parts = [describeGoal(metric, metric.unit), streak].filter((part) => part !== null);
   if (parts.length === 0) return null;
   return <p className="text-sm font-medium text-ink/75">{parts.join(" · ")}</p>;
@@ -60,10 +66,13 @@ function GoalSummary({
 /** One metric: its latest value, the change since the entry before, and a quick log field. */
 export function MetricCard(props: MetricCardProps) {
   const { metric, entries, hasLoadError, today, isSelected, onSelect } = props;
+  // Goes up each time a logged value reaches the goal, which replays the confetti.
+  const [goalsReached, setGoalsReached] = useState(0);
   return (
     <article
       aria-labelledby={`metric-${metric.id}`}
-      className={`flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-rise-in ${
+      {...tiltTowardsPointer(CARD_TILT_DEGREES)}
+      className={`tilt-3d relative flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm motion-safe:animate-row-in ${CARD_LIFT_CLASSES} ${
         isSelected ? "ring-2 ring-accent" : ""
       }`}
     >
@@ -91,7 +100,22 @@ export function MetricCard(props: MetricCardProps) {
           Trend
         </Button>
       </div>
-      <QuickLogForm metric={metric} today={today} />
+      <QuickLogForm
+        metric={metric}
+        today={today}
+        onSaved={(value) => {
+          const isReached = hasGoal(metric) && meetsGoal(value, metric);
+          setGoalsReached(isReached ? goalsReached + 1 : 0);
+        }}
+      />
+      {goalsReached > 0 ? (
+        <>
+          <p role="status" className="text-sm font-semibold text-accent-strong">
+            Goal reached today
+          </p>
+          <Celebration key={goalsReached} />
+        </>
+      ) : null}
     </article>
   );
 }

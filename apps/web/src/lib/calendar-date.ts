@@ -31,6 +31,16 @@ export function todayInTimeZone(timeZone: string, now: Date = new Date()): Calen
   }).format(now);
 }
 
+/** The time on the user's clock as `HH:MM`, which sorts in the order of the day. */
+export function clockTimeInTimeZone(timeZone: string, now: Date = new Date()): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+}
+
 export function addDays(date: CalendarDate, days: number): CalendarDate {
   return new Date(toUtcDate(date).getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
 }
@@ -102,6 +112,16 @@ export function formatShortDate(date: CalendarDate): string {
 /** Whole days from `from` to `to`; negative when `to` is earlier. */
 export function daysBetween(from: CalendarDate, to: CalendarDate): number {
   return Math.round((toUtcDate(to).getTime() - toUtcDate(from).getTime()) / MS_PER_DAY);
+}
+
+/** With the year always there, as for a birth date, e.g. "12 Apr 1997". */
+export function formatFullDate(date: CalendarDate): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(toUtcDate(date));
 }
 
 /** For compact ranges, e.g. "8 Nov" or "8 Nov 2027" when the year differs from `currentYear`. */

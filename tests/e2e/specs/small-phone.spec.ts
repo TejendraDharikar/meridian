@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
+import { addDemoData } from "../support/demo-data.js";
+import { APP_SCREENS, openScreen } from "../support/navigation.js";
 
 // The narrowest common Android width (e.g. Realme 7 Pro in Chrome); the "phone" project is 412px.
 const SMALL_PHONE = { width: 360, height: 800 };
 const AUTH_PATHS = ["/login", "/register", "/forgot-password"] as const;
-const APP_TABS = ["Today", "Money", "Plans", "Projects", "Metrics"] as const;
+const APP_TABS = ["Today", "Gym", "Money", "Insights", "More"] as const;
 
 test.use({ viewport: SMALL_PHONE, isMobile: true, hasTouch: true });
 
@@ -36,6 +38,7 @@ test("small phone: every screen fits, and all tabs and Settings stay in reach", 
 }, testInfo) => {
   test.skip(testInfo.project.name !== "phone", ONLY_ON_PHONE_PROJECT);
   await signUp(page, request, uniqueEmail(testInfo));
+  await addDemoData(page);
   const nav = page.getByRole("navigation", { name: "Main" });
 
   for (const tab of APP_TABS) {
@@ -46,6 +49,12 @@ test("small phone: every screen fits, and all tabs and Settings stay in reach", 
       await expect(nav.getByRole("link", { name: other })).toBeInViewport();
     }
     await expect(page.getByRole("link", { name: "Settings" })).toBeInViewport();
+  }
+
+  for (const screen of APP_SCREENS) {
+    await openScreen(page, screen);
+    await expect(page.getByText(/^Loading/)).toHaveCount(0);
+    expect(await scrollsSideways(page), `${screen} scrolls sideways`).toBe(false);
   }
 
   await page.getByRole("link", { name: "Settings" }).click();

@@ -3,7 +3,10 @@ import { ResetCodeForm } from "@/features/auth/components/password-reset-steps";
 import { StepIndicator } from "@/features/auth/components/step-indicator";
 import { readEmailParam } from "@/features/auth/search-params";
 
-export const metadata: Metadata = { title: "Check your email · Meridian" };
+export const metadata: Metadata = {
+  title: "Check your email · Meridian",
+  robots: { index: false },
+};
 
 export default async function ForgotPasswordVerifyPage({
   searchParams,

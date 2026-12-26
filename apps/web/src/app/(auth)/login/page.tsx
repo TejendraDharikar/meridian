@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { LoginForm } from "@/features/auth/components/login-form";
 
-export const metadata: Metadata = { title: "Log in · Meridian" };
+export const metadata: Metadata = {
+  title: "Log in · Meridian",
+  description: "Log in to Meridian to plan your day, log workouts and track your money.",
+};
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   // Set by Settings after deleting the account (ACCOUNT_DELETED_PATH).

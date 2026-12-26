@@ -72,20 +72,20 @@ export function ActivityForm({ date, activity, onClose }: ActivityFormProps) {
       showServerFieldErrors(error, setError);
     };
     if (activity) {
-      updateActivity.mutate(
+      updateActivity.save(
         {
           params: { path: { activityId: activity.id } },
           body: { ...values, categoryId: values.categoryId || null },
         },
-        { onSuccess: () => onClose?.(), onError },
+        { onDone: () => onClose?.(), onError },
       );
       return;
     }
     const { categoryId, ...rest } = values;
-    createActivity.mutate(
-      { body: { date, ...rest, ...(categoryId ? { categoryId } : {}) } },
+    createActivity.save(
+      { date, ...rest, ...(categoryId ? { categoryId } : {}) },
       {
-        onSuccess: () => {
+        onDone: () => {
           reset(defaultValuesFor(undefined));
           onClose?.();
         },

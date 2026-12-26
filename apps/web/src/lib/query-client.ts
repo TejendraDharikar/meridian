@@ -13,8 +13,9 @@ export function createQueryClient(): QueryClient {
         // from the saved copy too.
         gcTime: SAVED_DATA_MAX_AGE_MS,
       },
-      // Changes need a connection for now (ADR 0025). Offline they fail at once, so the form shows
-      // its error and keeps what was typed, instead of waiting silently for the connection.
+      // Most changes need a connection. Offline they fail at once, so the form shows its error and
+      // keeps what was typed, instead of waiting silently. Today's and Money's saves override this
+      // and wait for the connection (lib/offline-writes.ts, ADR 0025).
       mutations: { networkMode: "always" },
     },
   });

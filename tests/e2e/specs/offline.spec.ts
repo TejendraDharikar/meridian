@@ -10,7 +10,17 @@ const MANIFEST_ICONS = [
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
 ];
-const KEPT_APP_PAGES = ["/today", "/money", "/plans", "/projects", "/metrics", "/settings"];
+const KEPT_APP_PAGES = [
+  "/today",
+  "/gym",
+  "/money",
+  "/insights",
+  "/more",
+  "/plans",
+  "/projects",
+  "/metrics",
+  "/settings",
+];
 // apps/web/src/lib/saved-data.ts
 const SAVED_DATA_KEY = "meridian-saved-data";
 
@@ -97,6 +107,8 @@ test("offline: saved data opens without a connection, and logging out removes it
   await quickAdd.fill("Read 20 pages");
   await quickAdd.press("Enter");
   await expect(activityCheckbox(page, "Read 20 pages")).toBeVisible();
+  // Sent and refreshed, so the device's copy holds it as saved, not as a save still on its way.
+  await expect(page.getByText("Waiting to send", { exact: true })).toHaveCount(0);
   // The app saves its data at most once a second.
   await expect.poll(() => savedDataOnDevice(page)).toContain("Read 20 pages");
 
@@ -109,11 +121,12 @@ test("offline: saved data opens without a connection, and logging out removes it
   await expect(activityCheckbox(page, "Read 20 pages")).toBeVisible();
   await expectNoAccessibilityViolations(page, "Today offline");
 
-  // A change cannot be sent: it fails at once and keeps what was typed.
+  // A new activity waits on the device and shows at once (ADR 0025, step 4).
   await quickAdd.fill("Stretch");
   await quickAdd.press("Enter");
-  await expect(page.getByRole("alert").filter({ hasText: "Could not add it" })).toBeVisible();
-  await expect(quickAdd).toHaveValue("Stretch");
+  await expect(quickAdd).toHaveValue("");
+  await expect(activityCheckbox(page, "Stretch")).toBeVisible();
+  await expect(page.getByText("Waiting to send", { exact: true })).toBeVisible();
 
   // The day before was never loaded, so it says so instead of loading forever.
   await page.getByRole("button", { name: "Previous day" }).click();
@@ -125,10 +138,85 @@ test("offline: saved data opens without a connection, and logging out removes it
   await expect(page).toHaveTitle("Money · Meridian");
   await expect(page.getByText("Not saved on this device yet").first()).toBeVisible();
 
+  // Back online, the waiting activity is sent.
   await context.setOffline(false);
+  await page.goto("/today");
+  await expect(activityCheckbox(page, "Stretch")).toBeVisible();
+  await expect(page.getByText("Waiting to send", { exact: true })).toHaveCount(0);
   await logOut(page);
   // Clearing the cache saves it once more, a second later at most, with none of the data in it.
   await expect.poll(() => savedDataOnDevice(page)).toContain('"queries":[]');
+});
+
+test("offline: Today's changes wait on the device, survive a reload and are sent in order", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await signUp(page, request, uniqueEmail(testInfo));
+  await waitForServiceWorker(page);
+  const quickAdd = page.getByLabel("New activity title");
+  await quickAdd.fill("Run");
+  await quickAdd.press("Enter");
+  await expect(activityCheckbox(page, "Run")).toBeVisible();
+  // Sent and refreshed, so the device's copy holds it as saved, not as a save still on its way.
+  await expect(page.getByText("Waiting to send", { exact: true })).toHaveCount(0);
+  await expect.poll(() => savedDataOnDevice(page)).toContain("Run");
+
+  await context.setOffline(true);
+  await quickAdd.fill("Stretch");
+  await quickAdd.press("Enter");
+  await activityCheckbox(page, "Run").check();
+
+  await expect(page.getByRole("img", { name: "1 of 2 activities done" })).toBeVisible();
+  await expect(page.getByText("2 changes waiting to send")).toBeVisible();
+  await expectNoAccessibilityViolations(page, "Today with changes waiting");
+
+  // Closing the app offline keeps them: they are saved with the rest of the device's data.
+  await expect.poll(() => savedDataOnDevice(page)).toContain("Stretch");
+  await page.reload();
+  await expect(activityCheckbox(page, "Stretch")).toBeVisible();
+  await expect(activityCheckbox(page, "Run")).toBeChecked();
+  await expect(page.getByText("2 changes waiting to send")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByText(/changes? waiting to send|Sending/)).toHaveCount(0);
+
+  // The server has both: a fresh load shows them without anything waiting.
+  await page.reload();
+  await expect(activityCheckbox(page, "Stretch")).toBeVisible();
+  await expect(activityCheckbox(page, "Run")).toBeChecked();
+  await expect(page.getByText("Waiting to send", { exact: true })).toHaveCount(0);
+});
+
+test("offline: a transaction added offline is listed at once and sent when back online", async ({
+  page,
+  context,
+  request,
+}, testInfo) => {
+  await signUp(page, request, uniqueEmail(testInfo));
+  await waitForServiceWorker(page);
+  await page.getByRole("link", { name: "Money" }).click();
+  await expect(page.getByText("No transactions this month")).toBeVisible();
+  await expect.poll(() => savedDataOnDevice(page)).toContain("/v1/transactions");
+
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "New transaction" }).click();
+  const form = page.getByRole("form", { name: "Add a transaction" });
+  await form.getByLabel(/^Amount/).fill("450");
+  await form.getByLabel("Note (optional)").fill("Momo");
+  await form.getByRole("button", { name: "Add transaction" }).click();
+
+  const list = page.getByRole("region", { name: "Transactions" });
+  await expect(form).toHaveCount(0);
+  await expect(list.getByText("Momo")).toBeVisible();
+  await expect(list.getByText("Waiting to send")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(list.getByText("Waiting to send")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Transactions" }).getByText("Momo")).toBeVisible();
 });
 
 test("offline: the service worker keeps the app's files but never personal data", async ({

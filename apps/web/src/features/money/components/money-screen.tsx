@@ -16,6 +16,7 @@ import {
 import { useApplyDueOnOpen } from "../api/use-recurring";
 import { type MoneyView, moneyPath, parseMoneyView } from "../routes";
 import { CategorySpending } from "./category-spending";
+import { MonthCharts } from "./month-charts";
 import { MonthHero } from "./month-hero";
 import { MoneyViewTabs } from "./money-view-tabs";
 import { RecurringTransactions } from "./recurring-transactions";
@@ -46,7 +47,7 @@ interface MonthViewProps {
 }
 
 /**
- * One month: spending by category against any budgets, repeating items (folded away), then its
+ * One month: its charts, spending by category against any budgets, repeating items (folded away), then its
  * transactions. Each section carries its own add action in its header.
  */
 function MonthView({ month, today, currency, isAdding, onCloseAdding }: MonthViewProps) {
@@ -59,10 +60,12 @@ function MonthView({ month, today, currency, isAdding, onCloseAdding }: MonthVie
             key={`${month}-${currency}`}
             currency={currency}
             defaultDate={defaultDateFor(month, today)}
+            quickAddToday={today}
             onClose={onCloseAdding}
           />
         </NewEntryCard>
       ) : null}
+      <MonthCharts month={month} today={today} />
       <CategorySpending month={month} currency={currency} />
       <RecurringTransactions currency={currency} today={today} />
       <section aria-labelledby="transactions-heading" className="flex flex-col gap-4">
@@ -96,7 +99,7 @@ export function MoneyScreen({ requestedMonth, requestedView }: MoneyScreenProps)
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="money" className="flex flex-col gap-6">
       <MonthHero
         month={month}
         currentMonth={currentMonth}

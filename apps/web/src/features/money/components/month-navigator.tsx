@@ -14,8 +14,8 @@ export function MonthNavigator({ month, currentMonth, onNavigate }: MonthNavigat
   const isCurrent = month === currentMonth;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="font-display text-3xl font-bold">{formatMonth(month)}</h1>
+      <div className="flex-1 basis-40">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold">{formatMonth(month)}</h1>
         {isCurrent ? <p className="text-sm text-white/85">This month</p> : null}
       </div>
       <nav aria-label="Choose a month" className="flex items-center gap-2">

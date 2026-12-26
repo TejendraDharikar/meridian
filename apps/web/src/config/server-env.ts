@@ -10,6 +10,11 @@ const serverEnvSchema = z.object({
    * development, where the API does not ask for it.
    */
   ORIGIN_SECRET: z.string().min(MIN_SECRET_LENGTH).optional(),
+  /**
+   * The site's public address, such as https://meridian.example.com. Read at build time for the
+   * sitemap and shared links. Unset, search engines are asked to stay away (src/app/robots.ts).
+   */
+  SITE_URL: z.url().optional(),
   /** Lets end-to-end tests run a second Next.js server without sharing the `.next` folder. */
   NEXT_DIST_DIR: z.string().min(1).default(".next"),
 });

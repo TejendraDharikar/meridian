@@ -61,7 +61,7 @@ export function PlansScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="plans" className="flex flex-col gap-6">
       <PlansHero counts={counts} total={plans.length} filter={filter} onFilterChange={setFilter} />
       {isAdding ? (
         <NewPlanCard

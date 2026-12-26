@@ -28,6 +28,7 @@ servers:
 
 security:
   - accessTokenCookie: []
+  - bearerAuth: []
 
 tags:
   - name: operations
@@ -48,6 +49,12 @@ tags:
     description: Project board with Pending, Ongoing and Done columns.
   - name: metrics
     description: User-defined daily numbers such as sleep or weight.
+  - name: gym
+    description: Exercises, workouts with their sets, templates and training trends (ADR 0030).
+  - name: body
+    description: Height, birth date and the like, for body calculations (ADR 0040).
+  - name: insights
+    description: A week, month or year across every part of the app, next to the period before.
   - name: export
     description: Download your own data as CSV files.
 
@@ -132,6 +139,8 @@ paths:
         step 3 (choosing a password). No login session yet.
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -141,6 +150,8 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          $ref: "#/components/responses/TicketReturned"
         "204":
           $ref: "#/components/responses/TicketIssued"
         "400":
@@ -155,6 +166,9 @@ paths:
       tags: [auth]
       security:
         - verificationTicketCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -237,6 +251,8 @@ paths:
       description: Sets a short-lived, single-use ticket cookie that allows step 3 (new password).
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -246,6 +262,8 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          $ref: "#/components/responses/TicketReturned"
         "204":
           $ref: "#/components/responses/TicketIssued"
         "400":
@@ -261,6 +279,9 @@ paths:
       tags: [auth]
       security:
         - verificationTicketCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -285,6 +306,8 @@ paths:
       summary: Start a session with email and password
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -295,14 +318,7 @@ paths:
         default:
           $ref: "#/components/responses/UnexpectedError"
         "200":
-          description: Logged in. Session cookies are set.
-          headers:
-            Set-Cookie:
-              $ref: "#/components/headers/SessionCookies"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/User"
+          $ref: "#/components/responses/LoggedIn"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -314,12 +330,31 @@ paths:
     post:
       operationId: refreshSession
       summary: Rotate the refresh token and issue a new access token
+      description: >
+        The website sends the refresh cookie and gets new cookies (204). The mobile app sends
+        `X-Meridian-Client: mobile` and the token in the body, and gets the new session in the
+        body (200), as ADR 0026 describes.
       tags: [auth]
       security:
         - refreshTokenCookie: []
+        - {}
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshSessionRequest"
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: Session refreshed (mobile). The rotated session is in the body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
         "204":
           description: Session refreshed. New session cookies are set.
           headers:
@@ -334,8 +369,19 @@ paths:
     post:
       operationId: logout
       summary: End the session and revoke its refresh token
+      description: >
+        The website's refresh cookie, or for the mobile app the refresh token in the body, names
+        the session to end.
       tags: [auth]
       security: []
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
@@ -421,6 +467,8 @@ paths:
         cookies), and the account's email gets a notice. A wrong current password is a 400 on
         `/body/currentPassword`, not a 401, because the session itself is valid.
       tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/MeridianClient"
       requestBody:
         required: true
         content:
@@ -431,11 +479,13 @@ paths:
         default:
           $ref: "#/components/responses/UnexpectedError"
         "200":
-          description: Changed. New session cookies are set.
+          description: >
+            Changed. New session cookies are set, or for the mobile app the new session is in the
+            body.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/User"
+                $ref: "#/components/schemas/SignedInUser"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -650,6 +700,14 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: >
+            Already saved: a retry with an `id` this user saved before. The saved activity comes
+            back unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Activity"
         "201":
           description: The created activity.
           content:
@@ -660,6 +718,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ClientIdTaken"
 
   /v1/activities/summary:
     get:
@@ -963,6 +1023,14 @@ paths:
       responses:
         default:
           $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: >
+            Already saved: a retry with an `id` this user saved before. The saved transaction comes
+            back unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
         "201":
           description: The created transaction.
           content:
@@ -973,6 +1041,8 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ClientIdTaken"
 
   /v1/transactions/{transactionId}:
     parameters:
@@ -1731,7 +1801,407 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # ---------------------------------------------------------------- body
+  /v1/body-profile:
+    get:
+      operationId: getBodyProfile
+      summary: Get the body profile; every field is null until it is filled in
+      tags: [body]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The body profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BodyProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: saveBodyProfile
+      summary: Replace the body profile
+      tags: [body]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BodyProfile"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The saved body profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BodyProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   # ----------------------------------------------------------------- export
+  /v1/exercises:
+    get:
+      operationId: listExercises
+      summary: Every exercise the user can log, sorted by name
+      tags: [gym]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The user's exercises.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createExercise
+      summary: Add an exercise
+      tags: [gym]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExerciseRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created exercise.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/exercises/{exerciseId}:
+    parameters:
+      - $ref: "#/components/parameters/ExerciseId"
+    patch:
+      operationId: updateExercise
+      summary: Change an exercise's name, muscle group or usual sets
+      description: >
+        The kind cannot change, because saved sets were recorded for it.
+      tags: [gym]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateExerciseRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The updated exercise.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Exercise"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteExercise
+      summary: Delete an exercise that no workout uses
+      tags: [gym]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted. It also leaves any templates that listed it.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/exercises/{exerciseId}/progress:
+    parameters:
+      - $ref: "#/components/parameters/ExerciseId"
+    get:
+      operationId: getExerciseProgress
+      summary: What was lifted last time, the records, and the trend for one exercise
+      tags: [gym]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The exercise's progress.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExerciseProgress"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/workouts:
+    get:
+      operationId: listWorkouts
+      summary: Workouts with their sets, newest first
+      tags: [gym]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: A page of workouts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createWorkout
+      summary: Save a finished workout
+      tags: [gym]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkoutRequest"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: "Already saved: a retry with an `id` this user saved before."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+        "201":
+          description: The created workout.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ClientIdTaken"
+
+  /v1/workouts/{workoutId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkoutId"
+    put:
+      operationId: replaceWorkout
+      summary: Replace a workout and all its sets
+      tags: [gym]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutDetails"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The saved workout.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workout"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteWorkout
+      summary: Delete a workout and its sets
+      tags: [gym]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/workout-templates:
+    get:
+      operationId: listWorkoutTemplates
+      summary: Every workout template, sorted by name
+      tags: [gym]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The user's templates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutTemplateList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createWorkoutTemplate
+      summary: Add a workout template
+      tags: [gym]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutTemplateDetails"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "201":
+          description: The created template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutTemplate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/workout-templates/{workoutTemplateId}:
+    parameters:
+      - $ref: "#/components/parameters/WorkoutTemplateId"
+    put:
+      operationId: replaceWorkoutTemplate
+      summary: Replace a template
+      tags: [gym]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkoutTemplateDetails"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The saved template.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkoutTemplate"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      operationId: deleteWorkoutTemplate
+      summary: Delete a template; workouts started from it stay
+      tags: [gym]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/gym/trend:
+    get:
+      operationId: getGymTrend
+      summary: Training per week, and sets per muscle group, ending this week
+      tags: [gym]
+      parameters:
+        - name: weeks
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/GymTrendLength"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The trend.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GymTrend"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /v1/insights:
+    get:
+      operationId: getInsights
+      summary: Activities, gym, money and metrics over one period, next to the period before
+      description: >
+        Counts days up to the user's today only. While the period is still running, the period
+        before is counted up to the same point, so a half week is compared with a half week.
+      tags: [insights]
+      parameters:
+        - name: period
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/InsightPeriod"
+        - name: date
+          in: query
+          required: true
+          description: Any day in the period. The period must not start after today.
+          schema:
+            $ref: "#/components/schemas/CalendarDate"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The period's insights.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Insights"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /v1/export/{dataset}:
     parameters:
       - name: dataset
@@ -1770,6 +2240,13 @@ paths:
 
 components:
   securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        The mobile app's access token (ADR 0026). When present it is used instead of the access
+        cookie.
     accessTokenCookie:
       type: apiKey
       in: cookie
@@ -1795,6 +2272,16 @@ components:
         type: string
 
   parameters:
+    MeridianClient:
+      name: X-Meridian-Client
+      in: header
+      required: false
+      description: >
+        `mobile` asks for the session and tickets in the response body instead of cookies, and
+        lets the request send them in the body (ADR 0026). The website leaves it out.
+      schema:
+        type: string
+        enum: [mobile]
     Cursor:
       name: cursor
       in: query
@@ -1876,6 +2363,25 @@ components:
       schema:
         $ref: "#/components/schemas/Id"
 
+    ExerciseId:
+      name: exerciseId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    WorkoutId:
+      name: workoutId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    WorkoutTemplateId:
+      name: workoutTemplateId
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+
   responses:
     BadRequest:
       description: >
@@ -1937,6 +2443,20 @@ components:
           description: Sets the httpOnly `meridian_ticket` cookie.
           schema:
             type: string
+    ClientIdTaken:
+      description: >
+        The `id` cannot be used: another account uses it, or the entry it named was deleted. A
+        retry after a deletion must not bring the entry back.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TicketReturned:
+      description: The code is correct (mobile). The ticket for the next step is in the body.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/TicketResponse"
     TicketInvalid:
       description: >
         The ticket is missing, expired, already used or for another step. Start again from the
@@ -1946,14 +2466,16 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     LoggedIn:
-      description: Done. Session cookies are set and the ticket cookie is cleared.
+      description: >
+        Done. Session cookies are set and the ticket cookie is cleared. For the mobile app the
+        session is in the body instead and no cookies are set.
       headers:
         Set-Cookie:
           $ref: "#/components/headers/SessionCookies"
       content:
         application/json:
           schema:
-            $ref: "#/components/schemas/User"
+            $ref: "#/components/schemas/SignedInUser"
     CodeRequestAccepted:
       description: If an account exists for this email, a code is on its way.
       content:
@@ -1971,12 +2493,19 @@ components:
     # --------------------------------------------------------------- export
     ExportDataset:
       type: string
-      enum: [activities, transactions, plans, projects, metric-entries]
+      enum: [activities, transactions, plans, projects, metric-entries, workouts, body-profile]
     # -------------------------------------------------------------- shared
     Id:
       type: string
       format: uuid
       description: UUID v7 (time-ordered).
+    ClientId:
+      type: string
+      format: uuid
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      description: >
+        An ID the device made itself, as a lowercase UUID v7, so a retried save never creates a
+        duplicate (ADR 0025). Leave it out and the server makes one.
     CalendarDate:
       type: string
       format: date
@@ -2153,6 +2682,58 @@ components:
       properties:
         password:
           $ref: "#/components/schemas/Password"
+        ticket:
+          $ref: "#/components/schemas/OpaqueToken"
+          description: The mobile app's ticket from the code step. The website uses the cookie.
+    OpaqueToken:
+      type: string
+      minLength: 1
+      maxLength: 256
+      description: A random token from the API, such as a refresh token or a ticket.
+    TicketResponse:
+      type: object
+      additionalProperties: false
+      required: [ticket]
+      properties:
+        ticket:
+          $ref: "#/components/schemas/OpaqueToken"
+    Session:
+      type: object
+      additionalProperties: false
+      required: [accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt]
+      description: The mobile app's session (ADR 0026). Keep it in the phone's secure storage.
+      properties:
+        accessToken:
+          type: string
+          minLength: 1
+        accessTokenExpiresAt:
+          $ref: "#/components/schemas/Timestamp"
+        refreshToken:
+          $ref: "#/components/schemas/OpaqueToken"
+        refreshTokenExpiresAt:
+          $ref: "#/components/schemas/Timestamp"
+    SignedInUser:
+      description: The user, plus the session when the mobile app asked for it.
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            session:
+              $ref: "#/components/schemas/Session"
+    RefreshSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          $ref: "#/components/schemas/OpaqueToken"
+    LogoutRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          $ref: "#/components/schemas/OpaqueToken"
     UpdateUserRequest:
       type: object
       additionalProperties: false
@@ -2317,6 +2898,8 @@ components:
       additionalProperties: false
       required: [date, title]
       properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
         date:
           $ref: "#/components/schemas/CalendarDate"
         title:
@@ -2530,6 +3113,8 @@ components:
       additionalProperties: false
       required: [type, amountMinor, date]
       properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
         type:
           $ref: "#/components/schemas/TransactionType"
         amountMinor:
@@ -3134,3 +3719,537 @@ components:
       properties:
         value:
           $ref: "#/components/schemas/MetricValue"
+
+    # ----------------------------------------------------------------- gym
+    ExerciseName:
+      type: string
+      minLength: 1
+      maxLength: 60
+    ExerciseKind:
+      type: string
+      enum: [STRENGTH, BODYWEIGHT, CARDIO]
+      description: >
+        Decides what a set records: STRENGTH takes reps and weight, BODYWEIGHT takes reps and an
+        optional added weight, CARDIO takes a duration and an optional distance.
+    MuscleGroup:
+      type: string
+      enum: [CHEST, BACK, SHOULDERS, ARMS, LEGS, CORE, FULL_BODY]
+    Exercise:
+      type: object
+      required:
+        - id
+        - name
+        - kind
+        - muscleGroup
+        - targetSets
+        - targetReps
+        - targetSeconds
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        name:
+          $ref: "#/components/schemas/ExerciseName"
+        kind:
+          $ref: "#/components/schemas/ExerciseKind"
+        muscleGroup:
+          $ref: "#/components/schemas/MuscleGroup"
+        targetSets:
+          $ref: "#/components/schemas/TargetSets"
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    ExerciseList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Exercise"
+    CreateExerciseRequest:
+      type: object
+      additionalProperties: false
+      required: [name, kind, muscleGroup]
+      properties:
+        name:
+          $ref: "#/components/schemas/ExerciseName"
+        kind:
+          $ref: "#/components/schemas/ExerciseKind"
+        muscleGroup:
+          $ref: "#/components/schemas/MuscleGroup"
+        targetSets:
+          $ref: "#/components/schemas/TargetSets"
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
+    UpdateExerciseRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          $ref: "#/components/schemas/ExerciseName"
+        muscleGroup:
+          $ref: "#/components/schemas/MuscleGroup"
+        targetSets:
+          $ref: "#/components/schemas/TargetSets"
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
+    TargetSets:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 50
+      description: How many sets are usually done. Null when not planned.
+    TargetReps:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 1000
+      description: Planned reps per set. Not used by cardio. Left out or null when not planned.
+    TargetSeconds:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 86400
+      description: Planned time per set. Left out or null when not planned.
+    WorkoutSet:
+      type: object
+      description: One set. The exercise's kind decides which fields are filled; the rest are null.
+      additionalProperties: false
+      required: [reps, weightGrams, durationSeconds, distanceMeters]
+      properties:
+        reps:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 1000
+        weightGrams:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 1000000
+          description: Whole grams, so weights such as 22.5 kg are exact.
+        durationSeconds:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 86400
+          description: How long the set took. Required for cardio, optional for the others.
+        distanceMeters:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 1000000
+    WorkoutExercise:
+      type: object
+      additionalProperties: false
+      required: [exerciseId, sets]
+      properties:
+        exerciseId:
+          $ref: "#/components/schemas/Id"
+        sets:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/WorkoutSet"
+    WorkoutName:
+      type: string
+      minLength: 1
+      maxLength: 80
+    WorkoutMinutes:
+      type: integer
+      minimum: 0
+      maximum: 1440
+    WorkoutNotes:
+      type: [string, "null"]
+      maxLength: 1000
+    WorkoutExercises:
+      type: array
+      description: In the order they were done. Each exercise appears once.
+      minItems: 1
+      maxItems: 30
+      items:
+        $ref: "#/components/schemas/WorkoutExercise"
+    WorkoutDetails:
+      type: object
+      additionalProperties: false
+      required: [date, name, minutes, notes, exercises]
+      properties:
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        name:
+          $ref: "#/components/schemas/WorkoutName"
+        minutes:
+          $ref: "#/components/schemas/WorkoutMinutes"
+        notes:
+          $ref: "#/components/schemas/WorkoutNotes"
+        exercises:
+          $ref: "#/components/schemas/WorkoutExercises"
+    CreateWorkoutRequest:
+      type: object
+      additionalProperties: false
+      required: [date, name, minutes, notes, exercises]
+      properties:
+        id:
+          $ref: "#/components/schemas/ClientId"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        name:
+          $ref: "#/components/schemas/WorkoutName"
+        minutes:
+          $ref: "#/components/schemas/WorkoutMinutes"
+        notes:
+          $ref: "#/components/schemas/WorkoutNotes"
+        exercises:
+          $ref: "#/components/schemas/WorkoutExercises"
+    Workout:
+      type: object
+      required: [id, date, name, minutes, notes, exercises, volumeGrams, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        name:
+          $ref: "#/components/schemas/WorkoutName"
+        minutes:
+          $ref: "#/components/schemas/WorkoutMinutes"
+        notes:
+          $ref: "#/components/schemas/WorkoutNotes"
+        exercises:
+          $ref: "#/components/schemas/WorkoutExercises"
+        volumeGrams:
+          $ref: "#/components/schemas/VolumeGrams"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    WorkoutPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Workout"
+        nextCursor:
+          $ref: "#/components/schemas/NextCursor"
+    VolumeGrams:
+      type: integer
+      format: int64
+      minimum: 0
+      description: Reps times weight, added up over sets. Bodyweight itself is not counted.
+    TemplateExercise:
+      type: object
+      additionalProperties: false
+      required: [exerciseId, setCount]
+      properties:
+        exerciseId:
+          $ref: "#/components/schemas/Id"
+        setCount:
+          type: integer
+          minimum: 1
+          maximum: 50
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
+    WorkoutTemplateDetails:
+      type: object
+      additionalProperties: false
+      required: [name, exercises]
+      properties:
+        name:
+          $ref: "#/components/schemas/WorkoutName"
+        exercises:
+          type: array
+          description: In order. Each exercise appears once.
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/TemplateExercise"
+    WorkoutTemplate:
+      type: object
+      required: [id, name, exercises, createdAt, updatedAt]
+      properties:
+        id:
+          $ref: "#/components/schemas/Id"
+        name:
+          $ref: "#/components/schemas/WorkoutName"
+        exercises:
+          type: array
+          description: Can be empty once its exercises have been deleted.
+          items:
+            $ref: "#/components/schemas/TemplateExercise"
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+    WorkoutTemplateList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutTemplate"
+    ExerciseRecords:
+      type: object
+      description: The best single set of each sort, over every workout. Null without such a set.
+      required: [heaviestWeightGrams, bestOneRepMaxGrams, mostReps, longestSeconds, farthestMeters]
+      properties:
+        heaviestWeightGrams:
+          type: [integer, "null"]
+        bestOneRepMaxGrams:
+          type: [integer, "null"]
+          description: Estimated with the Epley formula from sets of at most 12 reps.
+        mostReps:
+          type: [integer, "null"]
+        longestSeconds:
+          type: [integer, "null"]
+        farthestMeters:
+          type: [integer, "null"]
+    ExerciseProgressPoint:
+      type: object
+      description: One workout that included the exercise.
+      required: [workoutId, date, topWeightGrams, volumeGrams, totalReps, totalSeconds, totalMeters]
+      properties:
+        workoutId:
+          $ref: "#/components/schemas/Id"
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        topWeightGrams:
+          type: integer
+        volumeGrams:
+          $ref: "#/components/schemas/VolumeGrams"
+        totalReps:
+          type: integer
+        totalSeconds:
+          type: integer
+        totalMeters:
+          type: integer
+    ExerciseProgress:
+      type: object
+      required: [exerciseId, lastWorkout, records, points]
+      properties:
+        exerciseId:
+          $ref: "#/components/schemas/Id"
+        lastWorkout:
+          oneOf:
+            - $ref: "#/components/schemas/LastExerciseWorkout"
+            - type: "null"
+        records:
+          $ref: "#/components/schemas/ExerciseRecords"
+        points:
+          type: array
+          maxItems: 20
+          description: The latest workouts with this exercise, oldest first.
+          items:
+            $ref: "#/components/schemas/ExerciseProgressPoint"
+    LastExerciseWorkout:
+      type: object
+      required: [date, sets]
+      properties:
+        date:
+          $ref: "#/components/schemas/CalendarDate"
+        sets:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkoutSet"
+    GymTrendLength:
+      type: integer
+      enum: [8, 12, 26]
+      default: 8
+    GymWeek:
+      type: object
+      required: [weekStart, workouts, minutes, sets, volumeGrams]
+      properties:
+        weekStart:
+          description: The Monday the week starts on.
+          allOf:
+            - $ref: "#/components/schemas/CalendarDate"
+        workouts:
+          type: integer
+        minutes:
+          type: integer
+        sets:
+          type: integer
+        volumeGrams:
+          $ref: "#/components/schemas/VolumeGrams"
+    MuscleGroupSets:
+      type: object
+      required: [muscleGroup, sets]
+      properties:
+        muscleGroup:
+          $ref: "#/components/schemas/MuscleGroup"
+        sets:
+          type: integer
+    GymTrend:
+      type: object
+      required: [weeks, muscleGroups]
+      properties:
+        weeks:
+          type: array
+          description: Every week of the period, oldest first; a week without workouts is all zeros.
+          items:
+            $ref: "#/components/schemas/GymWeek"
+        muscleGroups:
+          type: array
+          description: Sets per trained muscle group over the period, most first.
+          items:
+            $ref: "#/components/schemas/MuscleGroupSets"
+
+    # ---------------------------------------------------------------- body
+    BodyProfile:
+      type: object
+      additionalProperties: false
+      description: >
+        What body calculations need and that rarely changes. Every field may be null. The weight
+        itself is the user's "Weight" metric, so it is never stored twice (ADR 0040).
+      required: [heightMillimeters, birthDate, sex, activityLevel, goalWeightGrams]
+      properties:
+        heightMillimeters:
+          type: [integer, "null"]
+          minimum: 500
+          maximum: 2500
+        birthDate:
+          description: Not in the future.
+          oneOf:
+            - $ref: "#/components/schemas/CalendarDate"
+            - type: "null"
+        sex:
+          description: Only used by the calorie formula, which differs between the two.
+          oneOf:
+            - $ref: "#/components/schemas/Sex"
+            - type: "null"
+        activityLevel:
+          oneOf:
+            - $ref: "#/components/schemas/ActivityLevel"
+            - type: "null"
+        goalWeightGrams:
+          type: [integer, "null"]
+          minimum: 20000
+          maximum: 400000
+    Sex:
+      type: string
+      enum: [FEMALE, MALE]
+    ActivityLevel:
+      type: string
+      enum: [SEDENTARY, LIGHT, MODERATE, ACTIVE, VERY_ACTIVE]
+
+    # ------------------------------------------------------------ insights
+    InsightPeriod:
+      type: string
+      enum: [WEEK, MONTH, YEAR]
+      description: Weeks run Monday to Sunday.
+    InsightRange:
+      type: object
+      required: [first, last]
+      properties:
+        first:
+          $ref: "#/components/schemas/CalendarDate"
+        last:
+          $ref: "#/components/schemas/CalendarDate"
+    InsightTotals:
+      type: object
+      required:
+        [
+          activitiesDone,
+          activityMinutes,
+          workouts,
+          workoutMinutes,
+          volumeGrams,
+          incomeMinor,
+          expenseMinor,
+        ]
+      properties:
+        activitiesDone:
+          type: integer
+        activityMinutes:
+          type: integer
+        workouts:
+          type: integer
+        workoutMinutes:
+          type: integer
+        volumeGrams:
+          $ref: "#/components/schemas/VolumeGrams"
+        incomeMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+        expenseMinor:
+          $ref: "#/components/schemas/SignedAmountMinor"
+    InsightBucket:
+      type: object
+      description: One bar. A day in a week or month, a month in a year.
+      required: [start, totals]
+      properties:
+        start:
+          $ref: "#/components/schemas/CalendarDate"
+        totals:
+          $ref: "#/components/schemas/InsightTotals"
+    MetricInsight:
+      type: object
+      required:
+        [metricId, name, unit, goalMin, goalMax, average, previousAverage, daysLogged, buckets]
+      properties:
+        metricId:
+          $ref: "#/components/schemas/Id"
+        name:
+          $ref: "#/components/schemas/MetricName"
+        unit:
+          type: [string, "null"]
+        goalMin:
+          type: [number, "null"]
+        goalMax:
+          type: [number, "null"]
+        average:
+          type: [number, "null"]
+          description: The average logged value. Null when nothing was logged.
+        previousAverage:
+          type: [number, "null"]
+        daysLogged:
+          type: integer
+        buckets:
+          type: array
+          description: The average per bar, in the same order as the insights' buckets.
+          items:
+            type: [number, "null"]
+    Insights:
+      type: object
+      required:
+        [period, range, comparedWith, isRunning, currency, buckets, totals, previousTotals, metrics]
+      properties:
+        period:
+          $ref: "#/components/schemas/InsightPeriod"
+        range:
+          description: The whole period, also when it is still running.
+          allOf:
+            - $ref: "#/components/schemas/InsightRange"
+        comparedWith:
+          description: The days `previousTotals` and `previousAverage` cover.
+          allOf:
+            - $ref: "#/components/schemas/InsightRange"
+        isRunning:
+          type: boolean
+          description: True when today is before the period's last day.
+        currency:
+          description: The user's currency. Amounts in other currencies are left out.
+          allOf:
+            - $ref: "#/components/schemas/CurrencyCode"
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/InsightBucket"
+        totals:
+          $ref: "#/components/schemas/InsightTotals"
+        previousTotals:
+          $ref: "#/components/schemas/InsightTotals"
+        metrics:
+          type: array
+          description: Metrics logged in this period or the one before, sorted by name.
+          items:
+            $ref: "#/components/schemas/MetricInsight"

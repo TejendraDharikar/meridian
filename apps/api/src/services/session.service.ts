@@ -39,8 +39,10 @@ export class SessionService {
       familyId: randomUUID(),
       expiresAt: refreshTokenExpiresAt,
     });
+    const access = await this.deps.tokens.issueAccessToken(userId);
     return {
-      accessToken: await this.deps.tokens.issueAccessToken(userId),
+      accessToken: access.token,
+      accessTokenExpiresAt: access.expiresAt,
       refreshToken: refresh.token,
       refreshTokenExpiresAt,
     };
@@ -78,8 +80,10 @@ export class SessionService {
       // Another request rotated this token a moment ago; it gets the new session, this one does not.
       throw new UnauthorizedError(INVALID_REFRESH);
     }
+    const access = await this.deps.tokens.issueAccessToken(current.userId);
     return {
-      accessToken: await this.deps.tokens.issueAccessToken(current.userId),
+      accessToken: access.token,
+      accessTokenExpiresAt: access.expiresAt,
       refreshToken: replacement.token,
       refreshTokenExpiresAt,
     };

@@ -1,8 +1,9 @@
 /**
- * The API's sign-in rate limit policy, as named in its `RateLimit` header. Keep in step with
- * `RATE_LIMIT_POLICY.credentials` in apps/api/src/middleware/rate-limit.ts.
+ * The API's sign-in rate limit policies, as named in its `RateLimit` header: one counts per IP,
+ * one per account (ADR 0026). Keep in step with `RATE_LIMIT_POLICY` in
+ * apps/api/src/middleware/rate-limit.ts.
  */
-const CREDENTIALS_POLICY = "credentials";
+const SIGN_IN_POLICIES: ReadonlySet<string> = new Set(['"credentials"', '"account"']);
 const RATE_LIMIT_HEADER = "RateLimit";
 
 export interface AuthAttempts {
@@ -12,14 +13,10 @@ export interface AuthAttempts {
   resetSeconds: number;
 }
 
-/**
- * Reads `"credentials"; r=3; t=540` (IETF draft-8 format). Returns undefined for any other
- * policy or a malformed value, so an unexpected header never shows a wrong number.
- */
-export function parseAuthAttempts(header: string | null): AuthAttempts | undefined {
-  if (!header) return undefined;
-  const [name, ...params] = header.split(";").map((part) => part.trim());
-  if (name !== `"${CREDENTIALS_POLICY}"`) return undefined;
+/** Reads one `"credentials"; r=3; t=540` item, or undefined for another policy or bad values. */
+function parsePolicy(item: string): AuthAttempts | undefined {
+  const [name, ...params] = item.split(";").map((part) => part.trim());
+  if (name === undefined || !SIGN_IN_POLICIES.has(name)) return undefined;
   const values = new Map<string, string>();
   for (const param of params) {
     const [key, value] = param.split("=");
@@ -29,6 +26,24 @@ export function parseAuthAttempts(header: string | null): AuthAttempts | undefin
   const resetSeconds = Number(values.get("t"));
   if (!Number.isInteger(remaining) || !Number.isInteger(resetSeconds)) return undefined;
   return { remaining, resetSeconds };
+}
+
+/**
+ * Reads the sign-in policies from a header such as `"credentials"; r=40; t=540, "account"; r=3;
+ * t=300` (IETF draft-8 format) and returns the one closest to running out. Undefined when no
+ * sign-in policy is readable, so an unexpected header never shows a wrong number.
+ */
+export function parseAuthAttempts(header: string | null): AuthAttempts | undefined {
+  if (!header) return undefined;
+  const policies = header
+    .split(",")
+    .map(parsePolicy)
+    .filter((attempts) => attempts !== undefined);
+  return policies.reduce<AuthAttempts | undefined>(
+    (closest, attempts) =>
+      closest === undefined || attempts.remaining < closest.remaining ? attempts : closest,
+    undefined,
+  );
 }
 
 /** The latest sign-in attempts the API reported, for `useSyncExternalStore`. */

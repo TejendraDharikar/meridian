@@ -1,6 +1,7 @@
 # Meridian
 
-A personal life tracker for activities, money, plans, projects and metrics.
+A personal life tracker for activities, gym workouts, money, plans, projects and metrics, with weekly,
+monthly and yearly insights across all of them.
 It is built as a single-user tool on a multi-user-ready foundation.
 
 The full spec and phase plan live in [docs/BUILD_PROMPT.md](docs/BUILD_PROMPT.md).
@@ -84,6 +85,7 @@ To run a task for a single app: `pnpm --filter @meridian/api test`.
 apps/
   api/        Express API (routes -> controllers -> services -> repositories)
   web/        Next.js App Router web app
+  mobile/     Expo app for Android (ADR 0027); talks to the web app's /v1 proxy
 packages/
   contract/   openapi.yaml, the single source of truth for the API
   config/     Shared tsconfig, ESLint and Prettier presets
@@ -107,14 +109,15 @@ To run only fast tests without Docker: `pnpm --filter @meridian/api exec vitest 
 
 Tests sit next to the app they test, in a `tests/` folder split by kind. Source folders hold no tests.
 
-| Folder                       | Kind                                       | Runs in         |
-| ---------------------------- | ------------------------------------------ | --------------- |
-| `apps/api/tests/unit`        | Services and helpers with in-memory fakes  | `pnpm test`     |
-| `apps/api/tests/http`        | Express app through Supertest, no database | `pnpm test`     |
-| `apps/api/tests/integration` | Real Postgres in Testcontainers            | `pnpm test`     |
-| `apps/web/tests/unit`        | Plain functions (API client, helpers)      | `pnpm test`     |
-| `apps/web/tests/component`   | React components with MSW                  | `pnpm test`     |
-| `tests/e2e`                  | Playwright, both apps in a browser         | `pnpm test:e2e` |
+| Folder                       | Kind                                        | Runs in         |
+| ---------------------------- | ------------------------------------------- | --------------- |
+| `apps/api/tests/unit`        | Services and helpers with in-memory fakes   | `pnpm test`     |
+| `apps/api/tests/http`        | Express app through Supertest, no database  | `pnpm test`     |
+| `apps/api/tests/integration` | Real Postgres in Testcontainers             | `pnpm test`     |
+| `apps/web/tests/unit`        | Plain functions (API client, helpers)       | `pnpm test`     |
+| `apps/web/tests/component`   | React components with MSW                   | `pnpm test`     |
+| `apps/mobile/tests`          | Jest with jest-expo, fake fetch and storage | `pnpm test`     |
+| `tests/e2e`                  | Playwright, both apps in a browser          | `pnpm test:e2e` |
 
 Shared helpers live in each `tests/support/` folder.
 
@@ -148,6 +151,31 @@ The demo user is `demo@meridian.local`; the password is `SEED_DEMO_PASSWORD` in 
 
 Defaults: time zone `Asia/Kathmandu`, currency `NPR`.
 
+## Mobile app
+
+The Android app lives in `apps/mobile` ([ADR 0027](docs/adr/0027-mobile-app-structure.md)). It runs
+in Expo Go on a phone or the Android emulator and talks to the web app's `/v1` proxy, so run
+`pnpm dev` first.
+
+```bash
+cp apps/mobile/.env.example apps/mobile/.env   # once
+adb reverse tcp:3000 tcp:3000                  # each time a phone or emulator connects
+pnpm --filter @meridian/mobile android         # installs Expo Go and opens the app
+```
+
+`adb reverse` lets the app reach the website at `http://localhost:3000`. The emulator's `10.0.2.2`
+alias can be blocked by a firewall and then fails silently.
+
+To use Expo Go on a phone on the same Wi-Fi instead, set `EXPO_PUBLIC_WEB_URL` in `apps/mobile/.env`
+to `http://<this computer's Wi-Fi address>:3100`, then start everything with one command:
+
+```bash
+pnpm dev:mobile   # Postgres, the API, the website on port 3100 for phones, and Expo in LAN mode
+```
+
+Scan the QR code with Expo Go. Expo's keys (`r` to reload) work once its task is selected in the
+turbo view.
+
 ## Production
 
 Meridian runs on Vercel (web), Render (API) and Neon (Postgres), all in Singapore, and deploys from
@@ -161,8 +189,9 @@ Not built yet; each becomes an ADR when work starts:
 
 - [AI roadmap](docs/AI_ROADMAP.md): quick add from a typed sentence, weekly reviews.
 - [Pricing plan](docs/PRICING_PLAN.md): free core tracking, paid AI and insights.
-- [Mobile app plan](docs/MOBILE_APP_PLAN.md): the web app installs on phones and is gaining offline
-  use in steps ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)); an Expo app later.
+- [Mobile app plan](docs/MOBILE_APP_PLAN.md): the web app installs on phones and works offline on
+  Today and Money ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)). The Expo app has
+  started, Android first, with Today, Gym, Money, Metrics, Insights, Plans and Projects.
 
 ## Git workflow
 

@@ -11,6 +11,7 @@
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=@meridian/web",
     "dev:api": "turbo run dev --filter=@meridian/api",
+    "dev:mobile": "pnpm db:up && turbo run dev:lan",
     "start": "turbo run start",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",

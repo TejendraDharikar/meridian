@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { ListSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -8,6 +9,7 @@ import { useCategories } from "@/features/categories/api/use-categories";
 import type { Category } from "@/features/categories/types";
 import type { CalendarDate, CalendarMonth } from "@/lib/calendar-date";
 import { useMonthTransactions } from "../api/use-money";
+import { useTransactionsWithWaitingSaves } from "../api/use-pending-transaction-writes";
 import { useRecurringTransactions } from "../api/use-recurring";
 import { dayHeading, formatDayNet, groupByDay } from "../transaction-days";
 import { TransactionItem } from "./transaction-item";
@@ -31,6 +33,11 @@ interface TransactionListProps {
  */
 export function TransactionList({ month, today }: TransactionListProps) {
   const transactions = useMonthTransactions(month);
+  const loaded = useMemo(
+    () => transactions.data?.pages.flatMap((page) => page.items),
+    [transactions.data],
+  );
+  const withWaiting = useTransactionsWithWaitingSaves(month, loaded);
   const categoriesById = useMoneyCategoriesById();
   const rules = useRecurringTransactions();
   const frequencyByRuleId = new Map(
@@ -41,7 +48,7 @@ export function TransactionList({ month, today }: TransactionListProps) {
     return <ListSkeleton label="Loading transactions…" rows={4} />;
   }
   // A failed "Load more" also sets isError, but keeps the pages already loaded.
-  if (!transactions.data) {
+  if (!withWaiting) {
     return (
       <LoadError onRetry={() => void transactions.refetch()}>
         We could not load your transactions.
@@ -49,7 +56,7 @@ export function TransactionList({ month, today }: TransactionListProps) {
     );
   }
 
-  const items = transactions.data.pages.flatMap((page) => page.items);
+  const { items, waitingIds } = withWaiting;
   if (items.length === 0) {
     return (
       <p className="rounded-2xl bg-surface p-6 text-center shadow-sm">
@@ -91,6 +98,7 @@ export function TransactionList({ month, today }: TransactionListProps) {
                     repeatFrequency={frequencyByRuleId.get(
                       transaction.recurringTransactionId ?? "",
                     )}
+                    isWaiting={waitingIds.has(transaction.id)}
                   />
                 ))}
               </ul>

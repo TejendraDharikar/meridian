@@ -6,11 +6,19 @@ import type { ReactNode } from "react";
 import { AppTabs } from "@/components/app-tabs";
 import { BrandMark } from "@/components/brand-mark";
 import { OfflineNotice } from "@/components/offline-notice";
+import { WaitingSaves } from "@/features/offline/components/waiting-saves";
+import { ReminderRunner } from "@/features/reminders/components/reminder-runner";
 import { OfflineScreen } from "@/components/offline-screen";
 import { LoadError } from "@/components/ui/load-error";
 import { useIsOffline } from "@/lib/use-is-offline";
 import { useCurrentUser } from "../api/use-current-user";
 import { SettingsToggle } from "@/features/settings/components/settings-toggle";
+
+/**
+ * The app's frame: one column under a header, and from `lg` up a side menu beside the content.
+ */
+const FRAME_CLASSES =
+  "mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-4 sm:py-6 lg:grid lg:max-w-[88rem] lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 lg:px-6";
 
 /**
  * Renders the signed-in app only once the API confirms the session.
@@ -28,17 +36,16 @@ export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) 
     if (isOffline && !isRestoring) return <OfflineScreen />;
     return (
       // The shape of the app (header, summary card, rows), so the page does not jump when it loads.
-      <Loading
-        label="Loading your account…"
-        className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-4 sm:py-6"
-      >
-        <div className="flex items-center justify-between">
+      <Loading label="Loading your account…" className={FRAME_CLASSES}>
+        <div className="flex items-start justify-between">
           <SkeletonBar className="h-9 w-40 rounded-xl" />
-          <SkeletonBar className="size-11" />
+          <SkeletonBar className="size-11 lg:hidden" />
         </div>
-        <SkeletonBar className="h-56 rounded-3xl" />
-        <SkeletonBar className="h-16 rounded-2xl" />
-        <SkeletonBar className="h-16 rounded-2xl" />
+        <div className="flex flex-col gap-6">
+          <SkeletonBar className="h-56 rounded-3xl" />
+          <SkeletonBar className="h-16 rounded-2xl" />
+          <SkeletonBar className="h-16 rounded-2xl" />
+        </div>
       </Loading>
     );
   }
@@ -54,7 +61,7 @@ export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) 
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 pt-4 pb-28 sm:py-6">
+    <div className={`${FRAME_CLASSES} pb-28`}>
       {/* First stop for keyboard users, so they can pass the header and tabs on every page. */}
       <a
         href={`#${MAIN_CONTENT_ID}`}
@@ -62,22 +69,37 @@ export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) 
       >
         Skip to content
       </a>
-      <header className="flex items-center justify-between gap-4">
-        <span className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight">
-          <BrandMark className="size-9" />
-          Meridian
-        </span>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="hidden truncate text-sm sm:block">{currentUser.data.displayName}</span>
-          <SettingsToggle />
-        </div>
-      </header>
-      <OfflineNotice />
-      <AppTabs />
-      {/* tabIndex -1 lets the skip link move focus here, not only scroll. */}
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 focus:outline-none">
-        {children}
-      </main>
+      <div className="flex flex-col gap-6 lg:sticky lg:top-6 lg:h-[calc(100dvh-3rem)] lg:overflow-y-auto lg:rounded-3xl lg:bg-surface lg:p-4 lg:shadow-sm">
+        <header className="flex items-center justify-between gap-4 lg:grid lg:grid-cols-[1fr_auto] lg:gap-y-1">
+          <span className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight">
+            <BrandMark className="size-9" />
+            Meridian
+          </span>
+          <div className="flex min-w-0 items-center gap-2 lg:contents">
+            <span className="hidden truncate text-sm sm:block lg:order-last lg:col-span-2 lg:px-1 lg:text-ink/75">
+              {currentUser.data.displayName}
+            </span>
+            <SettingsToggle />
+          </div>
+        </header>
+        <AppTabs />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <OfflineNotice />
+        <WaitingSaves />
+        <ReminderRunner user={currentUser.data} />
+        {/*
+         * tabIndex -1 lets the skip link move focus here, not only scroll. Screens keep a readable
+         * width; one laid out for large monitors asks for more with `data-wide`.
+         */}
+        <main
+          id={MAIN_CONTENT_ID}
+          tabIndex={-1}
+          className="mx-auto w-full max-w-3xl flex-1 focus:outline-none has-data-wide:max-w-6xl"
+        >
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

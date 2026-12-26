@@ -125,8 +125,13 @@ age-keygen -o meridian-backup-key.txt
    | ------------------ | ----------------------------------------- |
    | `API_INTERNAL_URL` | `https://<your-service>.onrender.com`     |
    | `ORIGIN_SECRET`    | secret 3, **the same value as on Render** |
+   | `SITE_URL`         | `https://meridian.example.com`            |
 
-   Keep both marked **Sensitive** (the default). Only Vercel's build servers can read sensitive
+   `SITE_URL` is your public address, for the sitemap and shared links. Without it, search engines
+   are asked to stay away. Once the site is live, add it to
+   [Google Search Console](https://search.google.com/search-console) and submit `/sitemap.xml`.
+
+   Keep the first two marked **Sensitive** (the default). Only Vercel's build servers can read sensitive
    values, which is why the deploy workflow has Vercel build the app instead of building it in
    GitHub Actions.
 
@@ -208,8 +213,15 @@ adds only about a second.
 - **iPhone (Safari):** open the site, then **Share → Add to Home Screen**.
 
 It opens full screen on Today. Without a connection it shows the data saved on the phone: whatever
-was last loaded, kept for 7 days without use. Changes need a connection for now. Logging out
-removes the saved data (ADR 0025).
+was last loaded, kept for 7 days without use. Logging out removes the saved data (ADR 0025).
+
+Changes on Today and Money made offline wait on the phone, marked "Waiting to send", and go in
+order once it is back online. Other screens need a connection. If the server refuses one (for
+example, its category was deleted meanwhile), a notice says which and why. Logging out with changes
+still waiting asks first, because it deletes them.
+
+Deploying a change to the API contract drops the data saved on phones, unsent changes included.
+Before such a deploy, open the app online on your phone so nothing is waiting.
 
 A deploy reaches the installed app on its next visit, as it does for the website. The app downloads
 the new files in the background, about 1.3 MB.

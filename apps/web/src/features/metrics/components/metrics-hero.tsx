@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaHero } from "@/components/ui/area-hero";
 import type { CalendarDate } from "@/lib/calendar-date";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
@@ -15,7 +16,8 @@ interface SelectedTrend {
 interface MetricsHeroProps {
   today: CalendarDate;
   metricCount: number;
-  loggedTodayCount: number;
+  /** Out of the metrics worth logging today: weight, for one, is only asked for weekly. */
+  loggedToday: { done: number; total: number };
   selected: SelectedTrend | undefined;
   range: TrendRange;
   onRangeChange: (range: TrendRange) => void;
@@ -46,13 +48,18 @@ function RangePicker({
   );
 }
 
-function summaryFor(metricCount: number, loggedTodayCount: number): string {
+function summaryFor(metricCount: number, { done, total }: MetricsHeroProps["loggedToday"]): string {
   if (metricCount === 0) return "Track sleep, weight, water or anything you can count";
-  return `${String(loggedTodayCount)} of ${String(metricCount)} logged today`;
+  if (total === 0) return "Nothing to log today";
+  return `${String(done)} of ${String(total)} logged today`;
 }
 
 /** The headline number for the selected metric, and how it moved since the entry before. */
-function LatestValue({ metric, entries }: SelectedTrend) {
+function LatestValue({
+  metric,
+  entries,
+  today,
+}: SelectedTrend & Readonly<{ today: CalendarDate }>) {
   const { latest, previous } = getLatestEntries(entries);
   if (!latest) return <p className="text-white/85">Nothing logged in the last 90 days.</p>;
   return (
@@ -63,7 +70,7 @@ function LatestValue({ metric, entries }: SelectedTrend) {
         className="font-display text-4xl font-bold"
       />
       {previous ? (
-        <span className="text-sm text-white/85">{describeChange(latest, previous)}</span>
+        <span className="text-sm text-white/85">{describeChange(latest, previous, today)}</span>
       ) : null}
     </p>
   );
@@ -71,23 +78,15 @@ function LatestValue({ metric, entries }: SelectedTrend) {
 
 /** The dark card at the top of Metrics: today's progress and the selected metric's trend. */
 export function MetricsHero(props: MetricsHeroProps) {
-  const { today, metricCount, loggedTodayCount, selected, range, onRangeChange } = props;
+  const { today, metricCount, loggedToday, selected, range, onRangeChange } = props;
   const firstDay = firstDayOfRange(today, range);
 
   return (
-    <section
-      aria-label="Metrics overview"
-      className="relative overflow-hidden rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
-    >
-      {/* Soft glow, purely decorative. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-16 size-64 rounded-full bg-accent/30 blur-3xl dark:opacity-50"
-      />
+    <AreaHero label="Metrics overview" isFlat={selected !== undefined}>
       <div className="relative flex flex-col gap-5">
         <div>
           <h1 className="font-display text-3xl font-bold">Metrics</h1>
-          <p className="text-sm text-white/85">{summaryFor(metricCount, loggedTodayCount)}</p>
+          <p className="text-sm text-white/85">{summaryFor(metricCount, loggedToday)}</p>
         </div>
         {selected ? (
           <>
@@ -96,7 +95,7 @@ export function MetricsHero(props: MetricsHeroProps) {
                 <h2 className="text-sm font-semibold tracking-wide text-white/85 uppercase">
                   {selected.metric.name}
                 </h2>
-                <LatestValue {...selected} />
+                <LatestValue {...selected} today={today} />
               </div>
               <RangePicker value={range} onChange={onRangeChange} />
             </div>
@@ -111,6 +110,6 @@ export function MetricsHero(props: MetricsHeroProps) {
           </>
         ) : null}
       </div>
-    </section>
+    </AreaHero>
   );
 }

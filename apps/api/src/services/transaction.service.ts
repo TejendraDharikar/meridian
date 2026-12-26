@@ -5,6 +5,7 @@ import { decodeCursor, invalidCursorError, type Page, toPage } from "../lib/curs
 import { isValidCurrency } from "../lib/locale-validation.js";
 import type { CategoryRepository } from "../repositories/category.repository.js";
 import type {
+  NewTransaction,
   TransactionChanges,
   TransactionPosition,
   TransactionRecord,
@@ -13,6 +14,7 @@ import type {
 } from "../repositories/transaction.repository.js";
 import type { UserRepository } from "../repositories/user.repository.js";
 import { assertCategoryOfKind } from "./category-rules.js";
+import { createOnce, type CreateResult } from "./create-once.js";
 import { requireCalendarDate } from "./date-rules.js";
 import { requireSessionUser } from "./session-user.js";
 
@@ -30,6 +32,8 @@ export interface TransactionListInput {
 }
 
 export interface CreateTransactionInput {
+  /** A device-made UUID v7, so a retried save is not saved twice (ADR 0025). */
+  id?: string | undefined;
   type: TransactionType;
   amountMinor: number;
   currency?: string | undefined;
@@ -112,8 +116,27 @@ export class TransactionService {
     ]);
   }
 
-  /** Records an expense or income in the user's currency unless another is given. */
-  async create(userId: string, input: CreateTransactionInput): Promise<TransactionRecord> {
+  /**
+   * Records an expense or income in the user's currency unless another is given, once per
+   * device-made ID: a retry gets the saved one back, and a deleted one stays deleted.
+   */
+  async create(
+    userId: string,
+    input: CreateTransactionInput,
+  ): Promise<CreateResult<TransactionRecord>> {
+    const { transactions } = this.deps;
+    return createOnce(input.id, {
+      findSaved: (id) => transactions.findById(userId, id),
+      create: async () => transactions.create(userId, await this.toNewTransaction(userId, input)),
+      createWithId: async (id) =>
+        transactions.createWithId(userId, id, await this.toNewTransaction(userId, input)),
+    });
+  }
+
+  private async toNewTransaction(
+    userId: string,
+    input: CreateTransactionInput,
+  ): Promise<NewTransaction> {
     const date = requireCalendarDate(input.date, BODY_DATE_PATH);
     const currency = requireKnownCurrency(
       input.currency ?? (await requireSessionUser(this.deps.users, userId)).currency,
@@ -121,14 +144,14 @@ export class TransactionService {
     if (input.categoryId !== undefined) {
       await assertCategoryOfKind(this.deps.categories, userId, input.categoryId, input.type);
     }
-    return this.deps.transactions.create(userId, {
+    return {
       type: input.type,
       amountMinor: input.amountMinor,
       currency,
       date,
       categoryId: input.categoryId ?? null,
       note: normalizeNote(input.note),
-    });
+    };
   }
 
   async update(

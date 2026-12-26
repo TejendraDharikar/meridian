@@ -16,7 +16,7 @@ interface SegmentedChoiceProps<Value extends string> {
 
 const PILL_WIDTH_CLASSES = {
   fit: "flex flex-wrap self-start",
-  fill: "grid auto-cols-fr grid-flow-col sm:w-fit",
+  fill: "grid auto-cols-auto grid-flow-col sm:w-fit sm:auto-cols-fr",
 } as const;
 
 /**
@@ -43,7 +43,7 @@ export function SegmentedChoice<Value extends string>({
         {options.map((option) => (
           <label
             key={option.value}
-            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 font-semibold whitespace-nowrap sm:px-5 transition-colors has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full px-3 font-semibold whitespace-nowrap max-[23.75rem]:px-2 max-[23.75rem]:text-sm sm:px-5 transition-colors has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"

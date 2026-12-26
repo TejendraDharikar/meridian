@@ -1,6 +1,6 @@
 # ADR 0016: Phone layout
 
-- Status: Accepted
+- Status: Accepted; the list of tabs is replaced by [ADR 0031](0031-more-tab-insights-and-motion.md)
 - Date: 2026-11-29
 
 ## Context

@@ -1,9 +1,11 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { onlineManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MoneyScreen } from "@/features/money/components/money-screen";
 import { apiUrl } from "@tests/support/api-url";
+import { ANY_CLIENT_ID } from "@tests/support/client-id";
 import { useFakeMoneyApi } from "@tests/support/fake-money-api";
 import { problem, PROBLEM_HEADERS } from "@tests/support/fixtures";
 import { FOOD, makeTransaction, RENT, SALARY, TEST_MONTH } from "@tests/support/money-fixtures";
@@ -61,6 +63,7 @@ describe("MoneyScreen", () => {
     });
     expect(within(hero).getByText("NPR 1,250.50")).toBeInTheDocument();
     expect(within(hero).getByText("NPR 98,749.50")).toBeInTheDocument();
+    expect(within(hero).getByText("99% of income saved")).toBeInTheDocument();
     expect(within(hero).getByText(/USD: income \$0\.00, spent \$20\.00/)).toBeInTheDocument();
   });
 
@@ -151,7 +154,7 @@ describe("MoneyScreen", () => {
     expect(screen.getByText("This month")).toBeInTheDocument();
   });
 
-  it("opens the form from New transaction, with the cursor in Amount, and Cancel closes it", async () => {
+  it("opens the form from New transaction, with the cursor in the quick line, and Cancel closes it", async () => {
     useFakeMoneyApi({ categories: [FOOD] });
     renderMonth();
     const user = userEvent.setup();
@@ -159,11 +162,27 @@ describe("MoneyScreen", () => {
 
     await user.click(await screen.findByRole("button", { name: "New transaction" }));
     const form = screen.getByRole("form", { name: "Add a transaction" });
-    expect(within(form).getByLabelText("Amount (NPR)")).toHaveFocus();
+    expect(screen.getByLabelText("Type it in one line")).toHaveFocus();
 
     await user.click(within(form).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("form", { name: "Add a transaction" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "New transaction" })).toBeInTheDocument();
+  });
+
+  it("quick add gives a note the category it has in the list", async () => {
+    useFakeMoneyApi({
+      categories: [FOOD],
+      transactions: [makeTransaction({ note: "Momo", categoryId: FOOD.id })],
+    });
+    renderMonth();
+    const user = userEvent.setup();
+    await screen.findByText("Momo");
+    await user.click(screen.getByRole("button", { name: "New transaction" }));
+
+    await user.type(screen.getByLabelText("Type it in one line"), "300 momo{Enter}");
+
+    const form = screen.getByRole("form", { name: "Add a transaction" });
+    expect(within(form).getByLabelText("Category")).toHaveDisplayValue("Food");
   });
 
   it("adds a transaction, closes the form and refreshes the totals and list", async () => {
@@ -252,5 +271,50 @@ describe("MoneyScreen", () => {
     expect(screen.queryByRole("region", { name: "Transactions" })).not.toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Previous month" }));
     expect(routerMock.push).toHaveBeenCalledWith("/money?month=2026-10&view=trends");
+  });
+});
+
+describe("MoneyScreen offline (ADR 0025, step 4)", () => {
+  it("lists a transaction added offline as waiting, and sends it once online", async () => {
+    const lunch = makeTransaction({ amountMinor: 50_000, categoryId: FOOD.id, note: "Lunch" });
+    const api = useFakeMoneyApi({ categories: [FOOD], transactions: [lunch] });
+    renderMonth();
+    const user = userEvent.setup();
+    const list = await screen.findByRole("region", { name: "Transactions" });
+    await within(list).findByText("Lunch");
+    act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    await user.click(screen.getByRole("button", { name: "New transaction" }));
+    const form = screen.getByRole("form", { name: "Add a transaction" });
+    await user.type(within(form).getByLabelText("Amount (NPR)"), "450");
+    await user.click(within(form).getByRole("button", { name: "Add transaction" }));
+    await user.click(within(list).getByRole("button", { name: /^Delete Food expense/ }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(screen.queryByRole("form", { name: "Add a transaction" })).not.toBeInTheDocument();
+    expect(within(list).getByText("−NPR 450.00")).toBeInTheDocument();
+    expect(within(list).getByText("Waiting to send")).toBeInTheDocument();
+    expect(within(list).queryByText("Lunch")).not.toBeInTheDocument();
+    expect(api.requests.filter((request) => request.method !== "GET")).toEqual([]);
+
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+
+    // In the order they were made, one at a time.
+    await waitFor(() => {
+      expect(api.requests.map((request) => `${request.method} ${request.path}`)).toEqual([
+        "POST /v1/transactions",
+        `DELETE /v1/transactions/${lunch.id}`,
+      ]);
+    });
+    await waitFor(() => {
+      expect(within(list).queryByText("Waiting to send")).not.toBeInTheDocument();
+    });
+    expect(api.requests[0]?.body).toMatchObject({ id: ANY_CLIENT_ID, amountMinor: 45_000 });
+    expect(within(list).getByText("−NPR 450.00")).toBeInTheDocument();
+    expect(within(list).queryByText("Lunch")).not.toBeInTheDocument();
   });
 });

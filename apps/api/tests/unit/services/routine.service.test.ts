@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NotFoundError, ValidationError } from "../../../src/errors/app-errors.js";
-import { isoWeekday, RoutineService } from "../../../src/services/routine.service.js";
+import { isoWeekday } from "../../../src/lib/calendar-date.js";
+import { RoutineService } from "../../../src/services/routine.service.js";
 import { FakeClock } from "../../support/fakes/fake-clock.js";
 import { InMemoryActivityRepository } from "../../support/fakes/in-memory-activity.repository.js";
 import { InMemoryCategoryRepository } from "../../support/fakes/in-memory-category.repository.js";

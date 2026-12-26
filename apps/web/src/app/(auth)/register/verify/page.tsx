@@ -3,7 +3,10 @@ import { SignUpCodeForm } from "@/features/auth/components/sign-up-steps";
 import { StepIndicator } from "@/features/auth/components/step-indicator";
 import { readEmailParam } from "@/features/auth/search-params";
 
-export const metadata: Metadata = { title: "Check your email · Meridian" };
+export const metadata: Metadata = {
+  title: "Check your email · Meridian",
+  robots: { index: false },
+};
 
 export default async function RegisterVerifyPage({ searchParams }: PageProps<"/register/verify">) {
   const email = readEmailParam(await searchParams);

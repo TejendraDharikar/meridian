@@ -7,7 +7,7 @@
     "build": {
       "dependsOn": ["^build", "^generate", "generate"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["API_INTERNAL_URL", "NEXT_DIST_DIR"]
+      "env": ["API_INTERNAL_URL", "NEXT_DIST_DIR", "SITE_URL"]
     },
     "lint": {
       "dependsOn": ["^generate", "generate"]
@@ -22,6 +22,13 @@
       "dependsOn": ["^generate", "generate"],
       "cache": false,
       "persistent": true,
+      "env": ["API_INTERNAL_URL"]
+    },
+    "dev:lan": {
+      "dependsOn": ["^generate", "generate"],
+      "cache": false,
+      "persistent": true,
+      "interactive": true,
       "env": ["API_INTERNAL_URL"]
     },
     "start": {

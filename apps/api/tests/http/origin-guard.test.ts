@@ -44,6 +44,7 @@ describe("origin guard", () => {
       originSecret: SECRET,
       rateLimits: {
         credentials: { windowMs: 60_000, limit: 2 },
+        account: { windowMs: 60_000, limit: 100 },
         refresh: { windowMs: 60_000, limit: 100 },
       },
     });
@@ -62,6 +63,7 @@ describe("origin guard", () => {
       originSecret: SECRET,
       rateLimits: {
         credentials: { windowMs: 60_000, limit: 1 },
+        account: { windowMs: 60_000, limit: 100 },
         refresh: { windowMs: 60_000, limit: 100 },
       },
     });

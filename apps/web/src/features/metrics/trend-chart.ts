@@ -23,7 +23,7 @@ export interface TrendPoint {
 }
 
 export interface TrendChart {
-  /** Runs of consecutive days. A day without an entry breaks the line rather than bridging it. */
+  /** Runs of entries close enough to join. A longer gap breaks the line rather than bridging it. */
   segments: TrendPoint[][];
   points: TrendPoint[];
   min: number;
@@ -46,12 +46,12 @@ export function entriesInRange(
     .sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-function splitIntoRuns(points: TrendPoint[]): TrendPoint[][] {
+function splitIntoRuns(points: TrendPoint[], longestGap: number): TrendPoint[][] {
   const runs: TrendPoint[][] = [];
   for (const point of points) {
     const run = runs.at(-1);
     const last = run?.at(-1);
-    if (run && last && daysBetween(last.date, point.date) === 1) run.push(point);
+    if (run && last && daysBetween(last.date, point.date) <= longestGap) run.push(point);
     else runs.push([point]);
   }
   return runs;
@@ -59,13 +59,15 @@ function splitIntoRuns(points: TrendPoint[]): TrendPoint[][] {
 
 /**
  * Places entries on a chart: days run left to right across the range and values bottom to top
- * between the lowest and highest value. A flat series sits in the middle.
+ * between the lowest and highest value. A flat series sits in the middle. Entries up to `longestGap`
+ * days apart are joined.
  */
 export function buildTrendChart(
   entries: readonly MetricEntry[],
   firstDay: CalendarDate,
   lastDay: CalendarDate,
   box: ChartBox,
+  longestGap = 1,
 ): TrendChart {
   const shown = entriesInRange(entries, firstDay, lastDay);
   const values = shown.map((entry) => entry.value);
@@ -83,7 +85,7 @@ export function buildTrendChart(
       box.padding +
       (max === min ? innerHeight / 2 : ((max - entry.value) / (max - min)) * innerHeight),
   }));
-  return { segments: splitIntoRuns(points), points, min, max };
+  return { segments: splitIntoRuns(points, longestGap), points, min, max };
 }
 
 /** An SVG path through the points of one run, e.g. "M 0 10 L 5 8". */

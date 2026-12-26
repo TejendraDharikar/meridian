@@ -1,0 +1,91 @@
+import type { components } from "@meridian/contract";
+import { problem, USER } from "./api-data";
+import { json, type SentRequest } from "./fake-fetch";
+
+type Activity = components["schemas"]["Activity"];
+
+const ACTIVITY_PATH = /^\/v1\/activities\/([^/]+)$/;
+
+let nextTimestamp = 0;
+
+/** A create's fields, read without trusting the body's shape. */
+function readCreate(body: string): Activity {
+  const fields: unknown = JSON.parse(body);
+  if (typeof fields !== "object" || fields === null) throw new Error("Create without a body");
+  const text = (name: string) =>
+    name in fields && typeof Reflect.get(fields, name) === "string"
+      ? String(Reflect.get(fields, name))
+      : "";
+  const minutes = "minutes" in fields && typeof fields.minutes === "number" ? fields.minutes : 0;
+  const createdAt = new Date(Date.UTC(2026, 11, 12, 2, 0, nextTimestamp++)).toISOString();
+  return {
+    id: text("id"),
+    date: text("date"),
+    title: text("title"),
+    minutes,
+    categoryId: null,
+    isDone: false,
+    doneAt: null,
+    routineId: null,
+    createdAt,
+    updatedAt: createdAt,
+  };
+}
+
+/** The changes a PATCH asks for: the tick, the title and the minutes. */
+function readChanges(body: string): Partial<Activity> {
+  const changes: unknown = JSON.parse(body);
+  if (typeof changes !== "object" || changes === null) return {};
+  return {
+    ...("isDone" in changes && typeof changes.isDone === "boolean"
+      ? { isDone: changes.isDone }
+      : {}),
+    ...("title" in changes && typeof changes.title === "string" ? { title: changes.title } : {}),
+    ...("minutes" in changes && typeof changes.minutes === "number"
+      ? { minutes: changes.minutes }
+      : {}),
+  };
+}
+
+/**
+ * A server holding one day's activities that remembers changes, so the list loaded after a save
+ * shows what was saved. `override` answers a request first; return undefined to let the day answer.
+ */
+export function createFakeDay(
+  activities: Activity[],
+  override: (request: SentRequest) => Response | Promise<Response> | undefined = () => undefined,
+) {
+  const saved = new Map(activities.map((activity) => [activity.id, activity]));
+
+  const answer = (request: SentRequest): Response | Promise<Response> => {
+    const overridden = override(request);
+    if (overridden) return overridden;
+    if (request.path === "/v1/me") return json(USER);
+    if (request.path === "/v1/activities" && request.method === "GET") {
+      return json({ items: [...saved.values()], nextCursor: null });
+    }
+    if (request.path === "/v1/activities" && request.method === "POST") {
+      const created = readCreate(request.body);
+      // A repeated ID gets the first save back, as the API does for retries.
+      const earlier = saved.get(created.id);
+      if (earlier) return json(earlier, 200);
+      saved.set(created.id, created);
+      return json(created, 201);
+    }
+    const id = ACTIVITY_PATH.exec(request.path)?.[1];
+    const activity = id === undefined ? undefined : saved.get(id);
+    if (id !== undefined && request.method === "DELETE") {
+      return saved.delete(id)
+        ? new Response(null, { status: 204 })
+        : problem(404, "Not Found", "No such activity.");
+    }
+    if (activity && request.method === "PATCH") {
+      const updated = { ...activity, ...readChanges(request.body) };
+      saved.set(activity.id, updated);
+      return json(updated);
+    }
+    throw new Error(`Unexpected ${request.method} ${request.path}`);
+  };
+
+  return { answer, saved };
+}

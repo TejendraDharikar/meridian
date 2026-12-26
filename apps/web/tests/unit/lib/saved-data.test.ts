@@ -1,11 +1,13 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { persistQueryClientSubscribe } from "@tanstack/react-query-persist-client";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { offlineWriteOptions, type OfflineWriteVariables } from "@/lib/offline-writes";
 import { createQueryClient } from "@/lib/query-client";
 import {
   createSavedDataOptions,
   forgetSavedData,
   markRestoredDataOutOfDate,
+  saveWhenLeaving,
 } from "@/lib/saved-data";
 import { savedClient, saveDataOnDevice, savedDataOnDevice } from "@tests/support/saved-data";
 
@@ -61,6 +63,73 @@ describe("createSavedDataOptions", () => {
 
     expect(() => persister.persistClient(savedClient())).not.toThrow();
     expect(await persister.restoreClient()).toBeUndefined();
+  });
+});
+
+describe("saveWhenLeaving", () => {
+  it("saves the cache the moment the page is left, without waiting for the throttle", async () => {
+    const queryClient = new QueryClient();
+    saveWhenLeaving(queryClient);
+    queryClient.setQueryData(ACTIVITIES_KEY, [{ title: "Stretch" }]);
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    const restored = await createSavedDataOptions().persister.restoreClient();
+    expect(restored?.clientState.queries.map((query) => query.state.data)).toEqual([
+      [{ title: "Stretch" }],
+    ]);
+  });
+
+  it("saves only for the client it was last called with", () => {
+    saveWhenLeaving(new QueryClient());
+    const queryClient = new QueryClient();
+    saveWhenLeaving(queryClient);
+    queryClient.setQueryData(ACTIVITIES_KEY, [{ title: "Stretch" }]);
+    const writes = watchStorageWrites();
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    expect(writes().split("\n")).toHaveLength(1);
+    expect(writes()).toContain("Stretch");
+  });
+
+  it("keeps a waiting save that is being sent, so the next visit sends it again", async () => {
+    const queryClient = new QueryClient();
+    saveWhenLeaving(queryClient);
+    const neverAnswered = new Promise<never>(() => undefined);
+    void queryClient
+      .getMutationCache()
+      .build(
+        queryClient,
+        offlineWriteOptions<OfflineWriteVariables & { title: string }, never>({
+          name: "createThing",
+          send: () => neverAnswered,
+          refresh: () => Promise.resolve(),
+        }),
+      )
+      .execute({ title: "Stretch" });
+    void queryClient
+      .getMutationCache()
+      .build(queryClient, { mutationFn: () => neverAnswered })
+      .execute({ title: "Not a waiting save" });
+
+    window.dispatchEvent(new Event("pagehide"));
+
+    const restored = await createSavedDataOptions().persister.restoreClient();
+    expect(restored?.clientState.mutations.map((mutation) => mutation.state)).toEqual([
+      expect.objectContaining({
+        status: "pending",
+        isPaused: true,
+        variables: { title: "Stretch" },
+      }),
+    ]);
+  });
+
+  it("does not fail where storage is blocked", () => {
+    saveWhenLeaving(new QueryClient());
+    blockStorage();
+
+    expect(() => window.dispatchEvent(new Event("pagehide"))).not.toThrow();
   });
 });
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signUp, uniqueEmail } from "../support/accounts.js";
 import { kathmanduDay } from "../support/demo-data.js";
+import { openScreen } from "../support/navigation.js";
 
 function card(page: Page, name: string) {
   return page.getByRole("article", { name });
@@ -33,8 +34,7 @@ test("metrics: define metrics, log values, read the trend, edit and delete", asy
   request,
 }, testInfo) => {
   await signUp(page, request, uniqueEmail(testInfo));
-  await page.getByRole("link", { name: "Metrics" }).click();
-  await expect(page).toHaveURL(/\/metrics$/);
+  await openScreen(page, "Metrics");
   await expect(page.getByText(/No metrics yet/)).toBeVisible();
 
   await addMetric(page, "Sleep", "hours");
@@ -102,7 +102,7 @@ test("metrics: a daily goal shows with a streak, and Today's ring counts logged 
   request,
 }, testInfo) => {
   await signUp(page, request, uniqueEmail(testInfo));
-  await page.getByRole("link", { name: "Metrics" }).click();
+  await openScreen(page, "Metrics");
 
   await page.getByRole("button", { name: "New metric" }).click();
   const form = page.getByRole("form", { name: "Add a metric" });
@@ -126,4 +126,20 @@ test("metrics: a daily goal shows with a streak, and Today's ring counts logged 
   await expect(
     page.getByRole("img", { name: "1 of 1 done: 0 of 0 activities, 1 of 1 metrics logged" }),
   ).toBeVisible();
+});
+
+test("metrics: add from the library in one tap and reach the goal", async ({
+  page,
+  request,
+}, testInfo) => {
+  await signUp(page, request, uniqueEmail(testInfo));
+  await openScreen(page, "Metrics");
+  // Someone who tracks nothing yet sees the library at once.
+  await page.getByRole("button", { name: "Add Water" }).click();
+  await expect(card(page, "Water").getByText(/Goal at least 8 glasses/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add Water" })).toBeHidden();
+
+  await card(page, "Water").getByRole("spinbutton", { name: "Today's Water" }).fill("8");
+  await card(page, "Water").getByRole("button", { name: "Log" }).click();
+  await expect(card(page, "Water").getByText("Goal reached today")).toBeVisible();
 });

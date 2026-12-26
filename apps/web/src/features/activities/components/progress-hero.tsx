@@ -1,5 +1,6 @@
 "use client";
 
+import { AreaHero, HERO_DEPTH_CLASSES } from "@/components/ui/area-hero";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import type { CalendarDate } from "@/lib/calendar-date";
 import { LoadError } from "@/components/ui/load-error";
@@ -15,6 +16,8 @@ interface ProgressHeroProps {
   today: CalendarDate;
   onNavigate: (date: CalendarDate) => void;
 }
+
+const STAT_CLASSES = `depth-3d min-w-0 rounded-2xl bg-white/10 px-4 py-3 sm:max-w-56 sm:flex-1 ${HERO_DEPTH_CLASSES}`;
 
 function ProgressDetails({ date, today }: Readonly<{ date: CalendarDate; today: CalendarDate }>) {
   const summary = useDaySummary(date);
@@ -34,31 +37,30 @@ function ProgressDetails({ date, today }: Readonly<{ date: CalendarDate; today: 
   const { doneCount, totalCount, minutesLogged, minutesPlanned } = summary.data;
   const progress = combineDayProgress({ done: doneCount, total: totalCount }, metrics);
   return (
-    <div className="flex items-center gap-6">
+    <div className="relative flex flex-wrap items-center gap-x-6 transform-3d gap-y-4 sm:gap-x-8">
       <ProgressRing done={progress.done} total={progress.total} label={progress.label} />
-      <dl className="flex flex-col gap-3">
-        <div>
-          <dt className="text-sm text-white/85">Time logged</dt>
+      <dl className="flex min-w-0 flex-1 flex-col gap-3 transform-3d sm:flex-row">
+        <div className={STAT_CLASSES}>
+          <dt className="text-sm text-white/90">Time logged</dt>
           <dd className="font-display text-2xl font-bold">{formatMinutes(minutesLogged)}</dd>
         </div>
-        <div>
-          <dt className="text-sm text-white/85">Planned</dt>
-          <dd className="font-display text-lg font-semibold">{formatMinutes(minutesPlanned)}</dd>
+        <div className={STAT_CLASSES}>
+          <dt className="text-sm text-white/90">Planned</dt>
+          <dd className="font-display text-2xl font-bold">{formatMinutes(minutesPlanned)}</dd>
         </div>
       </dl>
     </div>
   );
 }
 
-/** The dark card at the top of Today: which day it is and how far through it you are. */
+/** The card at the top of Today: which day it is and how far through it you are. */
 export function ProgressHero({ date, today, onNavigate }: ProgressHeroProps) {
   return (
-    <section
-      aria-label="Day progress"
-      className="flex flex-col gap-6 rounded-3xl bg-hero p-6 text-white shadow-lg dark:ring-1 dark:ring-white/10"
-    >
-      <DayNavigator date={date} today={today} onNavigate={onNavigate} />
+    <AreaHero label="Day progress" className="gap-6 lg:p-8">
+      <div className={`depth-3d relative ${HERO_DEPTH_CLASSES}`}>
+        <DayNavigator date={date} today={today} onNavigate={onNavigate} />
+      </div>
       <ProgressDetails date={date} today={today} />
-    </section>
+    </AreaHero>
   );
 }

@@ -15,6 +15,8 @@ export const moneyQueries = {
   allSpendByCategory: () => ["get", "/v1/money/spend-by-category"] as const,
   allBudgets: () => ["get", "/v1/budgets"] as const,
   allTrends: () => ["get", "/v1/money/trend"] as const,
+  /** The weekly chart is worked out from these; they hold every area's totals. */
+  allInsights: () => ["get", "/v1/insights"] as const,
   allRecurring: () => ["get", "/v1/recurring-transactions"] as const,
   recurring: (api: ApiClient) =>
     queryOptions(api.queryHooks.queryOptions("get", "/v1/recurring-transactions")),

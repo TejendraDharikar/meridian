@@ -7,9 +7,10 @@ import type {
   RecurringTransaction,
   Transaction,
 } from "@/features/money/types";
-import { addDays, addMonths, todayInTimeZone } from "@/lib/calendar-date";
+import { addDays, addMonths, monthRange, todayInTimeZone } from "@/lib/calendar-date";
 import { apiUrl } from "./api-url";
 import { TEST_USER } from "./fixtures";
+import { makeInsights, NOTHING } from "./insight-fixtures";
 import { makeBudget, makeTransaction } from "./money-fixtures";
 import { server } from "./msw-server";
 
@@ -72,6 +73,30 @@ function totalsFor(transactions: Transaction[]): CurrencyTotals[] {
     const incomeMinor = sum("INCOME");
     const expenseMinor = sum("EXPENSE");
     return { currency, incomeMinor, expenseMinor, netMinor: incomeMinor - expenseMinor };
+  });
+}
+
+/** A month of insights with only its money filled in, one bucket per day like the API's. */
+function monthInsights(month: string, currency: string, transactions: Transaction[]) {
+  const range = monthRange(month);
+  const totalsOn = (matching: Transaction[]) => {
+    const totals = totalsFor(matching).find((item) => item.currency === currency);
+    return {
+      ...NOTHING,
+      incomeMinor: totals?.incomeMinor ?? 0,
+      expenseMinor: totals?.expenseMinor ?? 0,
+    };
+  };
+  const buckets = [];
+  for (let start = range.first; start <= range.last; start = addDays(start, 1)) {
+    buckets.push({ start, totals: totalsOn(transactions.filter((item) => item.date === start)) });
+  }
+  return makeInsights({
+    period: "MONTH",
+    range,
+    currency,
+    buckets,
+    totals: totalsOn(transactions),
   });
 }
 
@@ -265,6 +290,10 @@ export function useFakeMoneyApi({
           .sort((a, b) => b.amountMinor - a.amountMinor)
           .slice(0, TOP_CATEGORY_COUNT),
       });
+    }),
+    http.get(apiUrl("/v1/insights"), ({ request }) => {
+      const month = (new URL(request.url).searchParams.get("date") ?? "").slice(0, 7);
+      return HttpResponse.json(monthInsights(month, state.currency, inMonth(month)));
     }),
     http.get(apiUrl("/v1/recurring-transactions"), () => HttpResponse.json({ items: state.rules })),
     http.post(apiUrl("/v1/recurring-transactions"), async ({ request }) => {

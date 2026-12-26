@@ -6,11 +6,11 @@ import { LoadError } from "@/components/ui/load-error";
 import { NewEntryCard } from "@/components/ui/new-entry-card";
 import { TEXT_BUTTON_CLASSES } from "@/components/ui/row-actions";
 import { LinesSkeleton } from "@/components/ui/skeleton";
-import { useCategories } from "@/features/categories/api/use-categories";
 import type { CalendarMonth } from "@/lib/calendar-date";
 import { formatMoney } from "@/lib/money";
 import { useHasDrawn } from "@/lib/use-has-drawn";
 import { useBudgets, useSpendByCategory } from "../api/use-money";
+import { UNCATEGORISED_COLOR, UNCATEGORISED_LABEL, useExpenseColorsById } from "../category-colors";
 import { buildCategoryRows } from "../category-rows";
 import { BUDGETS_SECTION_ID } from "../routes";
 import type { CategorySpend } from "../types";
@@ -18,14 +18,7 @@ import { BudgetForm } from "./budget-form";
 import { BudgetItem } from "./budget-item";
 import { SECTION_ACTION_CLASSES, SectionHeader } from "./section-header";
 
-const UNCATEGORISED_LABEL = "Uncategorised";
-const UNCATEGORISED_COLOR = "#8D99AE";
 const PERCENT = 100;
-
-function useExpenseColorsById(): Map<string, string> {
-  const categories = useCategories("EXPENSE");
-  return new Map((categories.data?.items ?? []).map((category) => [category.id, category.color]));
-}
 
 interface SpendRowProps {
   item: CategorySpend;

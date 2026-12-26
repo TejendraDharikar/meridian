@@ -1,4 +1,5 @@
 import type { PrismaClient } from "../db/prisma-client.js";
+import { isUniqueConstraintViolation } from "../db/prisma-errors.js";
 import type { TransactionType } from "../generated/prisma/enums.js";
 import {
   type CalendarDate,
@@ -77,6 +78,15 @@ export interface TransactionRepository {
   list(userId: string, query: TransactionListQuery): Promise<TransactionRecord[]>;
   findById(userId: string, transactionId: string): Promise<TransactionRecord | null>;
   create(userId: string, transaction: NewTransaction): Promise<TransactionRecord>;
+  /**
+   * Saves with a device-made ID; undefined when any transaction already has that ID, including a
+   * soft-deleted one.
+   */
+  createWithId(
+    userId: string,
+    id: string,
+    transaction: NewTransaction,
+  ): Promise<TransactionRecord | undefined>;
   /** Returns null when the transaction does not exist for this user. */
   update(
     userId: string,
@@ -118,6 +128,15 @@ interface TransactionRow extends Omit<TransactionRecord, "date" | "amountMinor">
 
 function toTransactionRecord(row: TransactionRow): TransactionRecord {
   return { ...row, date: fromDateColumn(row.date), amountMinor: toSafeAmount(row.amountMinor) };
+}
+
+function toTransactionRow(userId: string, transaction: NewTransaction) {
+  return {
+    ...transaction,
+    userId,
+    date: toDateColumn(transaction.date),
+    amountMinor: BigInt(transaction.amountMinor),
+  };
 }
 
 function toTransactionData(changes: TransactionChanges) {
@@ -186,15 +205,28 @@ export class PrismaTransactionRepository implements TransactionRepository {
 
   async create(userId: string, transaction: NewTransaction): Promise<TransactionRecord> {
     const row = await this.prisma.transaction.create({
-      data: {
-        ...transaction,
-        userId,
-        date: toDateColumn(transaction.date),
-        amountMinor: BigInt(transaction.amountMinor),
-      },
+      data: toTransactionRow(userId, transaction),
       select: TRANSACTION_FIELDS,
     });
     return toTransactionRecord(row);
+  }
+
+  async createWithId(
+    userId: string,
+    id: string,
+    transaction: NewTransaction,
+  ): Promise<TransactionRecord | undefined> {
+    try {
+      const row = await this.prisma.transaction.create({
+        data: { ...toTransactionRow(userId, transaction), id },
+        select: TRANSACTION_FIELDS,
+      });
+      return toTransactionRecord(row);
+    } catch (error) {
+      // A manual entry has no recurring rule, so the ID is the only unique key it can clash on.
+      if (isUniqueConstraintViolation(error)) return undefined;
+      throw error;
+    }
   }
 
   async update(

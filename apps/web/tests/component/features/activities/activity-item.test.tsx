@@ -17,7 +17,13 @@ function renderItem(
   const onTick = vi.fn(() => Promise.resolve());
   renderWithProviders(
     <ul>
-      <ActivityItem activity={activity} category={EXERCISE} today={today} onTick={onTick} />
+      <ActivityItem
+        activity={activity}
+        category={EXERCISE}
+        today={today}
+        isWaiting={false}
+        onTick={onTick}
+      />
     </ul>,
   );
   return { activity, onTick };
@@ -67,8 +73,8 @@ describe("ActivityItem", () => {
     useFakeActivityApi({});
     server.use(
       http.delete(apiUrl("/v1/activities/:activityId"), () =>
-        HttpResponse.json(problem(404, "Not Found", { detail: "Activity not found" }), {
-          status: 404,
+        HttpResponse.json(problem(403, "Forbidden", { detail: "This activity is locked" }), {
+          status: 403,
           headers: PROBLEM_HEADERS,
         }),
       ),
@@ -79,7 +85,7 @@ describe("ActivityItem", () => {
     await user.click(screen.getByRole("button", { name: "Delete Run" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Activity not found");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This activity is locked");
   });
 
   it("switches to an edit form and back", async () => {

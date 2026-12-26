@@ -4,8 +4,10 @@ import { PrismaHealthRepository } from "../../src/repositories/health.repository
 
 const EXPECTED_TABLES = [
   "Activity",
+  "BodyProfile",
   "Budget",
   "Category",
+  "Exercise",
   "Metric",
   "MetricEntry",
   "Plan",
@@ -17,6 +19,10 @@ const EXPECTED_TABLES = [
   "Transaction",
   "User",
   "VerificationCode",
+  "Workout",
+  "WorkoutSet",
+  "WorkoutTemplate",
+  "WorkoutTemplateExercise",
 ];
 
 let prisma: PrismaClient;

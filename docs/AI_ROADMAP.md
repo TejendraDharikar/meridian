@@ -33,6 +33,9 @@ the user confirming it.
 
 ### Phase A: Quick add for money
 
+A version without AI is built on the website ([ADR 0036](adr/0036-quick-add-without-ai.md)). See how
+many lines it leaves open before paying for a model.
+
 The user types a line such as "spent 450 on momo at lunch". The form opens filled in:
 
 | Field    | Value                              |
@@ -64,6 +67,9 @@ The same box decides what kind of entry the sentence is:
 When it cannot tell, it asks the user to choose instead of guessing.
 
 ### Phase C: Weekly review
+
+A version without AI is built on the website ([ADR 0037](adr/0037-weekly-review-without-ai.md)). It
+compares totals, but not categories or stuck projects.
 
 A short summary every Sunday, shown on Today and optionally emailed through Brevo:
 
@@ -131,7 +137,6 @@ web quick-add box
 
 ## Before starting
 
-- [ ] Confirm `@anthropic-ai/sdk` is on Skillprompt's approved technology list.
 - [ ] Create an API key with a monthly spend limit, store it on Render, and write the key's rotation
       steps in `docs/RUNBOOK.md`.
 - [ ] Collect 30 to 50 real sentences, with the expected form values, as a test set for accuracy.

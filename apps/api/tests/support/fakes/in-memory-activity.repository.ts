@@ -47,16 +47,29 @@ export class InMemoryActivityRepository implements ActivityRepository {
   }
 
   create(userId: string, activity: NewActivity): Promise<ActivityRecord> {
+    return Promise.resolve(this.store(userId, randomUUID(), activity));
+  }
+
+  createWithId(
+    userId: string,
+    id: string,
+    activity: NewActivity,
+  ): Promise<ActivityRecord | undefined> {
+    if (this.activities.has(id)) return Promise.resolve(undefined);
+    return Promise.resolve(this.store(userId, id, activity));
+  }
+
+  private store(userId: string, id: string, activity: NewActivity): ActivityRecord {
     const createdAt = new Date(this.nextCreatedAt++);
     const record: ActivityRecord = {
-      id: randomUUID(),
+      id,
       createdAt,
       updatedAt: createdAt,
       routineId: null,
       ...activity,
     };
     this.activities.set(record.id, { userId, record });
-    return Promise.resolve(record);
+    return record;
   }
 
   /** Test helper: links a stored activity to the routine that added it. */

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ActivityForm } from "@/features/activities/components/activity-form";
 import { EXERCISE, makeActivity, TEST_DAY } from "@tests/support/activity-fixtures";
 import { apiUrl } from "@tests/support/api-url";
+import { ANY_CLIENT_ID } from "@tests/support/client-id";
 import { useFakeActivityApi } from "@tests/support/fake-activity-api";
 import { problem, PROBLEM_HEADERS } from "@tests/support/fixtures";
 import { server } from "@tests/support/msw-server";
@@ -47,7 +48,13 @@ describe("ActivityForm (add)", () => {
         {
           method: "POST",
           path: "/v1/activities",
-          body: { date: TEST_DAY, title: "Evening walk", minutes: 45, categoryId: EXERCISE.id },
+          body: {
+            id: ANY_CLIENT_ID,
+            date: TEST_DAY,
+            title: "Evening walk",
+            minutes: 45,
+            categoryId: EXERCISE.id,
+          },
         },
       ]);
     });
@@ -65,7 +72,12 @@ describe("ActivityForm (add)", () => {
     await user.click(screen.getByRole("button", { name: "Add activity" }));
 
     await waitFor(() => {
-      expect(requests[0]?.body).toEqual({ date: TEST_DAY, title: "Read", minutes: 30 });
+      expect(requests[0]?.body).toEqual({
+        id: ANY_CLIENT_ID,
+        date: TEST_DAY,
+        title: "Read",
+        minutes: 30,
+      });
     });
   });
 

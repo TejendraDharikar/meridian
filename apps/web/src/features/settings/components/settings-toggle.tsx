@@ -8,14 +8,14 @@ import { HOME_PATH } from "@/features/auth/routes";
 import { SETTINGS_PATH } from "../routes";
 
 const TOGGLE_CLASSES =
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4";
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-4 lg:px-0";
 
 function ToggleContent() {
   return (
     <>
       <SettingsIcon className="size-6" />
-      {/* Icon only on phones; the word joins it from sm up. */}
-      <span className="hidden text-sm font-semibold sm:inline">Settings</span>
+      {/* Icon only on phones and in the narrow side menu; the word joins it in between. */}
+      <span className="hidden text-sm font-semibold sm:inline lg:hidden">Settings</span>
     </>
   );
 }

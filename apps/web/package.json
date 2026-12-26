@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
+    "dev:lan": "next dev --port 3100 --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start --port 3000",
     "lint": "eslint .",
@@ -29,6 +30,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "7.92.0",
     "serwist": "9.6.0",
+    "uuid": "14.0.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

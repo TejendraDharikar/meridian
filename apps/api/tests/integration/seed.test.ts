@@ -27,6 +27,10 @@ async function countDemoRows(userId: string) {
     routines: await prisma.routine.count({ where }),
     plans: await prisma.plan.count({ where }),
     projects: await prisma.project.count({ where }),
+    exercises: await prisma.exercise.count({ where }),
+    workouts: await prisma.workout.count({ where }),
+    workoutSets: await prisma.workoutSet.count({ where }),
+    workoutTemplates: await prisma.workoutTemplate.count({ where }),
     metrics: await prisma.metric.count({ where }),
     metricEntries: await prisma.metricEntry.count({ where }),
   };
@@ -59,6 +63,11 @@ describe("seedDemoData", () => {
       where: { userId: user.id, date: { gt: today } },
     });
 
+    const futureWorkouts = await prisma.workout.count({
+      where: { userId: user.id, date: { gt: today } },
+    });
+
+    expect(futureWorkouts).toBe(0);
     expect(futureTransactions).toBe(0);
     expect(futureActivities).toBe(0);
   });

@@ -40,6 +40,37 @@ enum ProjectStatus {
   DONE
 }
 
+/// Decides which numbers a set records (ADR 0030).
+enum ExerciseKind {
+  STRENGTH
+  BODYWEIGHT
+  CARDIO
+}
+
+enum MuscleGroup {
+  CHEST
+  BACK
+  SHOULDERS
+  ARMS
+  LEGS
+  CORE
+  FULL_BODY
+}
+
+/// Only the calorie formula uses it (ADR 0040).
+enum Sex {
+  FEMALE
+  MALE
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+}
+
 enum RefreshTokenRevokedReason {
   /// Replaced by a newer token in the same family. Reuse within the grace window is tolerated.
   ROTATED
@@ -85,6 +116,11 @@ model User {
   budgets               Budget[]
   recurringTransactions RecurringTransaction[]
   routines              Routine[]
+  exercises             Exercise[]
+  workouts              Workout[]
+  workoutSets           WorkoutSet[]
+  workoutTemplates      WorkoutTemplate[]
+  bodyProfile           BodyProfile?
   refreshTokens         RefreshToken[]
   verificationCodes     VerificationCode[]
 }
@@ -314,6 +350,113 @@ model MetricEntry {
 
   @@unique([metricId, date])
   @@index([userId, metricId, date])
+}
+
+/// What body calculations need and that rarely changes (ADR 0040). The weight itself is the user's
+/// "Weight" metric. Ranges are checked in the migration.
+model BodyProfile {
+  userId            String         @id @db.Char(36)
+  heightMillimeters Int?           @db.SmallInt
+  birthDate         DateTime?      @db.Date
+  sex               Sex?
+  activityLevel     ActivityLevel?
+  goalWeightGrams   Int?
+  createdAt         DateTime       @default(now()) @db.Timestamp(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamp(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Something done in the gym, such as "Bench press" (ADR 0030). Its kind never changes, because
+/// saved sets were recorded for it.
+model Exercise {
+  id            String       @id @default(uuid(7)) @db.Char(36)
+  userId        String       @db.Char(36)
+  /// citext so uniqueness and sorting ignore case. Length is checked in the migration.
+  name          String       @db.Citext
+  kind          ExerciseKind
+  muscleGroup   MuscleGroup
+  /// What is usually done (ADR 0041). Null when not planned; reps are never set for cardio.
+  targetSets    Int?         @db.SmallInt
+  targetReps    Int?         @db.SmallInt
+  targetSeconds Int?         @db.Integer
+  createdAt     DateTime     @default(now()) @db.Timestamp(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamp(3)
+
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets              WorkoutSet[]
+  templateExercises WorkoutTemplateExercise[]
+
+  @@unique([userId, name])
+}
+
+model Workout {
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  userId    String   @db.Char(36)
+  date      DateTime @db.Date
+  name      String   @db.VarChar(80)
+  minutes   Int      @default(0) @db.SmallInt
+  notes     String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+  updatedAt DateTime @updatedAt @db.Timestamp(3)
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets WorkoutSet[]
+
+  @@index([userId, date, id])
+}
+
+/// One set. The exercise's kind decides which numbers are filled; the service checks that.
+model WorkoutSet {
+  id              String @id @default(uuid(7)) @db.Char(36)
+  userId          String @db.Char(36)
+  workoutId       String @db.Char(36)
+  exerciseId      String @db.Char(36)
+  /// Zero-based order within the workout. Sets of one exercise are next to each other.
+  position        Int    @db.SmallInt
+  reps            Int?   @db.SmallInt
+  /// Whole grams, so 22.5 kg is exact.
+  weightGrams     Int?   @db.Integer
+  durationSeconds Int?   @db.Integer
+  distanceMeters  Int?   @db.Integer
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workout  Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  /// NoAction refuses to delete an exercise with sets, yet lets deleting the user remove both.
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: NoAction)
+
+  @@unique([workoutId, position])
+  @@index([userId, exerciseId])
+}
+
+/// A list of exercises to start a workout from, such as "Push day".
+model WorkoutTemplate {
+  id        String   @id @default(uuid(7)) @db.Char(36)
+  userId    String   @db.Char(36)
+  name      String   @db.Citext
+  createdAt DateTime @default(now()) @db.Timestamp(3)
+  updatedAt DateTime @updatedAt @db.Timestamp(3)
+
+  user      User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercises WorkoutTemplateExercise[]
+
+  @@unique([userId, name])
+}
+
+model WorkoutTemplateExercise {
+  templateId    String @db.Char(36)
+  exerciseId    String @db.Char(36)
+  position      Int    @db.SmallInt
+  setCount      Int    @db.SmallInt
+  /// The plan for each set. Null when not planned; reps are never set for cardio.
+  targetReps    Int?   @db.SmallInt
+  targetSeconds Int?   @db.Integer
+
+  template WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  exercise Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, exerciseId])
+  @@index([exerciseId])
 }
 
 model RefreshToken {

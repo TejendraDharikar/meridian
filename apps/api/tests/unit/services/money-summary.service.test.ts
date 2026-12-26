@@ -31,7 +31,9 @@ function record(
   amountMinor: number,
   extra: { date?: string; currency?: string; categoryId?: string } = {},
 ) {
-  return transactions.create(userId, { type, amountMinor, date: "2026-11-15", ...extra });
+  return transactions
+    .create(userId, { type, amountMinor, date: "2026-11-15", ...extra })
+    .then(({ record }) => record);
 }
 
 describe("getMonthlySummary", () => {

@@ -5,18 +5,16 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { useCurrentUser } from "@/features/auth/api/use-current-user";
-import { type CalendarDate, todayInTimeZone } from "@/lib/calendar-date";
+import { todayInTimeZone } from "@/lib/calendar-date";
 import { useMetrics, useRecentEntries } from "../api/use-metrics";
 import { DEFAULT_TREND_RANGE, type TrendRange } from "../trend-chart";
-import type { Metric, MetricEntry } from "../types";
+import { countLogged } from "../log-cadence";
+import type { Metric } from "../types";
 import { MetricCard } from "./metric-card";
 import { MetricForm } from "./metric-form";
+import { MetricLibrary } from "./metric-library";
 import { MetricHistory } from "./metric-history";
 import { MetricsHero } from "./metrics-hero";
-
-function countLoggedOn(day: CalendarDate, entryLists: readonly (MetricEntry[] | undefined)[]) {
-  return entryLists.filter((entries) => entries?.some((entry) => entry.date === day)).length;
-}
 
 function NewMetricCard({
   onSaved,
@@ -57,6 +55,7 @@ export function MetricsScreen() {
   const [selectedId, setSelectedId] = useState<string>();
   const [range, setRange] = useState<TrendRange>(DEFAULT_TREND_RANGE);
   const [isAdding, setIsAdding] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   // ProtectedShell renders this only after the user has loaded.
   if (!currentUser.data) return null;
 
@@ -71,11 +70,14 @@ export function MetricsScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-area="metrics" className="flex flex-col gap-6">
       <MetricsHero
         today={today}
         metricCount={metrics.length}
-        loggedTodayCount={countLoggedOn(today, entryLists)}
+        loggedToday={countLogged(
+          metrics.map((metric, index) => ({ metric, entries: entryLists[index] ?? [] })),
+          today,
+        )}
         selected={
           selected && selectedEntries ? { metric: selected, entries: selectedEntries } : undefined
         }
@@ -96,15 +98,29 @@ export function MetricsScreen() {
           <h2 id="metrics-heading" className="font-display text-xl font-bold">
             Your metrics
           </h2>
-          {isAdding ? null : (
-            <Button
-              onClick={() => {
-                setIsAdding(true);
-              }}
-            >
-              New metric
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {/* Without any metrics the library is already open below. */}
+            {metrics.length > 0 ? (
+              <Button
+                variant="secondary"
+                aria-expanded={isLibraryOpen}
+                onClick={() => {
+                  setIsLibraryOpen(!isLibraryOpen);
+                }}
+              >
+                Library
+              </Button>
+            ) : null}
+            {isAdding ? null : (
+              <Button
+                onClick={() => {
+                  setIsAdding(true);
+                }}
+              >
+                New metric
+              </Button>
+            )}
+          </div>
         </div>
         {failedEntryQueries.length > 0 ? (
           <LoadError
@@ -123,8 +139,8 @@ export function MetricsScreen() {
           </LoadError>
         ) : metrics.length === 0 ? (
           <p className="rounded-3xl bg-surface p-6 text-center shadow-sm">
-            No metrics yet. Add one, such as sleep in hours or water in glasses, and log a value
-            each day to see its trend.
+            No metrics yet. Pick some below or make your own, and log a value each day to see its
+            trend.
           </p>
         ) : (
           <ul className="grid gap-4 sm:grid-cols-2" aria-label="Metrics">
@@ -145,6 +161,16 @@ export function MetricsScreen() {
           </ul>
         )}
       </section>
+      {metricsQuery.data && (isLibraryOpen || metrics.length === 0) ? (
+        <MetricLibrary
+          metrics={metrics}
+          onAdded={(metric) => {
+            setSelectedId(metric.id);
+            // Stays open after the first one, so several can be added in a row.
+            setIsLibraryOpen(true);
+          }}
+        />
+      ) : null}
       {selected ? (
         <MetricHistory
           metric={selected}

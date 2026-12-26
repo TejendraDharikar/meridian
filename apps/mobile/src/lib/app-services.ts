@@ -1,0 +1,50 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { QueryClient } from "@tanstack/react-query";
+import Constants from "expo-constants";
+import { z } from "zod";
+import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
+import { noteLogging } from "@/features/reminders/note-logging";
+import { createReminders } from "@/features/reminders/reminders";
+import { createPhoneAlarms } from "./alarms";
+import { createApiClient } from "./api-client";
+import { appConfig } from "./config";
+import { createDeviceRecord, REMINDERS_KEY, WORKOUT_DRAFT_KEY } from "./device-record";
+import { createSavedData } from "./saved-data";
+import type { Services } from "./services";
+import { createSessionKeeper } from "./session";
+
+// Set by app.config.ts at build time.
+const buildExtraSchema = z.object({ apiContractHash: z.string() });
+
+/** The API contract's hash the app was built with, which versions the saved data. */
+function apiContractHash(): string {
+  const parsed = buildExtraSchema.safeParse(Constants.expoConfig?.extra);
+  return parsed.success ? parsed.data.apiContractHash : "";
+}
+
+/**
+ * The app's one API client, session and saved data. When the server ends the session, the cached
+ * screens and their saved copy are dropped too, so the next person to sign in sees none of them.
+ */
+export function createAppServices(queryClient: QueryClient): Services {
+  const session = createSessionKeeper();
+  const workoutDraft = createDeviceRecord(AsyncStorage, WORKOUT_DRAFT_KEY);
+  const reminders = createReminders(
+    createDeviceRecord(AsyncStorage, REMINDERS_KEY),
+    createPhoneAlarms(),
+  );
+  const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), () =>
+    Promise.all([workoutDraft.write(null), reminders.forget()]),
+  );
+  const api = createApiClient({
+    webUrl: appConfig.webUrl,
+    session,
+    onSignedOut: () => {
+      void savedData.forget();
+    },
+  });
+  // Before the saved data is restored, so waiting saves in it know how to send themselves.
+  registerOfflineWrites(api, queryClient);
+  noteLogging(queryClient, reminders);
+  return { api, session, savedData, workoutDraft, reminders };
+}

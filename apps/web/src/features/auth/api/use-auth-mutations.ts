@@ -72,6 +72,8 @@ export function useConfirmPasswordReset() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return useApiClient().queryHooks.useMutation("post", "/v1/auth/logout", {
+    // Logging out must work offline too: the device's data is removed whatever the API says.
+    networkMode: "always",
     onSettled: () => {
       forgetSavedData(queryClient);
     },

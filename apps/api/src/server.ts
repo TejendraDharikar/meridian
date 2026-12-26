@@ -37,6 +37,7 @@ const app = createApp({
   originSecret: env.ORIGIN_SECRET,
   rateLimits: {
     credentials: { windowMs: AUTH_RATE_LIMIT_WINDOW_MS, limit: env.AUTH_CREDENTIALS_RATE_LIMIT },
+    account: { windowMs: AUTH_RATE_LIMIT_WINDOW_MS, limit: env.AUTH_ACCOUNT_RATE_LIMIT },
     refresh: { windowMs: AUTH_RATE_LIMIT_WINDOW_MS, limit: env.AUTH_REFRESH_RATE_LIMIT },
   },
   cookies: {

@@ -3,9 +3,11 @@
 import { useId, useOptimistic, useState, useTransition } from "react";
 import { RowActions, TEXT_BUTTON_CLASSES } from "@/components/ui/row-actions";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
+import { WaitingLabel } from "@/components/ui/waiting-label";
 import type { Category } from "@/features/categories/types";
 import { addDays, type CalendarDate } from "@/lib/calendar-date";
 import { formatMinutes } from "@/lib/duration";
+import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { getProblemMessage } from "@/lib/problem";
 import { useDeleteActivity, useUpdateActivity } from "../api/use-activity-mutations";
 import type { Activity } from "../types";
@@ -16,7 +18,9 @@ interface ActivityItemProps {
   category: Category | undefined;
   /** Today in the user's time zone, which decides where "Move" sends an unfinished activity. */
   today: CalendarDate;
-  /** Resolves once the tick is saved or rolled back. */
+  /** True while a save of this activity waits to reach the server (ADR 0025). */
+  isWaiting: boolean;
+  /** Resolves once the tick is saved, refused or queued. */
   onTick: (activity: Activity, isDone: boolean) => Promise<void>;
 }
 
@@ -69,7 +73,7 @@ function ConfirmActivityDelete({
           : undefined
       }
       onConfirm={() => {
-        deleteActivity.mutate({ params: { path: { activityId: activity.id } } });
+        deleteActivity.save({ params: { path: { activityId: activity.id } } });
       }}
       onCancel={onCancel}
     >
@@ -94,7 +98,7 @@ function MoveButton({ activity, today }: Readonly<{ activity: Activity; today: C
       aria-label={`${label}: ${activity.title}`}
       disabled={updateActivity.isPending}
       onClick={() => {
-        updateActivity.mutate({
+        updateActivity.save({
           params: { path: { activityId: activity.id } },
           body: { date: target },
         });
@@ -105,10 +109,27 @@ function MoveButton({ activity, today }: Readonly<{ activity: Activity; today: C
   );
 }
 
+/** The check that draws itself inside the box. The checkbox before it carries the meaning. */
+function TickMark() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth={3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="pointer-events-none absolute size-5 stroke-on-accent opacity-0 transition-[stroke-dashoffset,opacity] delay-75 duration-300 ease-out [stroke-dasharray:1] [stroke-dashoffset:1] peer-checked:opacity-100 peer-checked:[stroke-dashoffset:0] forced-colors:hidden"
+    >
+      <path pathLength={1} d="m5 12.5 4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 type RowMode = "view" | "edit" | "confirmDelete";
 
 /** One activity: tick it done, edit it in place, or delete it after a confirmation. */
-export function ActivityItem({ activity, category, today, onTick }: ActivityItemProps) {
+export function ActivityItem({ activity, category, today, isWaiting, onTick }: ActivityItemProps) {
   const [mode, setMode] = useState<RowMode>("view");
   const checkboxId = useId();
   // The cache update lands a tick after the click, so without this the box flickers back.
@@ -140,9 +161,12 @@ export function ActivityItem({ activity, category, today, onTick }: ActivityItem
   }
 
   return (
-    <li className="rounded-2xl bg-surface p-3 shadow-sm motion-safe:animate-row-in">
+    <li
+      {...tiltTowardsPointer(CARD_TILT_DEGREES)}
+      className={`tilt-3d rounded-2xl bg-surface p-3 shadow-sm motion-safe:animate-row-in ${CARD_LIFT_CLASSES}`}
+    >
       <div className="flex min-w-0 items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center">
+        <span className="relative flex size-11 shrink-0 items-center justify-center">
           <input
             id={checkboxId}
             type="checkbox"
@@ -150,16 +174,18 @@ export function ActivityItem({ activity, category, today, onTick }: ActivityItem
             onChange={(event) => {
               tick(event.target.checked);
             }}
-            className="size-6 cursor-pointer accent-accent motion-safe:checked:animate-pop-in focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="peer size-7 cursor-pointer appearance-none rounded-full border-2 border-ink/50 transition-colors duration-200 checked:border-accent checked:bg-accent hover:border-accent motion-safe:checked:animate-tick focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent forced-colors:appearance-auto"
           />
+          <TickMark />
         </span>
         <div className="min-w-0 flex-1 pt-2.5">
           <label
             htmlFor={checkboxId}
-            className={`block cursor-pointer font-semibold break-words ${isChecked ? "text-ink/75 line-through" : ""}`}
+            className={`block cursor-pointer font-semibold break-words transition-colors duration-300 ${isChecked ? "text-ink/75 line-through" : ""}`}
           >
             {activity.title}
           </label>
+          {isWaiting ? <WaitingLabel /> : null}
           <ActivityDetails activity={activity} category={category} />
           <div className="-ml-3 flex flex-wrap">
             <RowActions

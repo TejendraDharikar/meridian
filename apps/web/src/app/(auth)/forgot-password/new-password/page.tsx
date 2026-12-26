@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { ResetNewPasswordForm } from "@/features/auth/components/password-reset-steps";
 import { StepIndicator } from "@/features/auth/components/step-indicator";
 
-export const metadata: Metadata = { title: "Choose a new password · Meridian" };
+export const metadata: Metadata = {
+  title: "Choose a new password · Meridian",
+  robots: { index: false },
+};
 
 export default function ForgotPasswordNewPage() {
   return (

@@ -50,6 +50,25 @@ export function addDays(date: CalendarDate, days: number): CalendarDate {
   return fromDateColumn(new Date(toDateColumn(date).getTime() + days * MS_PER_DAY));
 }
 
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  return Math.round((toDateColumn(to).getTime() - toDateColumn(from).getTime()) / MS_PER_DAY);
+}
+
+const SUNDAY_FROM_GET_DAY = 0;
+const ISO_SUNDAY = 7;
+
+/** The ISO day of the week of a calendar day: 1 = Monday to 7 = Sunday. */
+export function isoWeekday(date: CalendarDate): number {
+  const day = toDateColumn(date).getUTCDay();
+  return day === SUNDAY_FROM_GET_DAY ? ISO_SUNDAY : day;
+}
+
+/** The Monday of the week a day falls in. */
+export function startOfWeek(date: CalendarDate): CalendarDate {
+  return addDays(date, 1 - isoWeekday(date));
+}
+
 /** First day of the month `monthsAgo` months before the month containing `date`. */
 export function startOfMonth(date: CalendarDate, monthsAgo = 0): CalendarDate {
   const value = toDateColumn(date);

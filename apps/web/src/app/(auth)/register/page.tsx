@@ -3,7 +3,10 @@ import { RegisterForm } from "@/features/auth/components/register-form";
 import { StepIndicator } from "@/features/auth/components/step-indicator";
 import { readEmailParam } from "@/features/auth/search-params";
 
-export const metadata: Metadata = { title: "Create account · Meridian" };
+export const metadata: Metadata = {
+  title: "Create account · Meridian",
+  description: "Create a Meridian account to track your days, workouts, money, goals and habits.",
+};
 
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
   return (

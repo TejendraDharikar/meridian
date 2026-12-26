@@ -9,6 +9,28 @@ describe("parseAuthAttempts", () => {
     });
   });
 
+  it("reads the per-account policy too", () => {
+    expect(parseAuthAttempts('"account"; r=4; t=300')).toEqual({ remaining: 4, resetSeconds: 300 });
+  });
+
+  it("shows whichever sign-in policy is closest to running out", () => {
+    expect(parseAuthAttempts('"credentials"; r=40; t=540, "account"; r=3; t=300')).toEqual({
+      remaining: 3,
+      resetSeconds: 300,
+    });
+    expect(parseAuthAttempts('"credentials"; r=2; t=60, "account"; r=9; t=300')).toEqual({
+      remaining: 2,
+      resetSeconds: 60,
+    });
+  });
+
+  it("skips a malformed item but still reads the good one", () => {
+    expect(parseAuthAttempts('"credentials"; r=lots; t=540, "account"; r=3; t=300')).toEqual({
+      remaining: 3,
+      resetSeconds: 300,
+    });
+  });
+
   it("ignores other policies, a missing header and malformed values", () => {
     expect(parseAuthAttempts('"refresh"; r=3; t=540')).toBeUndefined();
     expect(parseAuthAttempts(null)).toBeUndefined();

@@ -1,6 +1,3 @@
-import type { CalendarDate } from "@/lib/calendar-date";
-import type { MetricEntry } from "@/features/metrics/types";
-
 export interface DayCounts {
   done: number;
   total: number;
@@ -9,18 +6,6 @@ export interface DayCounts {
 export interface DayProgress extends DayCounts {
   /** The ring's accessible name, saying what the numbers count. */
   label: string;
-}
-
-/** How many of the metrics have a value on the day, given each metric's recent entries. */
-export function countMetricsLoggedOn(
-  entriesByMetricId: ReadonlyMap<string, readonly MetricEntry[]>,
-  date: CalendarDate,
-): DayCounts {
-  const lists = [...entriesByMetricId.values()];
-  return {
-    done: lists.filter((entries) => entries.some((entry) => entry.date === date)).length,
-    total: lists.length,
-  };
 }
 
 /**

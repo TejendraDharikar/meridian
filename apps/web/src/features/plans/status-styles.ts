@@ -12,10 +12,10 @@ interface StatusStyle {
 /** One look per status, shared by the badges, legend dots and timeline bars. */
 export const STATUS_STYLES: Record<PlanStatus, StatusStyle> = {
   IN_PROGRESS: {
-    bar: "bg-gradient-to-r from-accent to-accent-soft",
-    track: "bg-accent/20",
-    badge: "bg-accent/10 text-accent-strong",
-    dot: "bg-accent",
+    bar: "bg-gradient-to-r from-plan-ongoing to-accent-soft",
+    track: "bg-plan-ongoing/20",
+    badge: "bg-plan-ongoing/10 text-plan-ongoing",
+    dot: "bg-plan-ongoing",
   },
   UPCOMING: {
     bar: "bg-gradient-to-r from-plan-upcoming to-plan-upcoming-soft",
