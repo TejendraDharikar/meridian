@@ -10,6 +10,7 @@ import type {
   PersistedClient,
   PersistQueryClientOptions,
 } from "@tanstack/react-query-persist-client";
+import { forgetDeviceDrafts } from "@/lib/device-drafts";
 import { isOfflineWrite } from "@/lib/offline-writes";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -128,7 +129,7 @@ export function markRestoredDataOutOfDate(queryClient: QueryClient): void {
 }
 
 /**
- * Drops every cached query and this device's saved copy, so the next person to use the device
+ * Drops every cached query, unfinished drafts and this device's saved copy, so the next person to use the device
  * sees none of it. Clearing removes the queries one at a time and each removal saves the cache,
  * so those saves leave every query out: otherwise they would write back the queries not yet
  * removed, after the copy is gone. Skipping those saves would not do: a save waiting for the
@@ -141,6 +142,7 @@ export function forgetSavedData(queryClient: QueryClient): void {
   } finally {
     isForgetting = false;
   }
+  forgetDeviceDrafts();
   try {
     deviceStorage()?.removeItem(SAVED_DATA_KEY);
   } catch {

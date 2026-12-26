@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { WarningNote } from "@/components/ui/warning-note";
+import { countDeviceDrafts } from "@/lib/device-drafts";
 import { useWaitingSaveCount } from "@/features/offline/use-waiting-saves";
 import { useLogout } from "../api/use-auth-mutations";
 import { LOGIN_PATH } from "../routes";
@@ -17,6 +18,9 @@ export function LogoutButton({ className }: Readonly<{ className?: string }>) {
   const router = useRouter();
   const logout = useLogout();
   const waitingCount = useWaitingSaveCount();
+  // Counted when "Log out" is pressed; drafts, such as a workout in progress, are not sent yet.
+  const [draftCount, setDraftCount] = useState(0);
+  const unsentCount = waitingCount + draftCount;
   const [isConfirming, setIsConfirming] = useState(false);
 
   const logOut = () => {
@@ -30,14 +34,14 @@ export function LogoutButton({ className }: Readonly<{ className?: string }>) {
     );
   };
 
-  if (isConfirming && waitingCount > 0) {
+  if (isConfirming && unsentCount > 0) {
     return (
       <div className="flex flex-col gap-3">
         <WarningNote>
-          {waitingCount === 1
+          {unsentCount === 1
             ? "1 change hasn't been sent yet."
-            : `${waitingCount} changes haven't been sent yet.`}{" "}
-          Logging out deletes {waitingCount === 1 ? "it" : "them"} from this device.
+            : `${unsentCount} changes haven't been sent yet.`}{" "}
+          Logging out deletes {unsentCount === 1 ? "it" : "them"} from this device.
         </WarningNote>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -66,7 +70,9 @@ export function LogoutButton({ className }: Readonly<{ className?: string }>) {
       variant="danger"
       className={className}
       onClick={() => {
-        if (waitingCount > 0) setIsConfirming(true);
+        const drafts = countDeviceDrafts();
+        setDraftCount(drafts);
+        if (waitingCount + drafts > 0) setIsConfirming(true);
         else logOut();
       }}
       isPending={logout.isPending}
