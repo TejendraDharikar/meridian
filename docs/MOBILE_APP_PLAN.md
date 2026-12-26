@@ -126,7 +126,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
    both as actions); Edit opens the add form filled in, and Delete asks first. All of it waits on
    the phone while offline. Changing an entry's date, moving unfinished activities, budgets, trends
    and recurring transactions are left for later.
-7. Next: to be agreed with the owner.
+7. **Done:** Gym and Insights ([ADR 0032](adr/0032-mobile-gym-and-insights.md)), as on the website.
+   Gym logs sets with a rest timer, records, templates and progress charts; a workout in progress
+   survives closing the app, and one finished offline waits on the phone. Insights charts a week,
+   month or year. Rest alerts with the screen locked, and logging metrics, are left for later.
+8. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

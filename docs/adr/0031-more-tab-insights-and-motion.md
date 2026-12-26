@@ -48,5 +48,5 @@ shown in bar charts and with lively animation.
 ## Consequences
 
 - Plans, Projects and Metrics take one more tap on phones.
-- The Android app does not have Gym or Insights yet.
+- The Android app got Gym and Insights later, in [ADR 0032](0032-mobile-gym-and-insights.md).
 - Money in other currencies is not part of Insights.

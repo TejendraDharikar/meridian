@@ -7,6 +7,7 @@ import ResetPasswordRoute from "@/app/forgot-password/new-password";
 import ResetVerifyRoute from "@/app/forgot-password/verify";
 import LoginRoute from "@/app/login";
 import SignedInLayout from "@/app/(app)/_layout";
+import InsightsRoute from "@/app/(app)/insights";
 import RegisterLayout from "@/app/register/_layout";
 import RegisterRoute from "@/app/register/index";
 import RegisterPasswordRoute from "@/app/register/password";
@@ -22,6 +23,10 @@ function TodayStub() {
 
 function MoneyStub() {
   return <Text>Money stub</Text>;
+}
+
+function GymStub() {
+  return <Text>Gym stub</Text>;
 }
 
 /**
@@ -42,7 +47,9 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
       _layout: RootLayout,
       "(app)/_layout": SignedInLayout,
       "(app)/index": TodayStub,
+      "(app)/gym": GymStub,
       "(app)/money": MoneyStub,
+      "(app)/insights": InsightsRoute,
       login: LoginRoute,
       "register/_layout": RegisterLayout,
       "register/index": RegisterRoute,
