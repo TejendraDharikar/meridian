@@ -1,24 +1,23 @@
 import { Link, type Href } from "expo-router";
-import { StyleSheet } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { MIN_TOUCH_SIZE, useColors } from "@/lib/theme";
 
-/** An underlined link to another screen, tall enough to tap comfortably. */
+/**
+ * An underlined link to another screen, tall enough to tap comfortably. The height is on the box
+ * around the text: Android draws the underline above the words when the text itself is made taller.
+ */
 export function TextLink({ href, label }: Readonly<{ href: Href; label: string }>) {
   const colors = useColors();
   return (
-    <Link href={href} accessibilityRole="link" style={[styles.link, { color: colors.accent }]}>
-      {label}
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" style={styles.link}>
+        <Text style={[styles.label, { color: colors.accent }]}>{label}</Text>
+      </Pressable>
     </Link>
   );
 }
 
 const styles = StyleSheet.create({
-  link: {
-    fontSize: 15,
-    fontWeight: "600",
-    textDecorationLine: "underline",
-    minHeight: MIN_TOUCH_SIZE,
-    textAlignVertical: "center",
-    textAlign: "center",
-  },
+  link: { minHeight: MIN_TOUCH_SIZE, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: 15, fontWeight: "600", textDecorationLine: "underline" },
 });
