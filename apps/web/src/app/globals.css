@@ -38,6 +38,19 @@
   /* Money trend series. Checked for colour-blind separation and 3:1 against the surface. */
   --color-chart-income: #008c99;
   --color-chart-spent: #e76f51;
+  /* The slice of a ring that stands for several small ones. */
+  --color-chart-other: #66727f;
+  /* Pending projects in the ring on the dark hero; ongoing is accent-soft and done is highlight. */
+  --color-project-pending: #7aa2ff;
+
+  /* Muscle groups in the ring, in the order they were checked in for colour-blind readers. */
+  --color-muscle-chest: #257de0;
+  --color-muscle-back: #f47230;
+  --color-muscle-shoulders: #00b894;
+  --color-muscle-arms: #f2a600;
+  --color-muscle-legs: #ee7fac;
+  --color-muscle-core: #008a17;
+  --color-muscle-full-body: #6a4ce2;
 
   /*
    * Each area's own colour, for text, icons and tints. All are at least 4.5:1 on the surface, on the
@@ -248,6 +261,14 @@
     --color-area-metrics: #ffce6b;
     --color-chart-income: #1aa596;
     --color-chart-spent: #e46a43;
+    --color-chart-other: #7c8896;
+    --color-muscle-chest: #338ced;
+    --color-muscle-back: #e76624;
+    --color-muscle-shoulders: #00a888;
+    --color-muscle-arms: #d28e05;
+    --color-muscle-legs: #e24d8b;
+    --color-muscle-core: #0aac23;
+    --color-muscle-full-body: #9887ef;
   }
 }
 

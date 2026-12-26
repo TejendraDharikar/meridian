@@ -275,6 +275,12 @@ describe("GymScreen: progress and exercises", () => {
     expect(
       screen.getByRole("img", { name: "Workouts per week: highest 3 workouts, 16 Nov – 22 Nov" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Sets per week: highest 30 sets, 16 Nov – 22 Nov" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Sets per muscle group: Chest 5%, Legs 95%" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("20 sets")).toBeInTheDocument();
     expect(screen.getByText("1 set")).toBeInTheDocument();
     expect(

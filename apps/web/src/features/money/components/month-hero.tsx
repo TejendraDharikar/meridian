@@ -21,8 +21,13 @@ interface MonthHeroProps {
   showTotals?: boolean;
 }
 
-// Smaller on phones so "NPR 41,284.00" fits half the card; a very large amount wraps after "NPR".
-const SIDE_AMOUNT_CLASSES = "font-display text-lg leading-tight font-bold sm:text-2xl";
+// Smaller on phones so "NPR 94,000.00" fits half the card, and a very large amount can wrap.
+const SIDE_AMOUNT_CLASSES =
+  "font-display text-lg leading-tight font-bold wrap-anywhere sm:text-2xl";
+
+// The narrowest phones have no room for two amounts side by side: each gets a row, name first.
+const SIDE_TILE_CLASSES =
+  "max-[23.75rem]:col-span-2 max-[23.75rem]:flex max-[23.75rem]:items-baseline max-[23.75rem]:justify-between max-[23.75rem]:gap-2";
 
 const TILE_CLASSES = `depth-3d min-w-0 rounded-2xl bg-white/10 px-3 py-3 sm:px-4 ${HERO_DEPTH_CLASSES}`;
 
@@ -74,7 +79,7 @@ function MonthTotals({
     <>
       {/* Phones: Income and Spent side by side, Net across the width under them. sm+: three columns. */}
       <dl className="relative grid grid-cols-2 gap-2 transform-3d sm:grid-cols-3 sm:gap-3">
-        <div className={TILE_CLASSES}>
+        <div className={`${SIDE_TILE_CLASSES} ${TILE_CLASSES}`}>
           <dt className="text-sm text-white/85">Income</dt>
           <dd>
             <CountingMoneyAmount
@@ -84,7 +89,7 @@ function MonthTotals({
             />
           </dd>
         </div>
-        <div className={TILE_CLASSES}>
+        <div className={`${SIDE_TILE_CLASSES} ${TILE_CLASSES}`}>
           <dt className="text-sm text-white/85">Spent</dt>
           <dd>
             <CountingMoneyAmount

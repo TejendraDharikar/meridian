@@ -15,6 +15,7 @@ export function refreshMoney(queryClient: QueryClient) {
       moneyQueries.allSpendByCategory(),
       moneyQueries.allBudgets(),
       moneyQueries.allTrends(),
+      moneyQueries.allInsights(),
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );
 }

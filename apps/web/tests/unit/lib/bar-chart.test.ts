@@ -25,8 +25,13 @@ describe("buildBarAxis", () => {
 
 describe("labelInterval", () => {
   it("labels every bar of a week and thins out a month", () => {
-    expect(labelInterval(7)).toBe(1);
-    expect(labelInterval(31)).toBe(5);
-    expect(labelInterval(0)).toBe(1);
+    expect(labelInterval(7, 600)).toBe(1);
+    expect(labelInterval(31, 600)).toBe(5);
+    expect(labelInterval(0, 600)).toBe(1);
+  });
+
+  it("leaves labels out where a narrow phone has no room for them", () => {
+    expect(labelInterval(6, 185)).toBe(2);
+    expect(labelInterval(6, 0)).toBe(6);
   });
 });

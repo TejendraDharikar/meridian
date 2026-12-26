@@ -52,6 +52,9 @@ describe("ProjectsScreen", () => {
     renderWithProviders(<ProjectsScreen />);
 
     expect(await screen.findByText("1 of 4 done · 25%")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Projects by status: Pending 50%, Ongoing 25%, Done 25%" }),
+    ).toBeInTheDocument();
     expect(cardTitles("Pending")).toEqual(["Design logo", "Write README"]);
     expect(cardTitles("Ongoing")).toEqual(["Build API"]);
     expect(cardTitles("Done")).toEqual(["Pick a name"]);
