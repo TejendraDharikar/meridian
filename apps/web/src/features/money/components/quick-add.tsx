@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { useCategories } from "@/features/categories/api/use-categories";
 import type { CalendarDate } from "@/lib/calendar-date";
+import { useLoadedTransactions } from "../api/use-loaded-transactions";
 import { type QuickFill, toQuickFill } from "../quick-fill";
 
 interface QuickAddProps {
@@ -25,6 +26,7 @@ function resultMessage({ missing }: QuickFill): string {
 export function QuickAdd({ currency, today, defaultDate, onFill }: QuickAddProps) {
   const expense = useCategories("EXPENSE");
   const income = useCategories("INCOME");
+  const loadedTransactions = useLoadedTransactions();
   const [line, setLine] = useState("");
   const [message, setMessage] = useState("");
 
@@ -36,7 +38,14 @@ export function QuickAdd({ currency, today, defaultDate, onFill }: QuickAddProps
         event.preventDefault();
         if (line.trim() === "") return;
         const categories = [...(expense.data?.items ?? []), ...(income.data?.items ?? [])];
-        const fill = toQuickFill({ line, currency, today, defaultDate, categories });
+        const fill = toQuickFill({
+          line,
+          currency,
+          today,
+          defaultDate,
+          categories,
+          earlier: loadedTransactions(),
+        });
         setMessage(resultMessage(fill));
         onFill(fill);
       }}

@@ -168,6 +168,22 @@ describe("MoneyScreen", () => {
     expect(screen.getByRole("button", { name: "New transaction" })).toBeInTheDocument();
   });
 
+  it("quick add gives a note the category it has in the list", async () => {
+    useFakeMoneyApi({
+      categories: [FOOD],
+      transactions: [makeTransaction({ note: "Momo", categoryId: FOOD.id })],
+    });
+    renderMonth();
+    const user = userEvent.setup();
+    await screen.findByText("Momo");
+    await user.click(screen.getByRole("button", { name: "New transaction" }));
+
+    await user.type(screen.getByLabelText("Type it in one line"), "300 momo{Enter}");
+
+    const form = screen.getByRole("form", { name: "Add a transaction" });
+    expect(within(form).getByLabelText("Category")).toHaveDisplayValue("Food");
+  });
+
   it("adds a transaction, closes the form and refreshes the totals and list", async () => {
     useFakeMoneyApi({ categories: [FOOD] });
     renderMonth();

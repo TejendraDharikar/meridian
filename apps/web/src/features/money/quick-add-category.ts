@@ -1,4 +1,5 @@
 import type { Category } from "@/features/categories/types";
+import type { Transaction, TransactionType } from "./types";
 
 function toWords(text: string): string {
   return ` ${text
@@ -17,4 +18,22 @@ export function findCategoryNamedIn(
   return categories
     .filter(({ name }) => toWords(name).trim() !== "" && words.includes(toWords(name)))
     .toSorted((a, b) => b.name.length - a.name.length)[0];
+}
+
+/**
+ * The transaction this note was last used for, if it had a category. The newest decides, so a
+ * changed mind is followed from the next entry on.
+ */
+export function findLastWithNote(
+  note: string,
+  type: TransactionType | null,
+  transactions: readonly Transaction[],
+): Transaction | undefined {
+  const words = toWords(note);
+  if (words.trim() === "") return undefined;
+  return transactions
+    .filter((transaction) => transaction.categoryId !== null)
+    .filter((transaction) => type === null || transaction.type === type)
+    .filter((transaction) => toWords(transaction.note ?? "") === words)
+    .toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
 }

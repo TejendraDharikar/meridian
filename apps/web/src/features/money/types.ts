@@ -3,6 +3,7 @@ import type { components } from "@meridian/contract";
 type Schemas = components["schemas"];
 
 export type Transaction = Schemas["Transaction"];
+export type TransactionPage = Schemas["TransactionPage"];
 export type TransactionType = Schemas["TransactionType"];
 export type CurrencyTotals = Schemas["CurrencyTotals"];
 export type CategorySpend = Schemas["CategorySpend"];

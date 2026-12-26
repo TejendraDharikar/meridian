@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findCategoryNamedIn } from "@/features/money/quick-add-category";
-import { FOOD, RENT, SALARY } from "@tests/support/money-fixtures";
+import { findCategoryNamedIn, findLastWithNote } from "@/features/money/quick-add-category";
+import { FOOD, makeTransaction, RENT, SALARY } from "@tests/support/money-fixtures";
 
 describe("findCategoryNamedIn", () => {
   it("finds a category's name as whole words, in any case", () => {
@@ -13,5 +13,26 @@ describe("findCategoryNamedIn", () => {
     const otherIncome = { ...SALARY, name: "Other income" };
 
     expect(findCategoryNamedIn("other income", [other, otherIncome])).toBe(otherIncome);
+  });
+});
+
+describe("findLastWithNote", () => {
+  const older = makeTransaction({ note: "Momo", date: "2026-11-01", categoryId: RENT.id });
+  const newer = makeTransaction({ note: "momo ", date: "2026-11-10", categoryId: FOOD.id });
+
+  it("takes the newest with the same note, in any case", () => {
+    expect(findLastWithNote("MOMO", null, [older, newer])).toBe(newer);
+  });
+
+  it("skips other notes, ones without a category and the other type", () => {
+    const uncategorised = { ...newer, date: "2026-11-20", categoryId: null };
+
+    expect(findLastWithNote("momo", null, [older, uncategorised])).toBe(older);
+    expect(findLastWithNote("momo at lunch", null, [older])).toBeUndefined();
+    expect(findLastWithNote("momo", "INCOME", [older])).toBeUndefined();
+  });
+
+  it("finds nothing for an empty note", () => {
+    expect(findLastWithNote("", null, [{ ...older, note: null }])).toBeUndefined();
   });
 });

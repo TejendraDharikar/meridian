@@ -1,7 +1,8 @@
 import type { Category } from "@/features/categories/types";
 import type { CalendarDate } from "@/lib/calendar-date";
 import { readQuickAdd } from "./quick-add";
-import { findCategoryNamedIn } from "./quick-add-category";
+import { findCategoryNamedIn, findLastWithNote } from "./quick-add-category";
+import type { Transaction } from "./types";
 import { MAX_NOTE_LENGTH, NO_CATEGORY, type TransactionFormValues } from "./schemas";
 
 export type MissingPart = "amount" | "date" | "category";
@@ -20,6 +21,8 @@ interface QuickFillInput {
   defaultDate: CalendarDate;
   /** Expense and income categories together. */
   categories: readonly Category[];
+  /** Earlier transactions, to give the same note the same category again. */
+  earlier: readonly Transaction[];
 }
 
 /** The transaction form's values for one typed line. */
@@ -29,10 +32,13 @@ export function toQuickFill({
   today,
   defaultDate,
   categories,
+  earlier,
 }: QuickFillInput): QuickFill {
   const entry = readQuickAdd(line, currency, today);
   const fitting = categories.filter(({ kind }) => entry.type === null || kind === entry.type);
-  const category = findCategoryNamedIn(entry.note, fitting);
+  const lastCategoryId = findLastWithNote(entry.note, entry.type, earlier)?.categoryId;
+  const category =
+    fitting.find(({ id }) => id === lastCategoryId) ?? findCategoryNamedIn(entry.note, fitting);
   // "50000 salary" does not say it is income, but its category does.
   const type = entry.type ?? (category?.kind === "INCOME" ? "INCOME" : "EXPENSE");
   return {
