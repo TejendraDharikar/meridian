@@ -29,6 +29,10 @@ function GymStub() {
   return <Text>Gym stub</Text>;
 }
 
+function MetricsStub() {
+  return <Text>Metrics stub</Text>;
+}
+
 /**
  * Renders the app's signed-out routes and the session guard at `initialUrl`, with fake services.
  * Today is a stub: reaching it means the guard saw the new session.
@@ -49,6 +53,7 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
       "(app)/index": TodayStub,
       "(app)/gym": GymStub,
       "(app)/money": MoneyStub,
+      "(app)/metrics": MetricsStub,
       "(app)/insights": InsightsRoute,
       login: LoginRoute,
       "register/_layout": RegisterLayout,

@@ -129,8 +129,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 7. **Done:** Gym and Insights ([ADR 0032](adr/0032-mobile-gym-and-insights.md)), as on the website.
    Gym logs sets with a rest timer, records, templates and progress charts; a workout in progress
    survives closing the app, and one finished offline waits on the phone. Insights charts a week,
-   month or year. Rest alerts with the screen locked, and logging metrics, are left for later.
-8. Next: to be agreed with the owner.
+   month or year. Rest alerts with the screen locked are left for later.
+8. **Done:** Metrics (also ADR 0032). A card per metric logs today or an earlier day, with its goal,
+   streak and a 30-day chart; metrics are added from a library or made by hand. Logged values wait on
+   the phone while offline.
+9. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

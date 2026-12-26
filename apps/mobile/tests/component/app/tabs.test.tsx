@@ -6,13 +6,16 @@ import { renderAuthRoutes } from "@tests/support/router";
 import { makeSession } from "@tests/support/session";
 
 describe("signed-in tabs", () => {
-  it("opens on Today and switches to Money", async () => {
+  it("opens on Today and switches to Money and Metrics", async () => {
     await renderAuthRoutes("/", { session: makeSession(), answer: () => new Response() });
 
     expect(await screen.findByText("Today stub")).toBeOnTheScreen();
     await userEvent.setup().press(screen.getByRole("tab", { name: /Money/ }));
 
     expect(await screen.findByText("Money stub")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole("tab", { name: /Metrics/ }));
+
+    expect(await screen.findByText("Metrics stub")).toBeOnTheScreen();
   });
 
   it("refreshes Insights each time it is opened", async () => {
