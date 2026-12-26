@@ -6,6 +6,8 @@ export function toMetricResponse(metric: MetricRecord): Schemas["Metric"] {
     id: metric.id,
     name: metric.name,
     unit: metric.unit,
+    goalMin: metric.goalMin,
+    goalMax: metric.goalMax,
     createdAt: metric.createdAt.toISOString(),
     updatedAt: metric.updatedAt.toISOString(),
   };

@@ -12,6 +12,7 @@ import {
   MAX_UNIT_LENGTH,
   metricFormSchema,
   type MetricFormValues,
+  parseGoalField,
 } from "../schemas";
 import type { Metric } from "../types";
 
@@ -26,8 +27,14 @@ interface MetricFormProps {
   onCancel: () => void;
 }
 
+const FORM_FIELDS: readonly string[] = ["name", "unit", "goalMin", "goalMax"];
+
 function isFormField(name: string): name is keyof MetricFormValues {
-  return name === "name" || name === "unit";
+  return FORM_FIELDS.includes(name);
+}
+
+function goalFieldText(value: number | null | undefined): string {
+  return value === null || value === undefined ? "" : String(value);
 }
 
 /** Puts server errors next to their field; a duplicate name belongs to the name field. */
@@ -57,10 +64,19 @@ export function MetricForm({ metric, onSaved, onCancel }: MetricFormProps) {
     formState: { errors },
   } = useForm<MetricFormValues>({
     resolver: zodResolver(metricFormSchema),
-    defaultValues: { name: metric?.name ?? "", unit: metric?.unit ?? "" },
+    defaultValues: {
+      name: metric?.name ?? "",
+      unit: metric?.unit ?? "",
+      goalMin: goalFieldText(metric?.goalMin),
+      goalMax: goalFieldText(metric?.goalMax),
+    },
   });
 
-  const onSubmit = handleSubmit(({ name, unit }) => {
+  const onSubmit = handleSubmit(({ name, unit, ...goalText }) => {
+    const goal = {
+      goalMin: parseGoalField(goalText.goalMin),
+      goalMax: parseGoalField(goalText.goalMax),
+    };
     const callbacks = {
       onSuccess: (saved: Metric) => onSaved?.(saved),
       onError: (error: unknown) => {
@@ -69,12 +85,15 @@ export function MetricForm({ metric, onSaved, onCancel }: MetricFormProps) {
     };
     if (metric) {
       updateMetric.mutate(
-        { params: { path: { metricId: metric.id } }, body: { name, unit: unit || null } },
+        {
+          params: { path: { metricId: metric.id } },
+          body: { name, unit: unit || null, ...goal },
+        },
         callbacks,
       );
       return;
     }
-    createMetric.mutate({ body: { name, ...(unit ? { unit } : {}) } }, callbacks);
+    createMetric.mutate({ body: { name, ...(unit ? { unit } : {}), ...goal } }, callbacks);
   });
 
   return (
@@ -101,6 +120,24 @@ export function MetricForm({ metric, onSaved, onCancel }: MetricFormProps) {
           placeholder="hours"
           error={errors.unit?.message}
           {...register("unit")}
+        />
+        <TextField
+          label="Daily goal: at least (optional)"
+          type="number"
+          inputMode="decimal"
+          step="any"
+          placeholder="4"
+          error={errors.goalMin?.message}
+          {...register("goalMin")}
+        />
+        <TextField
+          label="Daily goal: at most (optional)"
+          type="number"
+          inputMode="decimal"
+          step="any"
+          placeholder="5"
+          error={errors.goalMax?.message}
+          {...register("goalMax")}
         />
       </div>
       <div className="flex flex-wrap gap-3">

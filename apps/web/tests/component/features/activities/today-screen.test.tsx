@@ -8,7 +8,9 @@ import { EXERCISE, makeActivity, TEST_DAY } from "@tests/support/activity-fixtur
 import { apiUrl } from "@tests/support/api-url";
 import { ANY_CLIENT_ID } from "@tests/support/client-id";
 import { useFakeActivityApi } from "@tests/support/fake-activity-api";
+import { useFakeMetricApi } from "@tests/support/fake-metric-api";
 import { problem, PROBLEM_HEADERS } from "@tests/support/fixtures";
+import { makeEntry, makeMetric } from "@tests/support/metric-fixtures";
 import { server } from "@tests/support/msw-server";
 import { routerMock } from "@tests/support/next-navigation-mock";
 import { renderWithProviders } from "@tests/support/render-with-providers";
@@ -55,6 +57,27 @@ describe("TodayScreen", () => {
     expect(within(list).getByLabelText("Read")).not.toBeChecked();
     expect(within(list).getByText("Exercise")).toBeInTheDocument();
     expect(screen.queryByText("Another day")).not.toBeInTheDocument();
+  });
+
+  it("counts metrics logged on the day in the progress ring", async () => {
+    const sleep = makeMetric({ name: "Sleep" });
+    const water = makeMetric({ name: "Water" });
+    useFakeActivityApi({ activities: [makeActivity({ title: "Read", date: "2026-12-05" })] });
+    useFakeMetricApi({
+      metrics: [sleep, water],
+      entries: [
+        makeEntry({ metricId: sleep.id, date: "2026-12-05", value: 7 }),
+        makeEntry({ metricId: water.id, date: "2026-12-04", value: 4 }),
+      ],
+    });
+
+    renderDay("2026-12-05");
+
+    expect(
+      await screen.findByRole("img", {
+        name: "1 of 3 done: 0 of 1 activities, 1 of 2 metrics logged",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("opens on today in the user's time zone when no valid date is asked for", async () => {

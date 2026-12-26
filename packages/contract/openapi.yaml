@@ -1667,7 +1667,7 @@ paths:
       - $ref: "#/components/parameters/MetricId"
     patch:
       operationId: updateMetric
-      summary: Rename a metric or change its unit
+      summary: Rename a metric or change its unit or goal
       tags: [metrics]
       requestBody:
         required: true
@@ -3195,9 +3195,16 @@ components:
       type: number
       minimum: -1000000000
       maximum: 1000000000
+    MetricGoal:
+      description: >-
+        A daily target. goalMin alone means "at least", goalMax alone means "at most", both mean
+        a range. goalMin may not be above goalMax.
+      oneOf:
+        - $ref: "#/components/schemas/MetricValue"
+        - type: "null"
     Metric:
       type: object
-      required: [id, name, unit, createdAt, updatedAt]
+      required: [id, name, unit, goalMin, goalMax, createdAt, updatedAt]
       properties:
         id:
           $ref: "#/components/schemas/Id"
@@ -3205,6 +3212,10 @@ components:
           type: string
         unit:
           type: [string, "null"]
+        goalMin:
+          type: [number, "null"]
+        goalMax:
+          type: [number, "null"]
         createdAt:
           $ref: "#/components/schemas/Timestamp"
         updatedAt:
@@ -3228,6 +3239,10 @@ components:
           $ref: "#/components/schemas/MetricName"
         unit:
           $ref: "#/components/schemas/MetricUnit"
+        goalMin:
+          $ref: "#/components/schemas/MetricGoal"
+        goalMax:
+          $ref: "#/components/schemas/MetricGoal"
     UpdateMetricRequest:
       type: object
       additionalProperties: false
@@ -3240,6 +3255,12 @@ components:
           oneOf:
             - $ref: "#/components/schemas/MetricUnit"
             - type: "null"
+        goalMin:
+          description: Null removes the lower goal.
+          $ref: "#/components/schemas/MetricGoal"
+        goalMax:
+          description: Null removes the upper goal.
+          $ref: "#/components/schemas/MetricGoal"
     MetricEntry:
       type: object
       required: [id, metricId, date, value, createdAt, updatedAt]

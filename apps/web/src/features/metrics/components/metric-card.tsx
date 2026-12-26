@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { type CalendarDate, formatShortDate } from "@/lib/calendar-date";
+import { currentStreak, describeGoal, describeStreak } from "../goals";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
 import { QuickLogForm } from "./quick-log-form";
@@ -41,6 +42,21 @@ function LatestSummary({
   );
 }
 
+/**
+ * "Goal 4–5 L · 5-day streak", either part alone, or nothing when there is neither. The goal
+ * shows while the values load; the streak needs them.
+ */
+function GoalSummary({
+  metric,
+  entries,
+  today,
+}: Readonly<{ metric: Metric; entries: readonly MetricEntry[] | undefined; today: CalendarDate }>) {
+  const streak = entries ? describeStreak(currentStreak(entries, today, metric)) : null;
+  const parts = [describeGoal(metric, metric.unit), streak].filter((part) => part !== null);
+  if (parts.length === 0) return null;
+  return <p className="text-sm font-medium text-ink/75">{parts.join(" · ")}</p>;
+}
+
 /** One metric: its latest value, the change since the entry before, and a quick log field. */
 export function MetricCard(props: MetricCardProps) {
   const { metric, entries, hasLoadError, today, isSelected, onSelect } = props;
@@ -63,6 +79,7 @@ export function MetricCard(props: MetricCardProps) {
           ) : (
             <LinesSkeleton label={`Loading ${metric.name}…`} lines={2} />
           )}
+          <GoalSummary metric={metric} entries={entries} today={today} />
         </div>
         <Button
           variant="secondary"

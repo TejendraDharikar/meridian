@@ -19,6 +19,15 @@ function readString(body: unknown, key: string): string | undefined {
   return isObject(body) && typeof body[key] === "string" ? body[key] : undefined;
 }
 
+function readNumber(body: unknown, key: string): number | null {
+  return isObject(body) && typeof body[key] === "number" ? body[key] : null;
+}
+
+/** A goal side from a PATCH body: missing keeps the saved value, null removes it. */
+function readGoalChange(body: unknown, key: "goalMin" | "goalMax", saved: number | null) {
+  return isObject(body) && key in body ? readNumber(body, key) : saved;
+}
+
 function notFound() {
   return HttpResponse.json(problem(404, "Not Found"), { status: 404, headers: PROBLEM_HEADERS });
 }
@@ -69,7 +78,12 @@ export function useFakeMetricApi({
       const body = await record(request);
       const name = readString(body, "name") ?? "";
       if (isTaken(name)) return conflict();
-      const created = makeMetric({ name, unit: readString(body, "unit") ?? null });
+      const created = makeMetric({
+        name,
+        unit: readString(body, "unit") ?? null,
+        goalMin: readNumber(body, "goalMin"),
+        goalMax: readNumber(body, "goalMax"),
+      });
       state.metrics.push(created);
       return HttpResponse.json(created, { status: 201 });
     }),
@@ -81,7 +95,13 @@ export function useFakeMetricApi({
       if (isTaken(name, metric.id)) return conflict();
       const unit =
         isObject(body) && "unit" in body ? (readString(body, "unit") ?? null) : metric.unit;
-      const updated = { ...metric, name, unit };
+      const updated = {
+        ...metric,
+        name,
+        unit,
+        goalMin: readGoalChange(body, "goalMin", metric.goalMin),
+        goalMax: readGoalChange(body, "goalMax", metric.goalMax),
+      };
       state.metrics = state.metrics.map((item) => (item.id === metric.id ? updated : item));
       return HttpResponse.json(updated);
     }),
