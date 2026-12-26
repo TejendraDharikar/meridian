@@ -6,6 +6,8 @@ import { useHasDrawn } from "@/lib/use-has-drawn";
 const SIZE = 132;
 const STROKE_WIDTH = 12;
 const RADIUS = (SIZE - STROKE_WIDTH) / 2;
+const SHINE_WIDTH = 2;
+const SHINE_OFFSET = 2.5;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 interface ProgressRingProps {
@@ -29,13 +31,13 @@ export function ProgressRing({ done, total, label }: ProgressRingProps) {
 
   return (
     <div
-      // key replays the pop when the last thing is ticked off.
+      // key replays the turn when the last thing is ticked off.
       key={isComplete ? "complete" : "partial"}
-      className={`relative size-33 shrink-0 lg:size-40 ${isComplete ? "motion-safe:animate-pop-in" : ""}`}
+      className="relative size-33 depth-3d shrink-0 motion-safe:animate-turn-in motion-safe:group-hover/hero:translate-z-12 lg:size-40"
     >
       <svg
         viewBox={`0 0 ${String(SIZE)} ${String(SIZE)}`}
-        className="size-full -rotate-90"
+        className="size-full -rotate-90 drop-shadow-[0_10px_14px_rgb(0_0_0/0.45)]"
         role="img"
         aria-label={label}
       >
@@ -64,6 +66,19 @@ export function ProgressRing({ done, total, label }: ProgressRingProps) {
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={offset}
           className="transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none"
+        />
+        {/* Light along the ring's outer edge, which makes the flat band look round. */}
+        <circle
+          cx={SIZE / 2}
+          cy={SIZE / 2}
+          r={RADIUS + SHINE_OFFSET}
+          fill="none"
+          strokeWidth={SHINE_WIDTH}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={hasDrawn ? 1 - fraction : 1}
+          className={`stroke-white/50 transition-[stroke-dashoffset] duration-700 ease-out motion-reduce:transition-none ${fraction === 0 ? "opacity-0" : ""}`}
         />
       </svg>
       <div

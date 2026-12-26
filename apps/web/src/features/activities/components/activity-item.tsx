@@ -7,6 +7,7 @@ import { WaitingLabel } from "@/components/ui/waiting-label";
 import type { Category } from "@/features/categories/types";
 import { addDays, type CalendarDate } from "@/lib/calendar-date";
 import { formatMinutes } from "@/lib/duration";
+import { tiltTowardsPointer } from "@/lib/tilt";
 import { getProblemMessage } from "@/lib/problem";
 import { useDeleteActivity, useUpdateActivity } from "../api/use-activity-mutations";
 import type { Activity } from "../types";
@@ -125,6 +126,9 @@ function TickMark() {
   );
 }
 
+/** Slight, because the row is wide and has buttons to aim at. */
+const MAX_TILT_DEGREES = 3;
+
 type RowMode = "view" | "edit" | "confirmDelete";
 
 /** One activity: tick it done, edit it in place, or delete it after a confirmation. */
@@ -160,7 +164,10 @@ export function ActivityItem({ activity, category, today, isWaiting, onTick }: A
   }
 
   return (
-    <li className="rounded-2xl bg-surface p-3 shadow-sm transition-[translate,box-shadow] duration-200 ease-out hover:shadow-md motion-safe:animate-row-in motion-safe:hover:-translate-y-0.5">
+    <li
+      {...tiltTowardsPointer(MAX_TILT_DEGREES)}
+      className="tilt-3d rounded-2xl bg-surface p-3 shadow-sm hover:shadow-lg motion-safe:animate-row-in motion-safe:hover:-translate-y-0.5"
+    >
       <div className="flex min-w-0 items-start gap-3">
         <span className="relative flex size-11 shrink-0 items-center justify-center">
           <input

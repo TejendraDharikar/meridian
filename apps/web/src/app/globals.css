@@ -58,6 +58,10 @@
   --animate-tick: tick 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
   /* The soft light in the corner of a hero card, blooming once as the card arrives. */
   --animate-bloom: bloom 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* A coin turning to face you: Today's ring, on arrival and when the last thing is ticked off. */
+  --animate-turn-in: turn-in 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  /* A piece of the home page's scene arriving from far away. */
+  --animate-fly-in: fly-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-pop-in: pop-in 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   /*
    * List rows: a short fade-and-rise when a row appears (added, or swapped into edit mode), and a
@@ -137,12 +141,38 @@
 
   @keyframes tick {
     from {
-      transform: scale(0.6);
+      transform: perspective(200px) rotateY(180deg) scale(0.6);
       box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent) 50%, transparent);
     }
     to {
-      transform: scale(1);
+      transform: perspective(200px) rotateY(0) scale(1);
       box-shadow: 0 0 0 12px transparent;
+    }
+  }
+
+  @keyframes turn-in {
+    from {
+      transform: perspective(700px) rotateY(-150deg) scale(0.85);
+    }
+  }
+
+  @keyframes fly-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 80px, -500px) rotateX(50deg);
+    }
+  }
+
+  @keyframes reveal-3d {
+    from {
+      opacity: 0.2;
+      transform: perspective(900px) translateY(60px) rotateX(-25deg);
+    }
+  }
+
+  @keyframes scene-turn {
+    to {
+      transform: rotateX(28deg) rotateY(-22deg);
     }
   }
 
@@ -250,6 +280,65 @@
       width 380ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 380ms ease-out;
   }
+}
+
+/*
+ * Depth, drawn by the browser's own 3D transforms (ADR 0038). `tilt-3d` leans an element by the
+ * variables lib/tilt.ts sets while the mouse is over it. Children with `depth-3d` ease towards you
+ * on hover (`translate-z-*`) and lie flat otherwise, which keeps their text sharp. All movement and depth is left out for reduced motion.
+ */
+@utility tilt-3d {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+    transform-style: preserve-3d;
+    transition:
+      transform 250ms ease-out,
+      translate 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+}
+
+@utility depth-3d {
+  transition: translate 300ms ease-out;
+}
+
+/* The home page's scene turns away as the page scrolls, where the browser can link the two. */
+@utility scene-turn {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: rotateX(8deg) rotateY(-14deg);
+    @supports (animation-timeline: scroll()) {
+      animation: scene-turn linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+/* Cards that stand up as they scroll into view. Elsewhere they are simply there. */
+@utility reveal-3d {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal-3d ease-out backwards;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+}
+
+/* A card with a visible edge, like a thick tile, and the shadow it throws. */
+@utility scene-slab {
+  box-shadow:
+    1px 1px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 80%, #5f7f8c),
+    2px 2px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 72%, #5f7f8c),
+    3px 3px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 64%, #5f7f8c),
+    4px 4px 0 color-mix(in oklab, var(--slab, var(--color-surface)) 56%, #5f7f8c),
+    18px 28px 50px rgb(0 0 0 / 0.4);
+}
+
+/* The logo's sun as a lit ball. */
+@utility scene-sun {
+  background: radial-gradient(circle at 32% 28%, #fff2cc, var(--color-highlight) 45%, #b86a00);
+  box-shadow: 0 0 70px color-mix(in oklab, var(--color-highlight) 60%, transparent);
 }
 
 /*
