@@ -33,6 +33,9 @@ the user confirming it.
 
 ### Phase A: Quick add for money
 
+A version without AI is built on the website ([ADR 0036](adr/0036-quick-add-without-ai.md)). See how
+many lines it leaves open before paying for a model.
+
 The user types a line such as "spent 450 on momo at lunch". The form opens filled in:
 
 | Field    | Value                              |
