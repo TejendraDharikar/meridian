@@ -2,6 +2,7 @@ import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { TodayScreen } from "@/features/today/today-screen";
 import { addDays, todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "@tests/support/api-data";
+import { createFakeDay } from "@tests/support/fake-day";
 import { json, type SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
@@ -46,10 +47,11 @@ describe("TodayScreen", () => {
   it("says when the day cannot be loaded", async () => {
     await renderScreen(<TodayScreen />, {
       session: makeSession(),
-      answer: (request) =>
-        request.path === "/v1/me"
-          ? json(USER)
-          : problem(500, "Internal Server Error", "Something went wrong on our side."),
+      answer: createFakeDay([], ({ path }) =>
+        path === "/v1/activities"
+          ? problem(500, "Internal Server Error", "Something went wrong on our side.")
+          : undefined,
+      ).answer,
     });
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side.");
@@ -106,9 +108,8 @@ describe("TodayScreen", () => {
     await user.press(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => {
-      expect(sent.find((request) => request.method === "POST")?.body).toContain(
-        `"date":"${tomorrow}"`,
-      );
+      const add = sent.find(({ method, path }) => method === "POST" && path === "/v1/activities");
+      expect(add?.body).toContain(`"date":"${tomorrow}"`);
     });
   });
 });

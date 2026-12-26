@@ -12,18 +12,20 @@ import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { ActivityForm } from "./activity-form";
 import { ActivityRow } from "./activity-row";
+import { Routines } from "./routines";
 import {
   useActivitiesWithWaitingSaves,
   useDeleteActivity,
   useTickActivity,
 } from "./use-activity-writes";
+import { useApplyRoutines, useApplyRoutinesOnOpen, useInvalidateRoutines } from "./use-routines";
 import { useDayActivities, useMe, useToday, type Activity } from "./use-today";
 
 const LOAD_FAILED = "Could not load this day's activities. Pull down to try again.";
 const TICK_FAILED = "Could not save that tick. Please try again.";
 const DELETE_FAILED = "Could not delete the activity. Please try again.";
 
-/** One day's activities, today first; the arrows step through other days. */
+/** One day's activities, today first, and the routines that fill it; arrows step through days. */
 export function TodayScreen() {
   const colors = useColors();
   const me = useMe();
@@ -32,6 +34,9 @@ export function TodayScreen() {
   const [dayOffset, setDayOffset] = useState(0);
   const date = today ? addDays(today, dayOffset) : undefined;
   const activities = useDayActivities(date);
+  const applyRoutines = useApplyRoutines();
+  const invalidateRoutines = useInvalidateRoutines();
+  useApplyRoutinesOnOpen(date, today);
   const tick = useTickActivity();
   const deleteActivity = useDeleteActivity();
   const [isAdding, setIsAdding] = useState(false);
@@ -52,6 +57,8 @@ export function TodayScreen() {
   const refresh = () => {
     void me.refetch();
     void activities.refetch();
+    void invalidateRoutines();
+    if (date && today) applyRoutines.mutate({ date, today });
   };
 
   return (
@@ -154,6 +161,7 @@ export function TodayScreen() {
             ) : null}
           </View>
         }
+        ListFooterComponent={date && today ? <Routines day={{ date, today }} /> : undefined}
         ListEmptyComponent={
           error && !activities.data ? undefined : (
             <Text style={{ color: colors.inkMuted }}>

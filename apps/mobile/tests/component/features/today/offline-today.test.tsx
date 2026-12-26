@@ -12,7 +12,9 @@ import { waitForListUpdates, waitInAct } from "@tests/support/wait";
 // Saving to the phone trails each change by up to a second.
 const SAVE_WAIT_MS = 1500;
 
-const isWrite = (request: SentRequest) => request.method === "POST" || request.method === "PATCH";
+/** The activity saves, not the request that adds the day's routines. */
+const isWrite = ({ method, path }: SentRequest) =>
+  method !== "GET" && path.startsWith("/v1/activities");
 
 async function renderDay(day: ReturnType<typeof createFakeDay>, deviceStorage?: FakeDeviceStorage) {
   const app = await renderScreen(<TodayScreen />, {

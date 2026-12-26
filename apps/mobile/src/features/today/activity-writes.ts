@@ -7,6 +7,7 @@ import {
   offlineWriteOptions,
   type OfflineWriteVariables,
 } from "@/lib/offline-writes";
+import { ALL_DAYS_KEY } from "./use-today";
 
 type Schemas = components["schemas"];
 
@@ -32,9 +33,6 @@ export const ACTIVITY_WRITE = {
   update: "updateActivity",
   delete: "deleteActivity",
 } as const;
-
-/** First part of every day's activities key (see dayActivitiesKey). */
-const ALL_DAYS_KEY = ["activities"] as const;
 
 /** The activity saves that can wait for a connection (ADR 0028). */
 export function activityWrites(api: ApiClient, queryClient: QueryClient) {

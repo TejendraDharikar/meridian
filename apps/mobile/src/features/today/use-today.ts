@@ -9,9 +9,12 @@ export type Activity = components["schemas"]["Activity"];
 // The website loads a day the same way: one page covers any real day's plan.
 const DAY_PAGE_SIZE = 100;
 
+/** First part of every day's activities key, to refresh them all. */
+export const ALL_DAYS_KEY = ["activities"] as const;
+
 /** The cache key of one day's activities, shared by the list and the writes that change it. */
 export function dayActivitiesKey(date: CalendarDate | undefined) {
-  return ["activities", date] as const;
+  return [...ALL_DAYS_KEY, date] as const;
 }
 
 export function useMe() {

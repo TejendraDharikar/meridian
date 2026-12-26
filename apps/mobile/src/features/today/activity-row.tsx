@@ -11,11 +11,15 @@ import type { Activity } from "./use-today";
 
 const CONFIRM_DELETE = "Delete this activity?";
 
-/** "Run, 30m": what a screen reader says for a row, before its checked state. */
+/** "Run, 30m, routine": what a screen reader says for a row, before its checked state. */
 function describeActivity(activity: Activity): string {
-  return activity.minutes > 0
-    ? `${activity.title}, ${formatMinutes(activity.minutes)}`
-    : activity.title;
+  return [
+    activity.title,
+    activity.minutes > 0 ? formatMinutes(activity.minutes) : undefined,
+    activity.routineId ? "routine" : undefined,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 interface ActivityRowProps extends EntryActions {
@@ -58,6 +62,9 @@ export function ActivityRow({ activity, onToggle, ...actions }: Readonly<Activit
       >
         {activity.title}
       </Text>
+      {activity.routineId ? (
+        <Text style={[styles.tag, { color: colors.inkMuted }]}>Routine</Text>
+      ) : null}
       {activity.minutes > 0 ? (
         <Text style={{ color: colors.inkMuted }}>{formatMinutes(activity.minutes)}</Text>
       ) : null}
@@ -78,5 +85,6 @@ const styles = StyleSheet.create({
   mark: { fontSize: 18, width: 20, textAlign: "center" },
   title: { flex: 1, fontSize: 16 },
   doneTitle: { textDecorationLine: "line-through" },
+  tag: { fontSize: 13, fontWeight: "600" },
   pressed: { opacity: 0.7 },
 });

@@ -1,6 +1,8 @@
 import type { components } from "@meridian/contract";
-import { problem, USER } from "./api-data";
+import { makeActivity, problem, USER } from "./api-data";
+import type { Routine } from "@/features/today/use-routines";
 import { json, type SentRequest } from "./fake-fetch";
+import { createFakeRoutines } from "./fake-routines";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -54,12 +56,23 @@ function readChanges(body: string): Partial<Activity> {
 export function createFakeDay(
   activities: Activity[],
   override: (request: SentRequest) => Response | Promise<Response> | undefined = () => undefined,
+  initialRoutines: readonly Routine[] = [],
 ) {
   const saved = new Map(activities.map((activity) => [activity.id, activity]));
 
+  const routines = createFakeRoutines(
+    initialRoutines,
+    ({ id: routineId, title, minutes }, date) => {
+      if ([...saved.values()].some((activity) => activity.routineId === routineId)) return false;
+      const activity = makeActivity({ date, title, minutes, routineId });
+      saved.set(activity.id, activity);
+      return true;
+    },
+  );
+
   const answer = (request: SentRequest): Response | Promise<Response> => {
-    const overridden = override(request);
-    if (overridden) return overridden;
+    const answered = override(request) ?? routines.answer(request);
+    if (answered) return answered;
     if (request.path === "/v1/me") return json(USER);
     if (request.path === "/v1/activities" && request.method === "GET") {
       return json({ items: [...saved.values()], nextCursor: null });
@@ -87,5 +100,5 @@ export function createFakeDay(
     throw new Error(`Unexpected ${request.method} ${request.path}`);
   };
 
-  return { answer, saved };
+  return { answer, saved, routines: routines.saved };
 }
