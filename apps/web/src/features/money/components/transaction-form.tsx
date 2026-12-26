@@ -87,6 +87,15 @@ function showServerFieldErrors(error: unknown, setError: UseFormSetError<Transac
   }
 }
 
+/** Browsers centre what gets the focus, which would push the amount to check out of view. */
+function focusWithLeastScroll(button: HTMLButtonElement | null) {
+  button?.focus({ preventScroll: true });
+  // After the next render, as what it adds to the form moves the button.
+  requestAnimationFrame(() => {
+    button?.scrollIntoView({ block: "nearest" });
+  });
+}
+
 export function TransactionForm({
   currency,
   defaultDate,
@@ -170,7 +179,7 @@ export function TransactionForm({
     // On to what is left to do: the first open field that must be filled in, or saving.
     if (fill.missing.includes("amount")) setFocus("amount");
     else if (fill.missing.includes("date")) setFocus("date");
-    else submitRef.current?.focus();
+    else focusWithLeastScroll(submitRef.current);
   };
 
   const title = isEditing ? "Edit transaction" : "Add a transaction";
@@ -247,7 +256,14 @@ export function TransactionForm({
         {...register("note")}
       />
       <div className="flex flex-wrap gap-3">
-        <Button ref={submitRef} type="submit" isPending={save.isPending} pendingLabel="Saving…">
+        <Button
+          ref={submitRef}
+          // Keeps clear of the phone's tab bar when scrolled to.
+          className="scroll-mb-28 sm:scroll-mb-6"
+          type="submit"
+          isPending={save.isPending}
+          pendingLabel="Saving…"
+        >
           {isEditing ? "Save changes" : "Add transaction"}
         </Button>
         {onClose ? (

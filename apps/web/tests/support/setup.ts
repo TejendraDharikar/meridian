@@ -18,6 +18,9 @@ vi.mock("next/navigation", () => ({
 const ASYNC_UTIL_TIMEOUT_MS = 3_000;
 configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 
+// jsdom has no layout, so it leaves this out. Browser tests cover where the page scrolls to.
+if (typeof window !== "undefined") window.HTMLElement.prototype.scrollIntoView = () => undefined;
+
 // Fail loudly on any request a test did not expect.
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
