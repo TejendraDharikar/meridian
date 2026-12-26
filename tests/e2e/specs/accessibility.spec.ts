@@ -22,10 +22,12 @@ test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
 
-test("accessibility: the sign-in pages pass WCAG 2.2 AA in both themes", async ({ page }) => {
+test("accessibility: the home and sign-in pages pass WCAG 2.2 AA in both themes", async ({
+  page,
+}) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const path of ["/login", "/register", "/forgot-password"]) {
+    for (const path of ["/", "/login", "/register", "/forgot-password"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoAccessibilityViolations(page, `${path} (${colorScheme})`);

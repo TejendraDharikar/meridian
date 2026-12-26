@@ -99,6 +99,7 @@ export default defineConfig({
       env: {
         API_INTERNAL_URL: apiOrigin,
         NEXT_DIST_DIR: ".next-e2e",
+        SITE_URL: webOrigin,
         ORIGIN_SECRET: E2E_ORIGIN_SECRET,
       },
     },
