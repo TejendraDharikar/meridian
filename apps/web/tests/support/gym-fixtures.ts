@@ -17,6 +17,9 @@ export function makeExercise(overrides: Partial<Exercise> = {}): Exercise {
     name: "Bench press",
     kind: "STRENGTH",
     muscleGroup: "CHEST",
+    targetSets: null,
+    targetReps: null,
+    targetSeconds: null,
     ...TIMESTAMPS,
     ...overrides,
   };

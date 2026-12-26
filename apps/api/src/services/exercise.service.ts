@@ -1,4 +1,4 @@
-import { NotFoundError } from "../errors/app-errors.js";
+import { NotFoundError, ValidationError } from "../errors/app-errors.js";
 import type {
   ExerciseChanges,
   ExerciseRecord,
@@ -12,14 +12,30 @@ import { requireNonBlank } from "./text-rules.js";
 
 const NAME_PATH = "/body/name";
 const NAME_LABEL = "Name";
+const REPS_PATH = "/body/targetReps";
 
 export interface UpdateExerciseInput {
   name?: string | undefined;
   muscleGroup?: ExerciseRecord["muscleGroup"] | undefined;
+  /** Null clears a target; left out keeps it. */
+  targetSets?: number | null | undefined;
+  targetReps?: number | null | undefined;
+  targetSeconds?: number | null | undefined;
 }
 
 function exerciseNotFound(): NotFoundError {
   return new NotFoundError("Exercise not found");
+}
+
+/** Cardio is planned by time alone, because its sets have no reps (ADR 0039). */
+function assertRepsFitKind(
+  kind: ExerciseRecord["kind"],
+  targetReps: number | null | undefined,
+): void {
+  if (kind !== "CARDIO" || !targetReps) return;
+  throw new ValidationError("Check the planned sets", [
+    { path: REPS_PATH, message: "Not used by this kind of exercise" },
+  ]);
 }
 
 export class ExerciseService {
@@ -33,6 +49,7 @@ export class ExerciseService {
   }
 
   async create(userId: string, input: NewExercise): Promise<ExerciseRecord> {
+    assertRepsFitKind(input.kind, input.targetReps);
     return this.exercises.create(userId, {
       ...input,
       name: requireNonBlank(input.name, NAME_PATH, NAME_LABEL),
@@ -45,9 +62,15 @@ export class ExerciseService {
   }
 
   async update(userId: string, id: string, input: UpdateExerciseInput): Promise<ExerciseRecord> {
+    const existing = await this.exercises.findById(userId, id);
+    if (!existing) throw exerciseNotFound();
+    assertRepsFitKind(existing.kind, input.targetReps);
     const changes: ExerciseChanges = {};
     if (input.name !== undefined) changes.name = requireNonBlank(input.name, NAME_PATH, NAME_LABEL);
     if (input.muscleGroup !== undefined) changes.muscleGroup = input.muscleGroup;
+    if (input.targetSets !== undefined) changes.targetSets = input.targetSets;
+    if (input.targetReps !== undefined) changes.targetReps = input.targetReps;
+    if (input.targetSeconds !== undefined) changes.targetSeconds = input.targetSeconds;
     const updated = await this.exercises.update(userId, id, changes);
     if (!updated) throw exerciseNotFound();
     return updated;

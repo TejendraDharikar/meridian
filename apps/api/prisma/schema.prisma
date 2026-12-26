@@ -370,14 +370,18 @@ model BodyProfile {
 /// Something done in the gym, such as "Bench press" (ADR 0030). Its kind never changes, because
 /// saved sets were recorded for it.
 model Exercise {
-  id          String       @id @default(uuid(7)) @db.Char(36)
-  userId      String       @db.Char(36)
+  id            String       @id @default(uuid(7)) @db.Char(36)
+  userId        String       @db.Char(36)
   /// citext so uniqueness and sorting ignore case. Length is checked in the migration.
-  name        String       @db.Citext
-  kind        ExerciseKind
-  muscleGroup MuscleGroup
-  createdAt   DateTime     @default(now()) @db.Timestamp(3)
-  updatedAt   DateTime     @updatedAt @db.Timestamp(3)
+  name          String       @db.Citext
+  kind          ExerciseKind
+  muscleGroup   MuscleGroup
+  /// What is usually done (ADR 0041). Null when not planned; reps are never set for cardio.
+  targetSets    Int?         @db.SmallInt
+  targetReps    Int?         @db.SmallInt
+  targetSeconds Int?         @db.Integer
+  createdAt     DateTime     @default(now()) @db.Timestamp(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamp(3)
 
   user              User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   sets              WorkoutSet[]
@@ -440,13 +444,13 @@ model WorkoutTemplate {
 }
 
 model WorkoutTemplateExercise {
-  templateId String @db.Char(36)
-  exerciseId String @db.Char(36)
-  position   Int    @db.SmallInt
-  setCount   Int    @db.SmallInt
+  templateId    String @db.Char(36)
+  exerciseId    String @db.Char(36)
+  position      Int    @db.SmallInt
+  setCount      Int    @db.SmallInt
   /// The plan for each set. Null when not planned; reps are never set for cardio.
-  targetReps    Int? @db.SmallInt
-  targetSeconds Int? @db.Integer
+  targetReps    Int?   @db.SmallInt
+  targetSeconds Int?   @db.Integer
 
   template WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
   exercise Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Cascade)

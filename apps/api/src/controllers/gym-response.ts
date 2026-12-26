@@ -10,6 +10,9 @@ export function toExerciseResponse(exercise: ExerciseRecord): Schemas["Exercise"
     name: exercise.name,
     kind: exercise.kind,
     muscleGroup: exercise.muscleGroup,
+    targetSets: exercise.targetSets,
+    targetReps: exercise.targetReps,
+    targetSeconds: exercise.targetSeconds,
     createdAt: exercise.createdAt.toISOString(),
     updatedAt: exercise.updatedAt.toISOString(),
   };

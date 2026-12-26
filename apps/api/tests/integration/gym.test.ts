@@ -73,6 +73,30 @@ async function addWorkout(overrides: object = {}) {
 }
 
 describe("exercises", () => {
+  it("keeps the usual sets, reps and time, and clears them with null", async () => {
+    expect(bench).toMatchObject({ targetSets: null, targetReps: null, targetSeconds: null });
+    const plan = { targetSets: 4, targetReps: 8, targetSeconds: 45 };
+    const path = `/v1/exercises/${bench.id}`;
+    const planned = readBody(await send(asha, "patch", path, plan).expect(200), "Exercise");
+    expect(planned).toMatchObject({ ...plan, name: "Bench press" });
+
+    const cleared = await send(asha, "patch", path, { targetReps: null }).expect(200);
+    expect(readBody(cleared, "Exercise")).toMatchObject({ ...plan, targetReps: null });
+
+    const row = { name: "Row", kind: "STRENGTH", muscleGroup: "BACK", ...plan };
+    const created = await send(asha, "post", "/v1/exercises", row).expect(201);
+    expect(readBody(created, "Exercise")).toMatchObject(row);
+  });
+
+  it("refuses reps for cardio, and sets or reps out of range", async () => {
+    const swim = { name: "Swim", kind: "CARDIO", muscleGroup: "FULL_BODY" };
+    await send(asha, "post", "/v1/exercises", { ...swim, targetReps: 5 }).expect(400);
+    await send(asha, "patch", `/v1/exercises/${running.id}`, { targetReps: 5 }).expect(400);
+    await send(asha, "patch", `/v1/exercises/${running.id}`, { targetSeconds: 1200 }).expect(200);
+    await send(asha, "patch", `/v1/exercises/${bench.id}`, { targetSets: 0 }).expect(400);
+    await send(asha, "patch", `/v1/exercises/${bench.id}`, { targetReps: 1001 }).expect(400);
+  });
+
   it("lists by name, renames, and deletes one that no workout uses", async () => {
     await send(asha, "patch", `/v1/exercises/${bench.id}`, { name: "Zercher squat" }).expect(200);
     const list = readBody(await send(asha, "get", "/v1/exercises").expect(200), "ExerciseList");

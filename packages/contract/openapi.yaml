@@ -1890,7 +1890,7 @@ paths:
       - $ref: "#/components/parameters/ExerciseId"
     patch:
       operationId: updateExercise
-      summary: Rename an exercise or change its muscle group
+      summary: Change an exercise's name, muscle group or usual sets
       description: >
         The kind cannot change, because saved sets were recorded for it.
       tags: [gym]
@@ -3736,7 +3736,16 @@ components:
       enum: [CHEST, BACK, SHOULDERS, ARMS, LEGS, CORE, FULL_BODY]
     Exercise:
       type: object
-      required: [id, name, kind, muscleGroup, createdAt, updatedAt]
+      required:
+        - id
+        - name
+        - kind
+        - muscleGroup
+        - targetSets
+        - targetReps
+        - targetSeconds
+        - createdAt
+        - updatedAt
       properties:
         id:
           $ref: "#/components/schemas/Id"
@@ -3746,6 +3755,12 @@ components:
           $ref: "#/components/schemas/ExerciseKind"
         muscleGroup:
           $ref: "#/components/schemas/MuscleGroup"
+        targetSets:
+          $ref: "#/components/schemas/TargetSets"
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
         createdAt:
           $ref: "#/components/schemas/Timestamp"
         updatedAt:
@@ -3769,6 +3784,12 @@ components:
           $ref: "#/components/schemas/ExerciseKind"
         muscleGroup:
           $ref: "#/components/schemas/MuscleGroup"
+        targetSets:
+          $ref: "#/components/schemas/TargetSets"
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
     UpdateExerciseRequest:
       type: object
       additionalProperties: false
@@ -3778,6 +3799,27 @@ components:
           $ref: "#/components/schemas/ExerciseName"
         muscleGroup:
           $ref: "#/components/schemas/MuscleGroup"
+        targetSets:
+          $ref: "#/components/schemas/TargetSets"
+        targetReps:
+          $ref: "#/components/schemas/TargetReps"
+        targetSeconds:
+          $ref: "#/components/schemas/TargetSeconds"
+    TargetSets:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 50
+      description: How many sets are usually done. Null when not planned.
+    TargetReps:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 1000
+      description: Planned reps per set. Not used by cardio. Left out or null when not planned.
+    TargetSeconds:
+      type: [integer, "null"]
+      minimum: 1
+      maximum: 86400
+      description: Planned time per set. Left out or null when not planned.
     WorkoutSet:
       type: object
       description: One set. The exercise's kind decides which fields are filled; the rest are null.
@@ -3914,15 +3956,9 @@ components:
           minimum: 1
           maximum: 50
         targetReps:
-          type: [integer, "null"]
-          minimum: 1
-          maximum: 1000
-          description: Planned reps per set. Not used by cardio. Left out or null when not planned.
+          $ref: "#/components/schemas/TargetReps"
         targetSeconds:
-          type: [integer, "null"]
-          minimum: 1
-          maximum: 86400
-          description: Planned time per set. Left out or null when not planned.
+          $ref: "#/components/schemas/TargetSeconds"
     WorkoutTemplateDetails:
       type: object
       additionalProperties: false

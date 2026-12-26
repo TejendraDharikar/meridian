@@ -10,12 +10,22 @@ export interface ExerciseRecord {
   name: string;
   kind: ExerciseKind;
   muscleGroup: MuscleGroup;
+  /** What is usually done; null when not planned. */
+  targetSets: number | null;
+  targetReps: number | null;
+  targetSeconds: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type NewExercise = Pick<ExerciseRecord, "name" | "kind" | "muscleGroup">;
-export type ExerciseChanges = Partial<Pick<ExerciseRecord, "name" | "muscleGroup">>;
+type ExerciseTargets = Pick<ExerciseRecord, "targetSets" | "targetReps" | "targetSeconds">;
+/** Targets left out are not planned. */
+export type NewExercise = Pick<ExerciseRecord, "name" | "kind" | "muscleGroup"> & {
+  [Field in keyof ExerciseTargets]?: ExerciseTargets[Field] | undefined;
+};
+export type ExerciseChanges = Partial<
+  Pick<ExerciseRecord, "name" | "muscleGroup"> & ExerciseTargets
+>;
 
 export interface ExerciseRepository {
   /** Sorted by name. */
@@ -38,6 +48,9 @@ const EXERCISE_FIELDS = {
   name: true,
   kind: true,
   muscleGroup: true,
+  targetSets: true,
+  targetReps: true,
+  targetSeconds: true,
   createdAt: true,
   updatedAt: true,
 } as const;

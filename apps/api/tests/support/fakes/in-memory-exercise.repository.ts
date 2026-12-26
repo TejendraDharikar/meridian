@@ -30,7 +30,15 @@ export class InMemoryExerciseRepository implements ExerciseRepository {
       return Promise.reject(new ConflictError("duplicate exercise"));
     }
     const now = new Date();
-    const record = { id: randomUUID(), ...exercise, createdAt: now, updatedAt: now };
+    const record: ExerciseRecord = {
+      ...exercise,
+      id: randomUUID(),
+      targetSets: exercise.targetSets ?? null,
+      targetReps: exercise.targetReps ?? null,
+      targetSeconds: exercise.targetSeconds ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
     this.rows.set(record.id, { userId, record });
     return Promise.resolve(record);
   }
