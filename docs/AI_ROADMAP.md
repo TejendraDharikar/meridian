@@ -68,6 +68,9 @@ When it cannot tell, it asks the user to choose instead of guessing.
 
 ### Phase C: Weekly review
 
+A version without AI is built on the website ([ADR 0037](adr/0037-weekly-review-without-ai.md)). It
+compares totals, but not categories or stuck projects.
+
 A short summary every Sunday, shown on Today and optionally emailed through Brevo:
 
 > You spent 18% more on food than last week. Gym 3 of 4 planned days. "Website redesign" has been
