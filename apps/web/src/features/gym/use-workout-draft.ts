@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { readDeviceDraft, writeDeviceDraft } from "@/lib/device-drafts";
-import { parseDraft, type WorkoutDraft } from "./workout-draft";
+import { parseDraft, type WorkoutDraft, workoutDraftName } from "./workout-draft";
 
 export type ChangeDraft = (change: (draft: WorkoutDraft) => WorkoutDraft) => void;
 
@@ -11,7 +11,7 @@ export type ChangeDraft = (change: (draft: WorkoutDraft) => WorkoutDraft) => voi
  * between sets loses nothing. Use it only once the user has loaded: it reads the device.
  */
 export function useWorkoutDraft(userId: string) {
-  const name = `workout-${userId}`;
+  const name = workoutDraftName(userId);
   const [draft, setDraft] = useState(() => parseDraft(readDeviceDraft(name)));
 
   const save = (next: WorkoutDraft | null) => {

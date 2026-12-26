@@ -43,6 +43,11 @@ export type DraftSet = z.infer<typeof draftSetSchema>;
 export type WorkoutDraft = z.infer<typeof draftSchema>;
 export type DraftExercise = WorkoutDraft["exercises"][number];
 
+/** The name each user's draft is saved under on this device. */
+export function workoutDraftName(userId: string): string {
+  return `workout-${userId}`;
+}
+
 /** The saved draft, or null when there is none or it was saved by an older version of the app. */
 export function parseDraft(saved: unknown): WorkoutDraft | null {
   const result = draftSchema.safeParse(saved);

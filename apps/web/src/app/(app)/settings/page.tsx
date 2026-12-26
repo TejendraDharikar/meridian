@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CategoryManager } from "@/features/categories/components/category-manager";
+import { ReminderSwitches } from "@/features/reminders/components/reminder-switches";
 import { AccountSettings } from "@/features/settings/components/account-settings";
 import { CurrencySettingsForm } from "@/features/settings/components/currency-settings-form";
 import { DeleteAccount } from "@/features/settings/components/delete-account";
@@ -19,6 +20,10 @@ export default function SettingsPage() {
       <section className={SECTION_CLASSES}>
         <h2 className="mb-4 font-display text-xl font-bold">Appearance</h2>
         <ThemeSettings />
+      </section>
+      <section className={SECTION_CLASSES}>
+        <h2 className="mb-4 font-display text-xl font-bold">Reminders</h2>
+        <ReminderSwitches />
       </section>
       <section className={SECTION_CLASSES}>
         <h2 className="mb-4 font-display text-xl font-bold">Money</h2>
