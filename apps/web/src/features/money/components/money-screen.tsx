@@ -59,6 +59,7 @@ function MonthView({ month, today, currency, isAdding, onCloseAdding }: MonthVie
             key={`${month}-${currency}`}
             currency={currency}
             defaultDate={defaultDateFor(month, today)}
+            quickAddToday={today}
             onClose={onCloseAdding}
           />
         </NewEntryCard>

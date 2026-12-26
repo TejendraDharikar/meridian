@@ -153,7 +153,7 @@ describe("MoneyScreen", () => {
     expect(screen.getByText("This month")).toBeInTheDocument();
   });
 
-  it("opens the form from New transaction, with the cursor in Amount, and Cancel closes it", async () => {
+  it("opens the form from New transaction, with the cursor in the quick line, and Cancel closes it", async () => {
     useFakeMoneyApi({ categories: [FOOD] });
     renderMonth();
     const user = userEvent.setup();
@@ -161,7 +161,7 @@ describe("MoneyScreen", () => {
 
     await user.click(await screen.findByRole("button", { name: "New transaction" }));
     const form = screen.getByRole("form", { name: "Add a transaction" });
-    expect(within(form).getByLabelText("Amount (NPR)")).toHaveFocus();
+    expect(screen.getByLabelText("Type it in one line")).toHaveFocus();
 
     await user.click(within(form).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("form", { name: "Add a transaction" })).not.toBeInTheDocument();

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "danger";
 
@@ -10,6 +10,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  ref?: Ref<HTMLButtonElement>;
   /** Shows a busy label and blocks repeat clicks while a request runs. */
   isPending?: boolean;
   pendingLabel?: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { Controller, useForm, useWatch, type UseFormSetError } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormAlert } from "@/components/ui/form-alert";
@@ -22,6 +22,8 @@ import {
 } from "../schemas";
 import type { DraftExpense } from "../budget-warning";
 import type { Transaction, TransactionType } from "../types";
+import type { QuickFill } from "../quick-fill";
+import { QuickAdd } from "./quick-add";
 import { BudgetOverageWarning } from "./budget-overage-warning";
 
 const TYPE_OPTIONS: readonly { value: TransactionType; label: string }[] = [
@@ -42,6 +44,8 @@ interface TransactionFormProps {
   /** Currency for new transactions; an edited transaction keeps its own. */
   currency: string;
   defaultDate: CalendarDate;
+  /** Also offers to fill in the form from one typed line, reading days from this one. */
+  quickAddToday?: CalendarDate;
   /** When given, the form edits this transaction instead of adding a new one. */
   transaction?: Transaction;
   /** Called after a successful edit or on cancel (edit mode only). */
@@ -86,10 +90,12 @@ function showServerFieldErrors(error: unknown, setError: UseFormSetError<Transac
 export function TransactionForm({
   currency,
   defaultDate,
+  quickAddToday,
   transaction,
   onClose,
 }: TransactionFormProps) {
   const isEditing = transaction !== undefined;
+  const submitRef = useRef<HTMLButtonElement>(null);
   const amountCurrency = transaction?.currency ?? currency;
   const schema = useMemo(() => createTransactionFormSchema(amountCurrency), [amountCurrency]);
   const createTransaction = useCreateTransaction();
@@ -101,6 +107,7 @@ export function TransactionForm({
     handleSubmit,
     reset,
     setError,
+    setFocus,
     setValue,
     formState: { errors },
   } = useForm<TransactionFormValues>({
@@ -157,9 +164,18 @@ export function TransactionForm({
     );
   });
 
+  const fillIn = (fill: QuickFill) => {
+    // Without keepFieldsRef, a field cannot be focused until the next render.
+    reset(fill.values, { keepFieldsRef: true });
+    // On to what is left to do: the first open field that must be filled in, or saving.
+    if (fill.missing.includes("amount")) setFocus("amount");
+    else if (fill.missing.includes("date")) setFocus("date");
+    else submitRef.current?.focus();
+  };
+
   const title = isEditing ? "Edit transaction" : "Add a transaction";
 
-  return (
+  const form = (
     <form
       aria-label={title}
       onSubmit={(event) => void onSubmit(event)}
@@ -231,7 +247,7 @@ export function TransactionForm({
         {...register("note")}
       />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" isPending={save.isPending} pendingLabel="Saving…">
+        <Button ref={submitRef} type="submit" isPending={save.isPending} pendingLabel="Saving…">
           {isEditing ? "Save changes" : "Add transaction"}
         </Button>
         {onClose ? (
@@ -241,5 +257,17 @@ export function TransactionForm({
         ) : null}
       </div>
     </form>
+  );
+  if (quickAddToday === undefined) return form;
+  return (
+    <div className="flex flex-col gap-5">
+      <QuickAdd
+        currency={amountCurrency}
+        today={quickAddToday}
+        defaultDate={defaultDate}
+        onFill={fillIn}
+      />
+      <div className="border-t border-ink/10 pt-5">{form}</div>
+    </div>
   );
 }
