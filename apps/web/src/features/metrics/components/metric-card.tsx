@@ -38,7 +38,7 @@ function LatestSummary({
       />
       <span className="text-sm text-ink/75">
         {when}
-        {previous ? ` · ${describeChange(latest, previous)}` : ""}
+        {previous ? ` · ${describeChange(latest, previous, today)}` : ""}
       </span>
     </p>
   );

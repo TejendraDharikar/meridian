@@ -52,7 +52,11 @@ function summaryFor(metricCount: number, loggedTodayCount: number): string {
 }
 
 /** The headline number for the selected metric, and how it moved since the entry before. */
-function LatestValue({ metric, entries }: SelectedTrend) {
+function LatestValue({
+  metric,
+  entries,
+  today,
+}: SelectedTrend & Readonly<{ today: CalendarDate }>) {
   const { latest, previous } = getLatestEntries(entries);
   if (!latest) return <p className="text-white/85">Nothing logged in the last 90 days.</p>;
   return (
@@ -63,7 +67,7 @@ function LatestValue({ metric, entries }: SelectedTrend) {
         className="font-display text-4xl font-bold"
       />
       {previous ? (
-        <span className="text-sm text-white/85">{describeChange(latest, previous)}</span>
+        <span className="text-sm text-white/85">{describeChange(latest, previous, today)}</span>
       ) : null}
     </p>
   );
@@ -96,7 +100,7 @@ export function MetricsHero(props: MetricsHeroProps) {
                 <h2 className="text-sm font-semibold tracking-wide text-white/85 uppercase">
                   {selected.metric.name}
                 </h2>
-                <LatestValue {...selected} />
+                <LatestValue {...selected} today={today} />
               </div>
               <RangePicker value={range} onChange={onRangeChange} />
             </div>
