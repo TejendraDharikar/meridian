@@ -50,7 +50,8 @@ export async function createTestApp({
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
-      mutations: { gcTime: Infinity },
+      // As in the app (lib/query-client.ts): offline, a change fails at once unless it is queued.
+      mutations: { networkMode: "always", gcTime: Infinity },
     },
   });
   const keeper = createSessionKeeper(createFakeSecureStorage().storage);

@@ -8,6 +8,7 @@ import {
   monthOf,
   monthRange,
   todayInTimeZone,
+  formatFullDate,
 } from "@/lib/dates";
 
 describe("todayInTimeZone", () => {
@@ -55,5 +56,11 @@ describe("describeDay", () => {
     expect(describeDay("2026-12-11", "2026-12-12")).toBe("Yesterday");
     expect(describeDay("2026-12-13", "2026-12-12")).toBe("Tomorrow");
     expect(describeDay("2026-12-01", "2026-12-12")).toBe("Tue 1 Dec");
+  });
+});
+
+describe("formatFullDate", () => {
+  it("always shows the year", () => {
+    expect(formatFullDate("2026-11-28")).toBe("28 Nov 2026");
   });
 });

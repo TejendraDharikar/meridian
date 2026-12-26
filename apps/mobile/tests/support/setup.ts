@@ -13,3 +13,8 @@ timeoutManager.setTimeoutProvider({
     clearInterval(id);
   },
 });
+
+// The date picker's Android side is native. Tests answer it with `answerDatePicker`.
+jest.mock("@react-native-community/datetimepicker", () => ({
+  DateTimePickerAndroid: { open: jest.fn() },
+}));

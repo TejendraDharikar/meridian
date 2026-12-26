@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
-import { Animated, Easing, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Animated, StyleSheet, Text, View } from "react-native";
 import { buildBarAxis, labelInterval } from "@/lib/bar-chart";
-import { useReducedMotion } from "@/lib/reduced-motion";
 import { SPACING, useColors } from "@/lib/theme";
+import { useGrowth } from "@/lib/use-growth";
 
 const PLOT_HEIGHT = 150;
 const AXIS_WIDTH = 56;
-const GROW_MS = 900;
 /** The last bar starts this far into the animation; the ones before it are spread evenly. */
 const LAST_BAR_START = 0.4;
 const NOTHING_LOGGED = "Nothing logged";
@@ -50,30 +49,6 @@ function highestBar(bars: readonly Bar[]): Bar | undefined {
     (best, bar) => ((bar.value ?? 0) > (best?.value ?? 0) ? bar : best),
     undefined,
   );
-}
-
-/** Runs from 0 to 1 when the chart appears and whenever its values change. */
-function useGrowth(signature: string): Animated.Value {
-  const isMotionReduced = useReducedMotion();
-  const [growth] = useState(() => new Animated.Value(isMotionReduced ? 1 : 0));
-  useEffect(() => {
-    if (isMotionReduced) {
-      growth.setValue(1);
-      return;
-    }
-    growth.setValue(0);
-    const animation = Animated.timing(growth, {
-      toValue: 1,
-      duration: GROW_MS,
-      easing: Easing.out((t) => Easing.cubic(t)),
-      useNativeDriver: true,
-    });
-    animation.start();
-    return () => {
-      animation.stop();
-    };
-  }, [growth, signature, isMotionReduced]);
-  return growth;
 }
 
 /**

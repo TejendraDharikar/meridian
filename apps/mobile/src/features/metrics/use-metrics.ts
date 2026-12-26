@@ -1,8 +1,8 @@
 import type { components } from "@meridian/contract";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ApiClient } from "@/lib/api-client";
 import { dataOrThrow, throwIfProblem } from "@/lib/api-result";
 import { addDays, type CalendarDate } from "@/lib/dates";
+import { loadAllPages, MAX_PAGE_SIZE } from "@/lib/pages";
 import { useServices } from "@/lib/services";
 import { STREAK_WINDOW_DAYS } from "./goals";
 import { metricKeys } from "./metric-keys";
@@ -12,25 +12,16 @@ import { usePendingEntryWrites } from "./use-entry-writes";
 
 type Schemas = components["schemas"];
 
-/** The contract's maximum page size, which also holds every day of the streak window. */
-const PAGE_SIZE = 100;
-
-async function loadAllMetrics(api: ApiClient): Promise<Metric[]> {
-  const metrics: Metric[] = [];
-  let cursor: string | undefined;
-  do {
-    const query = { limit: PAGE_SIZE, ...(cursor === undefined ? {} : { cursor }) };
-    const page = dataOrThrow(await api.GET("/v1/metrics", { params: { query } }));
-    metrics.push(...page.items);
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor !== undefined);
-  return metrics;
-}
-
-/** Every metric the user has defined, sorted by name. Loads all pages; people keep few. */
+/** Every metric the user has defined, sorted by name. */
 export function useMetrics() {
   const { api } = useServices();
-  return useQuery({ queryKey: metricKeys.list, queryFn: () => loadAllMetrics(api) });
+  return useQuery({
+    queryKey: metricKeys.list,
+    queryFn: () =>
+      loadAllPages(async (query) =>
+        dataOrThrow(await api.GET("/v1/metrics", { params: { query } })),
+      ),
+  });
 }
 
 /** The oldest day whose value is loaded: the first one of the 90 a streak can count (ADR 0029). */
@@ -48,7 +39,8 @@ export function useRecentEntries(metricIds: readonly string[], today: CalendarDa
       enabled: today !== undefined,
       queryFn: async () => {
         const to = today ?? "";
-        const query = { from: firstLoadedDay(to), to, limit: PAGE_SIZE };
+        // One page holds every day of the window.
+        const query = { from: firstLoadedDay(to), to, limit: MAX_PAGE_SIZE };
         const params = { path: { metricId }, query };
         return dataOrThrow(await api.GET("/v1/metrics/{metricId}/entries", { params })).items;
       },

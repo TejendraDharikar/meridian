@@ -100,6 +100,16 @@ export function formatDayMonth(date: CalendarDate, currentYear?: string): string
   }).format(toUtcDate(date));
 }
 
+/** With the year, e.g. "28 Nov 2026". */
+export function formatFullDate(date: CalendarDate): string {
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(toUtcDate(date));
+}
+
 /** "Today", "Yesterday", "Tomorrow", else the short date: a day's name relative to today. */
 export function describeDay(date: CalendarDate, today: CalendarDate): string {
   if (date === today) return "Today";

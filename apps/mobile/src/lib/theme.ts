@@ -13,6 +13,8 @@ const LIGHT = {
   warning: "#7a3e00",
   chartPrimary: "#008c99",
   chartSecondary: "#e76f51",
+  planUpcoming: "#3d5a80",
+  planDone: "#8d99ae",
   highlight: "#ffb627",
   onHighlight: "#0d1b2a",
 };
@@ -29,6 +31,8 @@ const DARK: typeof LIGHT = {
   warning: "#ffc46b",
   chartPrimary: "#1aa596",
   chartSecondary: "#e46a43",
+  planUpcoming: "#9dbbe0",
+  planDone: "#8d99ae",
   highlight: "#ffb627",
   onHighlight: "#0d1b2a",
 };
