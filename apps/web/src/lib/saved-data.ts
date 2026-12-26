@@ -11,7 +11,12 @@ import type {
   PersistQueryClientOptions,
 } from "@tanstack/react-query-persist-client";
 import { forgetDeviceDrafts } from "@/lib/device-drafts";
-import { deviceStorage, REMINDERS_STORAGE_KEY, writeDeviceValue } from "@/lib/device-storage";
+import {
+  CLOSED_REVIEW_STORAGE_KEY,
+  deviceStorage,
+  REMINDERS_STORAGE_KEY,
+  writeDeviceValue,
+} from "@/lib/device-storage";
 import { isOfflineWrite } from "@/lib/offline-writes";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -136,6 +141,7 @@ export function forgetSavedData(queryClient: QueryClient): void {
   }
   forgetDeviceDrafts();
   writeDeviceValue(REMINDERS_STORAGE_KEY, null);
+  writeDeviceValue(CLOSED_REVIEW_STORAGE_KEY, null);
   try {
     deviceStorage()?.removeItem(SAVED_DATA_KEY);
   } catch {

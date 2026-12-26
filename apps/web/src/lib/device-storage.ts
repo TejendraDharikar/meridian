@@ -6,6 +6,9 @@
 /** The reminder settings (ADR 0035). Here, so that logging out can remove them with the rest. */
 export const REMINDERS_STORAGE_KEY = "meridian-reminders";
 
+/** The week whose review was closed (ADR 0037). */
+export const CLOSED_REVIEW_STORAGE_KEY = "meridian-closed-review";
+
 /** Fired in this tab when a value changes; `storage` only fires in other tabs. */
 const CHANGE_EVENT = "meridian-device-storage-change";
 
