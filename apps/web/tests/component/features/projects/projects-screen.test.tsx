@@ -74,13 +74,11 @@ describe("ProjectsScreen", () => {
     expect(within(column("Pending")).getByLabelText("105 projects")).toBeInTheDocument();
   });
 
-  it("moves a card on to the next column at once and keeps it there", async () => {
+  it("moves a card on to the next column without waiting for the server", async () => {
     const { requests } = useFakeProjectApi({ projects: BOARD });
     server.use(
-      http.post(apiUrl("/v1/projects/:projectId/move"), async () => {
-        await delay(50);
-        return HttpResponse.json({ ...BOARD[1], status: "ONGOING", position: 1 });
-      }),
+      // Never answers, so only the change made at once can be on the screen.
+      http.post(apiUrl("/v1/projects/:projectId/move"), () => delay("infinite")),
     );
     renderWithProviders(<ProjectsScreen />);
 
@@ -88,7 +86,6 @@ describe("ProjectsScreen", () => {
       .setup()
       .click(await screen.findByRole("button", { name: "Move Design logo to Ongoing" }));
 
-    // Before the response arrives, the card is already at the end of Ongoing:
     await waitFor(() => {
       expect(cardTitles("Ongoing")).toEqual(["Build API", "Design logo"]);
     });
