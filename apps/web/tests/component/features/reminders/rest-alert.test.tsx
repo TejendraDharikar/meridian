@@ -36,7 +36,7 @@ afterEach(() => {
 describe("ReminderRunner: rest timer", () => {
   it("tells once when each rest is over", async () => {
     const { shown, titles } = useFakeNotifications();
-    renderWithProviders(<ReminderRunner userId={TEST_USER.id} />);
+    renderWithProviders(<ReminderRunner user={TEST_USER} />);
 
     rest(NOW + REST_MS);
     await wait(REST_MS - 1);
@@ -53,7 +53,7 @@ describe("ReminderRunner: rest timer", () => {
 
   it("stays quiet when the rest is skipped", async () => {
     const { titles } = useFakeNotifications();
-    renderWithProviders(<ReminderRunner userId={TEST_USER.id} />);
+    renderWithProviders(<ReminderRunner user={TEST_USER} />);
 
     rest(NOW + REST_MS);
     rest(null);
@@ -65,7 +65,7 @@ describe("ReminderRunner: rest timer", () => {
   it("stays quiet when it is turned off, or the rest ended before the app was opened", async () => {
     const { titles } = useFakeNotifications();
     rest(NOW - 1);
-    renderWithProviders(<ReminderRunner userId={TEST_USER.id} />);
+    renderWithProviders(<ReminderRunner user={TEST_USER} />);
     await wait(REST_MS);
 
     rest(Date.now() + REST_MS);

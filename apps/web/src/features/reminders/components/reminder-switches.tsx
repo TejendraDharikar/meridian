@@ -6,6 +6,7 @@ import { WarningNote } from "@/components/ui/warning-note";
 import { askForNotifications } from "@/lib/notifications";
 import { changeReminderSettings, type ReminderKind } from "../reminder-settings";
 import { useNotificationAccess } from "../use-notification-access";
+import { DailyTimeField } from "./daily-time-field";
 import { useReminderSettings } from "../use-reminder-settings";
 
 const BLOCKED =
@@ -41,6 +42,18 @@ export function ReminderSwitches() {
         <WarningNote>{access === "denied" ? BLOCKED : NOT_ANSWERED}</WarningNote>
       ) : null}
       <div className="flex flex-col divide-y divide-ink/10">
+        <SwitchField
+          label="Daily reminder"
+          hint="When nothing was logged that day"
+          {...switchFor("daily")}
+        >
+          <DailyTimeField key={settings.dailyTime} savedTime={settings.dailyTime} />
+        </SwitchField>
+        <SwitchField
+          label="Plans"
+          hint="At 9:00 am, the day a plan starts and the day before it ends"
+          {...switchFor("plans")}
+        />
         <SwitchField
           label="Rest timer"
           hint="When your rest between sets is over, even from another tab"

@@ -76,7 +76,7 @@ export function ProtectedShell({ children }: Readonly<{ children: ReactNode }>) 
       </header>
       <OfflineNotice />
       <WaitingSaves />
-      <ReminderRunner userId={currentUser.data.id} />
+      <ReminderRunner user={currentUser.data} />
       <AppTabs />
       {/* tabIndex -1 lets the skip link move focus here, not only scroll. */}
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 focus:outline-none">

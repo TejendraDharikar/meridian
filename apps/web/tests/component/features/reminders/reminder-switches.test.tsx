@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ReminderSwitches } from "@/features/reminders/components/reminder-switches";
@@ -66,5 +66,25 @@ describe("ReminderSwitches", () => {
 
     expect(screen.getByText(/cannot show notifications/)).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("saves a new daily time on leaving the field, and ignores an unfinished one", async () => {
+    useFakeNotifications();
+    render(<ReminderSwitches />);
+    expect(screen.queryByLabelText("Remind me at")).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("switch", { name: "Daily reminder" }));
+    const time = () => screen.getByLabelText("Remind me at");
+    expect(time()).toHaveValue("20:00");
+
+    fireEvent.change(time(), { target: { value: "21:30" } });
+    // Not yet: on the way to a time, others are passed that may already be due.
+    expect(readReminderSettings().dailyTime).toBe("20:00");
+    fireEvent.blur(time());
+    expect(readReminderSettings().dailyTime).toBe("21:30");
+
+    fireEvent.change(time(), { target: { value: "" } });
+    fireEvent.blur(time());
+    expect(readReminderSettings().dailyTime).toBe("21:30");
+    expect(time()).toHaveValue("21:30");
   });
 });

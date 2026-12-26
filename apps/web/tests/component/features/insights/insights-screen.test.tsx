@@ -3,39 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InsightsScreen } from "@/features/insights/components/insights-screen";
-import type { InsightPeriod, Insights, InsightTotals } from "@/features/insights/types";
+import type { InsightPeriod, Insights } from "@/features/insights/types";
 import { apiUrl } from "@tests/support/api-url";
 import { TEST_USER } from "@tests/support/fixtures";
+import { makeInsights, NOTHING } from "@tests/support/insight-fixtures";
 import { server } from "@tests/support/msw-server";
 import { renderWithProviders } from "@tests/support/render-with-providers";
-
-const NOTHING: InsightTotals = {
-  activitiesDone: 0,
-  activityMinutes: 0,
-  workouts: 0,
-  workoutMinutes: 0,
-  volumeGrams: 0,
-  incomeMinor: 0,
-  expenseMinor: 0,
-};
-
-function makeInsights(overrides: Partial<Insights> = {}): Insights {
-  return {
-    period: "WEEK",
-    range: { first: "2026-12-21", last: "2026-12-27" },
-    comparedWith: { first: "2026-12-14", last: "2026-12-19" },
-    isRunning: true,
-    currency: "NPR",
-    buckets: [
-      { start: "2026-12-21", totals: { ...NOTHING, activitiesDone: 6 } },
-      { start: "2026-12-27", totals: NOTHING },
-    ],
-    totals: { ...NOTHING, activitiesDone: 6 },
-    previousTotals: { ...NOTHING, activitiesDone: 5 },
-    metrics: [],
-    ...overrides,
-  };
-}
 
 /** Answers with `insights` and records which periods were asked for. */
 function useInsightsApi(insights: Insights) {
