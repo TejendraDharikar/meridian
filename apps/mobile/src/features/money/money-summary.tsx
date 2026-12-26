@@ -42,6 +42,8 @@ export function MoneySummary({ totals }: Readonly<{ totals: readonly CurrencyTot
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
+    // Large amounts or large text do not fit side by side, so figures move to the next line.
+    flexWrap: "wrap",
     justifyContent: "space-between",
     gap: SPACING.sm,
     padding: SPACING.md,
