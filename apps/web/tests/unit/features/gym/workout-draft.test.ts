@@ -11,7 +11,10 @@ import {
   removeExercise,
   removeSet,
   startDraft,
+  plannedAmountOf,
   startRest,
+  startTiming,
+  stopTiming,
   suggestSets,
   toWorkoutDetails,
   type WorkoutDraft,
@@ -144,6 +147,60 @@ describe("workout draft", () => {
       minutes: workout.minutes,
       notes: workout.notes,
       exercises: workout.exercises,
+    });
+  });
+
+  it("times one set at a time, and stopping writes the time on it", () => {
+    const draft = startRest(benchDraft(), NOW);
+    const [first, second] = [keyOf(draft, bench.id, 0), keyOf(draft, bench.id, 1)];
+
+    const timing = startTiming(draft, first, NOW);
+    expect(timing).toMatchObject({ timing: { setKey: first }, restEndsAt: null });
+    const next = startTiming(timing, second, NOW + 75_000);
+    expect(setsOf(next, bench.id)[0]?.time).toBe("1:15");
+    const stopped = stopTiming(next, NOW + 75_000);
+    // A set takes at least a second.
+    expect(setsOf(stopped, bench.id)[1]?.time).toBe("0:01");
+    expect(stopped.timing).toBeNull();
+  });
+
+  it("saves a set's time, and keeps it when the workout is opened again", () => {
+    const timed = { ...strengthSet(8, 60_000), durationSeconds: 45 };
+    const workout = makeWorkout({ exercises: [{ exerciseId: bench.id, sets: [timed] }] });
+
+    const draft = draftFromWorkout(workout, exerciseById, NOW);
+
+    expect(setsOf(draft, bench.id)[0]?.time).toBe("0:45");
+    expect(toWorkoutDetails(draft, exerciseById, 45).exercises).toEqual(workout.exercises);
+  });
+
+  it("suggests the template's reps with last time's weight", () => {
+    const template = makeTemplate({
+      exercises: [{ exerciseId: bench.id, setCount: 1, targetReps: 10, targetSeconds: 90 }],
+    });
+    const [planned] = startDraft("2026-11-28", NOW, template).exercises;
+    if (!planned) throw new Error("The template's exercise is missing");
+
+    const reps = plannedAmountOf(planned, "STRENGTH");
+    expect(suggestSets(planned.sets, [{ amount: "8", load: "60" }], reps)).toEqual([
+      { amount: "10", load: "60" },
+    ]);
+    // Cardio is planned by time, and its first field is minutes.
+    expect(plannedAmountOf(planned, "CARDIO")).toBe("1.5");
+  });
+
+  it("opens a workout in progress saved before sets had a time", () => {
+    const old = {
+      ...benchDraft(),
+      timing: undefined,
+      exercises: [
+        { exerciseId: bench.id, sets: [{ key: "a", amount: "8", load: "60", isDone: true }] },
+      ],
+    };
+
+    expect(parseDraft(old)).toMatchObject({
+      timing: null,
+      exercises: [{ targetReps: null, sets: [{ key: "a", amount: "8", time: "" }] }],
     });
   });
 

@@ -174,14 +174,16 @@ export function WorkoutEditor(props: WorkoutEditorProps) {
         </div>
       </div>
       {draft.isEditing ? null : <RestTimer draft={draft} onChange={onChange} />}
-      {draft.exercises.map(({ exerciseId, sets }) => {
+      {draft.exercises.map((planned) => {
+        const { exerciseId } = planned;
         const exercise = exerciseById.get(exerciseId);
         // Missing only when it was deleted on another device meanwhile.
         return exercise ? (
           <DraftExerciseCard
             key={exerciseId}
             exercise={exercise}
-            sets={sets}
+            planned={planned}
+            timing={draft.timing}
             isEditing={draft.isEditing}
             onChange={onChange}
           />

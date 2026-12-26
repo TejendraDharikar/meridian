@@ -77,6 +77,23 @@ export function GymIcon(props: IconProps) {
   );
 }
 
+export function StopwatchIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="14" r="7" />
+      <path d="M12 14v-3M10 3h4M12 3v4" />
+    </Icon>
+  );
+}
+
+export function StopIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="6" y="6" width="12" height="12" rx="2" />
+    </Icon>
+  );
+}
+
 export function InsightsIcon(props: IconProps) {
   return (
     <Icon {...props}>

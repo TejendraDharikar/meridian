@@ -414,6 +414,9 @@ model WorkoutTemplateExercise {
   exerciseId String @db.Char(36)
   position   Int    @db.SmallInt
   setCount   Int    @db.SmallInt
+  /// The plan for each set. Null when not planned; reps are never set for cardio.
+  targetReps    Int? @db.SmallInt
+  targetSeconds Int? @db.Integer
 
   template WorkoutTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
   exercise Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Cascade)

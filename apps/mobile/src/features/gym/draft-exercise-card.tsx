@@ -15,6 +15,7 @@ import {
   changeSet,
   type DraftExercise,
   type DraftSet,
+  plannedAmountOf,
   removeExercise,
   removeSet,
   startRest,
@@ -23,7 +24,8 @@ import {
 
 interface DraftExerciseCardProps {
   exercise: Exercise;
-  sets: DraftExercise["sets"];
+  /** Its sets and the template's plan for them. */
+  planned: DraftExercise;
   /** A saved workout being edited: no rest timer, and its own sets are already in the records. */
   isEditing: boolean;
   onChange: ChangeDraft;
@@ -38,17 +40,19 @@ function lastTimeText({ lastWorkout }: ExerciseProgress, kind: Exercise["kind"])
 /** One exercise in the workout in progress, with last time's sets as suggestions. */
 export function DraftExerciseCard({
   exercise,
-  sets,
+  planned,
   isEditing,
   onChange,
 }: Readonly<DraftExerciseCardProps>) {
   const { id, name, kind } = exercise;
+  const { sets } = planned;
   const colors = useColors();
   const progress = useExerciseProgress(id);
   const lastSets = isEditing ? [] : (progress.data?.lastWorkout?.sets ?? []);
   const suggestions = suggestSets(
     sets,
     lastSets.map((set) => toSetFields(set, kind)),
+    plannedAmountOf(planned, kind),
   );
   const labels = setFieldLabels(kind);
 

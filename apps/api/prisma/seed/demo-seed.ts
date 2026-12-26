@@ -266,6 +266,7 @@ async function seedGym(prisma: PrismaClient, userId: string, today: CalendarDate
           create: lifts.map((lift, position) => ({
             exerciseId: exerciseId(lift.exercise),
             setCount: lift.sets,
+            targetReps: lift.reps,
             position,
           })),
         },

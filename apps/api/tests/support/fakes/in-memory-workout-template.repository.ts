@@ -45,7 +45,12 @@ export class InMemoryWorkoutTemplateRepository implements WorkoutTemplateReposit
     );
     if (isTaken) return Promise.reject(new ConflictError("duplicate template"));
     const now = new Date();
-    const record = { id, ...template, createdAt: now, updatedAt: now };
+    const exercises = template.exercises.map((planned) => ({
+      ...planned,
+      targetReps: planned.targetReps ?? null,
+      targetSeconds: planned.targetSeconds ?? null,
+    }));
+    const record = { id, name: template.name, exercises, createdAt: now, updatedAt: now };
     this.rows.set(id, { userId, record });
     return Promise.resolve(record);
   }

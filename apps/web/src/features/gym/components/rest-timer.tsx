@@ -4,19 +4,13 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { TEXT_BUTTON_CLASSES } from "@/components/ui/row-actions";
 import { useNow } from "@/lib/use-now";
+import { formatClock } from "../units";
 import type { ChangeDraft } from "../use-workout-draft";
 import type { WorkoutDraft } from "../workout-draft";
 
 const MS_PER_SECOND = 1000;
-const SECONDS_PER_MINUTE = 60;
 const REST_CHOICES = [60, 90, 120, 180] as const;
 const VIBRATION_MS = 300;
-
-/** 75 → "1:15". */
-function formatClock(seconds: number): string {
-  const rest = String(seconds % SECONDS_PER_MINUTE).padStart(2, "0");
-  return `${String(Math.floor(seconds / SECONDS_PER_MINUTE))}:${rest}`;
-}
 
 interface RestTimerProps {
   draft: WorkoutDraft;

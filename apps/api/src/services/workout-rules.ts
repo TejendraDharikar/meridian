@@ -1,5 +1,6 @@
 import { type FieldError, ValidationError } from "../errors/app-errors.js";
 import type { ExerciseKind, ExerciseRecord } from "../repositories/exercise.repository.js";
+import type { PlannedExercise } from "../repositories/workout-template.repository.js";
 import type { SetNumbers, WorkoutExercise } from "../repositories/workout.repository.js";
 
 interface SetRule {
@@ -9,8 +10,8 @@ interface SetRule {
 
 /** Which numbers a set of each kind must and may have (ADR 0030). */
 const SET_RULES: Record<ExerciseKind, SetRule> = {
-  STRENGTH: { required: "reps", allowed: ["reps", "weightGrams"] },
-  BODYWEIGHT: { required: "reps", allowed: ["reps", "weightGrams"] },
+  STRENGTH: { required: "reps", allowed: ["reps", "weightGrams", "durationSeconds"] },
+  BODYWEIGHT: { required: "reps", allowed: ["reps", "weightGrams", "durationSeconds"] },
   CARDIO: { required: "durationSeconds", allowed: ["durationSeconds", "distanceMeters"] },
 };
 const SET_FIELDS: readonly (keyof SetNumbers)[] = [
@@ -54,6 +55,27 @@ export function assertKnownExercisesOnce(
     seen.add(exerciseId);
   });
   if (errors.length > 0) throw new ValidationError("Check the exercises", errors);
+}
+
+/** Cardio is planned by time alone, because its sets have no reps. */
+export function assertTargetsMatchKinds(
+  listed: readonly PlannedExercise[],
+  exercises: readonly ExerciseRecord[],
+): void {
+  const cardioIds = new Set(
+    exercises.filter(({ kind }) => kind === "CARDIO").map((exercise) => exercise.id),
+  );
+  const errors = listed.flatMap(({ exerciseId, targetReps }, index) =>
+    targetReps && cardioIds.has(exerciseId)
+      ? [
+          {
+            path: `${EXERCISES_PATH}/${String(index)}/targetReps`,
+            message: "Not used by this kind of exercise",
+          },
+        ]
+      : [],
+  );
+  if (errors.length > 0) throw new ValidationError("Check the planned sets", errors);
 }
 
 /** Checks that every set has the numbers its exercise's kind needs, and no others. */

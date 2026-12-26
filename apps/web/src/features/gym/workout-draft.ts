@@ -2,7 +2,14 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import type { CalendarDate } from "@/lib/calendar-date";
 import type { Exercise, Workout, WorkoutDetails, WorkoutTemplate } from "./types";
-import { parseSetFields, type SetFields, toSetFields } from "./units";
+import {
+  formatClock,
+  parseSetFields,
+  type SetFields,
+  SECONDS_PER_MINUTE,
+  toSetFields,
+  toSetTime,
+} from "./units";
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_SECOND = 1000;
@@ -19,9 +26,20 @@ const draftSetSchema = z.object({
   key: z.string(),
   amount: z.string(),
   load: z.string(),
+  /** How long the set took, such as "0:45". Blank when not timed, and always for cardio. */
+  time: z.string().default(""),
   isDone: z.boolean(),
 });
 
+const draftExerciseSchema = z.object({
+  exerciseId: z.string(),
+  /** The template's plan for each set. */
+  targetReps: z.number().nullable().default(null),
+  targetSeconds: z.number().nullable().default(null),
+  sets: z.array(draftSetSchema),
+});
+
+// Newer fields have defaults, so an update never loses a workout in progress.
 const draftSchema = z.object({
   /** The device-made id a new workout is saved with, or the id of the one being edited. */
   id: z.string(),
@@ -35,7 +53,9 @@ const draftSchema = z.object({
   restSeconds: z.number(),
   /** When the current rest is over, or null when not resting. */
   restEndsAt: z.number().nullable(),
-  exercises: z.array(z.object({ exerciseId: z.string(), sets: z.array(draftSetSchema) })),
+  /** The set being timed, by its key, or null. */
+  timing: z.object({ setKey: z.string(), startedAt: z.number() }).nullable().default(null),
+  exercises: z.array(draftExerciseSchema),
 });
 
 export type DraftSet = z.infer<typeof draftSetSchema>;
@@ -55,7 +75,7 @@ export function parseDraft(saved: unknown): WorkoutDraft | null {
 }
 
 function blankSet(): DraftSet {
-  return { key: uuidv7(), amount: "", load: "", isDone: false };
+  return { key: uuidv7(), amount: "", load: "", time: "", isDone: false };
 }
 
 function blankSets(count: number): DraftSet[] {
@@ -77,9 +97,12 @@ export function startDraft(
     minutes: "",
     restSeconds: DEFAULT_REST_SECONDS,
     restEndsAt: null,
-    exercises: (template?.exercises ?? []).map(({ exerciseId, setCount }) => ({
-      exerciseId,
-      sets: blankSets(setCount),
+    timing: null,
+    exercises: (template?.exercises ?? []).map((planned) => ({
+      exerciseId: planned.exerciseId,
+      targetReps: planned.targetReps ?? null,
+      targetSeconds: planned.targetSeconds ?? null,
+      sets: blankSets(planned.setCount),
     })),
   };
 }
@@ -99,12 +122,16 @@ export function draftFromWorkout(
     minutes: String(workout.minutes),
     restSeconds: DEFAULT_REST_SECONDS,
     restEndsAt: null,
+    timing: null,
     exercises: workout.exercises.map(({ exerciseId, sets }) => ({
       exerciseId,
+      targetReps: null,
+      targetSeconds: null,
       sets: sets.map((set) => ({
         key: uuidv7(),
         isDone: true,
         ...toSetFields(set, exerciseById.get(exerciseId)?.kind ?? "STRENGTH"),
+        time: toSetTime(set, exerciseById.get(exerciseId)?.kind ?? "STRENGTH"),
       })),
     })),
   };
@@ -128,7 +155,15 @@ export function addExercise(draft: WorkoutDraft, exerciseId: string): WorkoutDra
   if (isListed || draft.exercises.length >= MAX_EXERCISES) return draft;
   return {
     ...draft,
-    exercises: [...draft.exercises, { exerciseId, sets: blankSets(DEFAULT_SET_COUNT) }],
+    exercises: [
+      ...draft.exercises,
+      {
+        exerciseId,
+        targetReps: null,
+        targetSeconds: null,
+        sets: blankSets(DEFAULT_SET_COUNT),
+      },
+    ],
   };
 }
 
@@ -160,6 +195,31 @@ export function changeSet(
   );
 }
 
+/** Whole seconds a set has been timed for: at least one, because a set takes some time. */
+export function timedSeconds(startedAt: number, now: number): number {
+  return Math.max(1, Math.round((now - startedAt) / MS_PER_SECOND));
+}
+
+/** Stops the stopwatch and writes its time on the set, if that set is still there. */
+export function stopTiming(draft: WorkoutDraft, now: number): WorkoutDraft {
+  const { timing } = draft;
+  if (!timing) return draft;
+  const time = formatClock(timedSeconds(timing.startedAt, now));
+  return {
+    ...draft,
+    timing: null,
+    exercises: draft.exercises.map((exercise) => ({
+      ...exercise,
+      sets: exercise.sets.map((set) => (set.key === timing.setKey ? { ...set, time } : set)),
+    })),
+  };
+}
+
+/** Times one set. Another one still being timed is stopped first, and starting ends the rest. */
+export function startTiming(draft: WorkoutDraft, setKey: string, now: number): WorkoutDraft {
+  return { ...stopTiming(draft, now), timing: { setKey, startedAt: now }, restEndsAt: null };
+}
+
 export function startRest(draft: WorkoutDraft, now: number): WorkoutDraft {
   return { ...draft, restEndsAt: now + draft.restSeconds * MS_PER_SECOND };
 }
@@ -172,17 +232,32 @@ export function filledFields(set: SetFields, suggestion: SetFields | undefined):
   };
 }
 
+function planned(lastTime: SetFields | undefined, amount: string): SetFields | undefined {
+  return amount === "" ? lastTime : { amount, load: lastTime?.load ?? "" };
+}
+
+/** The template's plan for one exercise as its first field would hold it: reps, or cardio minutes. */
+export function plannedAmountOf(
+  { targetReps, targetSeconds }: Pick<DraftExercise, "targetReps" | "targetSeconds">,
+  kind: Exercise["kind"],
+): string {
+  if (kind !== "CARDIO") return targetReps === null ? "" : String(targetReps);
+  return targetSeconds === null ? "" : String(targetSeconds / SECONDS_PER_MINUTE);
+}
+
 /**
  * What to suggest for each set: what was typed in the set above in this workout, else the same
- * set last time (or last time's final set, when this workout has more).
+ * set last time (or last time's final set, when this workout has more). Planned reps go before last
+ * time's.
  */
 export function suggestSets(
   sets: readonly DraftSet[],
   lastTime: readonly SetFields[],
+  plannedAmount = "",
 ): (SetFields | undefined)[] {
   let above: SetFields | undefined;
   return sets.map((set, index) => {
-    const suggestion = above ?? lastTime[index] ?? lastTime.at(-1);
+    const suggestion = above ?? planned(lastTime[index] ?? lastTime.at(-1), plannedAmount);
     if (set.isDone) above = { amount: set.amount, load: set.load };
     return suggestion;
   });

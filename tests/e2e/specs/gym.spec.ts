@@ -23,7 +23,11 @@ test("gym: make a template, train with it, beat a record and see it in the chart
   await form.getByLabel("Template name").fill("Quick push");
   await form.getByLabel("Add an exercise").selectOption({ label: "Bench press" });
   await form.getByRole("button", { name: "Fewer sets of Bench press" }).click();
+  await form.getByLabel("Reps per set of Bench press").fill("8");
+  await form.getByLabel("Time per set of Bench press").fill("0:45");
   await form.getByRole("button", { name: "Save template" }).click();
+  const quickPush = page.getByRole("list", { name: "Templates" }).getByRole("listitem");
+  await expect(quickPush.filter({ hasText: "2 × 8 · 0:45" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Start Quick push" }).click();
 
   // A blank set repeats last time with one tick; the second one is heavier than ever.
@@ -32,6 +36,10 @@ test("gym: make a template, train with it, beat a record and see it in the chart
   await bench.getByRole("checkbox", { name: "Bench press set 1 done" }).click();
   await expect(bench.getByLabel("Bench press set 1 kg")).toHaveValue("60");
   await expect(page.getByRole("timer")).toContainText("Rest 1:");
+  await bench.getByRole("button", { name: "Time Bench press set 2" }).click();
+  await expect(bench.getByRole("timer", { name: "Bench press set 2 time" })).toBeVisible();
+  await bench.getByRole("button", { name: "Stop timing Bench press set 2" }).click();
+  await expect(bench.getByLabel("Bench press set 2 time")).toHaveValue(/^0:\d\d$/);
   await bench.getByLabel("Bench press set 2 kg").fill("65");
   await bench.getByRole("checkbox", { name: "Bench press set 2 done" }).click();
   await expect(bench.getByText("New record: 65 kg")).toBeVisible();

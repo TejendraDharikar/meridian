@@ -6,7 +6,7 @@ import type {
   WorkoutTemplateRepository,
 } from "../repositories/workout-template.repository.js";
 import { requireNonBlank } from "./text-rules.js";
-import { assertKnownExercisesOnce } from "./workout-rules.js";
+import { assertKnownExercisesOnce, assertTargetsMatchKinds } from "./workout-rules.js";
 
 const NAME_PATH = "/body/name";
 const NAME_LABEL = "Name";
@@ -49,7 +49,9 @@ export class WorkoutTemplateService {
     input: NewWorkoutTemplate,
   ): Promise<NewWorkoutTemplate> {
     const name = requireNonBlank(input.name, NAME_PATH, NAME_LABEL);
-    assertKnownExercisesOnce(input.exercises, await this.exercises.list(userId));
+    const exercises = await this.exercises.list(userId);
+    assertKnownExercisesOnce(input.exercises, exercises);
+    assertTargetsMatchKinds(input.exercises, exercises);
     return { name, exercises: input.exercises };
   }
 }

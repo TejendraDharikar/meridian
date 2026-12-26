@@ -6,7 +6,16 @@ import { useExerciseProgress } from "../api/use-gym";
 import { recordBeatenBy } from "../records";
 import type { Exercise, ExerciseProgress } from "../types";
 import type { ChangeDraft } from "../use-workout-draft";
-import { formatSet, parseSetFields, setFieldLabels, toSetFields } from "../units";
+import {
+  formatClock,
+  formatPlan,
+  formatSet,
+  hasPlan,
+  parseClock,
+  parseSetFields,
+  setFieldLabels,
+  toSetFields,
+} from "../units";
 import {
   addSet,
   changeSet,
@@ -14,17 +23,28 @@ import {
   type DraftSet,
   removeExercise,
   removeSet,
+  plannedAmountOf,
   startRest,
+  startTiming,
+  stopTiming,
   suggestSets,
+  type WorkoutDraft,
 } from "../workout-draft";
-import { SetRow } from "./set-row";
+import { SET_COLUMNS_CLASSES, SetRow } from "./set-row";
 
 interface DraftExerciseCardProps {
   exercise: Exercise;
-  sets: DraftExercise["sets"];
+  /** Its sets and the template's plan for them. */
+  planned: DraftExercise;
+  timing: WorkoutDraft["timing"];
   /** A saved workout being edited: no rest timer, and its own sets are already in the records. */
   isEditing: boolean;
   onChange: ChangeDraft;
+}
+
+/** The times on ticked sets, added up. */
+function sumTimes(sets: readonly DraftSet[]): number {
+  return sets.reduce((sum, set) => sum + (set.isDone ? (parseClock(set.time) ?? 0) : 0), 0);
 }
 
 function lastTimeText({ lastWorkout }: ExerciseProgress, kind: Exercise["kind"]): string {
@@ -34,13 +54,23 @@ function lastTimeText({ lastWorkout }: ExerciseProgress, kind: Exercise["kind"])
 }
 
 /** One exercise in the workout in progress, with last time's sets as suggestions. */
-export function DraftExerciseCard({ exercise, sets, isEditing, onChange }: DraftExerciseCardProps) {
+export function DraftExerciseCard({
+  exercise,
+  planned,
+  timing,
+  isEditing,
+  onChange,
+}: DraftExerciseCardProps) {
   const { id, name, kind } = exercise;
+  const { sets } = planned;
+  const planText = formatPlan({ ...planned, setCount: sets.length }, kind);
+  const totalSeconds = kind === "CARDIO" ? 0 : sumTimes(sets);
   const progress = useExerciseProgress(id);
   const lastSets = isEditing ? [] : (progress.data?.lastWorkout?.sets ?? []);
   const suggestions = suggestSets(
     sets,
     lastSets.map((set) => toSetFields(set, kind)),
+    plannedAmountOf(planned, kind),
   );
   const labels = setFieldLabels(kind);
 
@@ -60,6 +90,18 @@ export function DraftExerciseCard({ exercise, sets, isEditing, onChange }: Draft
           {progress.data && !isEditing ? (
             <p className="text-sm text-ink/75">{lastTimeText(progress.data, kind)}</p>
           ) : null}
+          <p className="flex flex-wrap gap-2 text-sm font-semibold empty:hidden">
+            {hasPlan(planned) ? (
+              <span className="mt-1 rounded-full bg-accent/12 px-3 py-0.5 text-accent-strong">
+                Plan: {planText}
+              </span>
+            ) : null}
+            {totalSeconds > 0 ? (
+              <span className="mt-1 rounded-full bg-ink/8 px-3 py-0.5">
+                Time: {formatClock(totalSeconds)}
+              </span>
+            ) : null}
+          </p>
         </div>
         <button
           type="button"
@@ -74,11 +116,12 @@ export function DraftExerciseCard({ exercise, sets, isEditing, onChange }: Draft
       </div>
       <div
         aria-hidden="true"
-        className="grid grid-cols-[1.5rem_1fr_1fr_2.75rem_2.75rem] gap-2 px-1 text-center text-xs font-semibold text-ink/75"
+        className={`grid ${SET_COLUMNS_CLASSES[kind === "CARDIO" ? "untimed" : "timed"]} gap-2 px-1 text-center text-xs font-semibold text-ink/75`}
       >
         <span>Set</span>
         <span>{labels.amount}</span>
         <span>{labels.load}</span>
+        {kind === "CARDIO" ? null : <span className="max-sm:hidden">Time</span>}
       </div>
       <ul aria-label={`${name} sets`} className="flex flex-col gap-1">
         {sets.map((set, index) => (
@@ -90,14 +133,30 @@ export function DraftExerciseCard({ exercise, sets, isEditing, onChange }: Draft
             set={set}
             suggestion={suggestions[index]}
             record={recordFor(set)}
+            stopwatch={
+              isEditing
+                ? null
+                : {
+                    startedAt: timing?.setKey === set.key ? timing.startedAt : null,
+                    onStart: () => {
+                      onChange((draft) => startTiming(draft, set.key, Date.now()));
+                    },
+                    onStop: () => {
+                      onChange((draft) => stopTiming(draft, Date.now()));
+                    },
+                  }
+            }
             onChange={(changes) => {
               onChange((draft) => changeSet(draft, id, set.key, changes));
             }}
             onTick={(fields) => {
               onChange((draft) => {
                 if (!fields) return changeSet(draft, id, set.key, { isDone: false });
-                const ticked = changeSet(draft, id, set.key, { ...fields, isDone: true });
-                return isEditing ? ticked : startRest(ticked, Date.now());
+                const now = Date.now();
+                // Ticking the set being timed also stops its stopwatch.
+                const timed = draft.timing?.setKey === set.key ? stopTiming(draft, now) : draft;
+                const ticked = changeSet(timed, id, set.key, { ...fields, isDone: true });
+                return isEditing ? ticked : startRest(ticked, now);
               });
             }}
             onRemove={() => {

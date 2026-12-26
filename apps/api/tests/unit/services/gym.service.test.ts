@@ -138,10 +138,19 @@ describe("WorkoutService", () => {
     expect(await fieldPaths(workouts.create(userId, workout({ exercises: listed })))).toEqual([
       "/body/exercises/0/sets/1/weightGrams",
       "/body/exercises/1/sets/1/reps",
-      "/body/exercises/1/sets/1/durationSeconds",
       "/body/exercises/2/sets/1/durationSeconds",
       "/body/exercises/2/sets/1/reps",
     ]);
+  });
+
+  it("keeps how long a set of reps took", async () => {
+    const timed = { ...repsSet(5, 60), durationSeconds: 45 };
+    const { record } = await workouts.create(
+      userId,
+      workout({ exercises: [{ exerciseId: bench.id, sets: [timed] }] }),
+    );
+
+    expect(record.exercises[0]?.sets).toEqual([timed]);
   });
 
   it("refuses an exercise listed twice or belonging to someone else", async () => {
@@ -198,6 +207,20 @@ describe("WorkoutTemplateService", () => {
       templates.replace(userId, "missing", { name: "New", exercises: listed }),
     ).rejects.toThrow(NotFoundError);
     await expect(templates.delete(otherUserId, saved.id)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("WorkoutTemplateService: planned sets", () => {
+  it("keeps planned reps and time, and refuses planned reps for cardio", async () => {
+    const planned = { exerciseId: bench.id, setCount: 3, targetReps: 10, targetSeconds: 45 };
+    const run = { exerciseId: running.id, setCount: 1, targetSeconds: 1200 };
+    const saved = await templates.create(userId, { name: "Mixed", exercises: [planned, run] });
+    expect(saved.exercises).toEqual([planned, { ...run, targetReps: null }]);
+
+    const wrong = { name: "Wrong", exercises: [planned, { ...run, targetReps: 5 }] };
+    expect(await fieldPaths(templates.create(userId, wrong))).toEqual([
+      "/body/exercises/1/targetReps",
+    ]);
   });
 });
 

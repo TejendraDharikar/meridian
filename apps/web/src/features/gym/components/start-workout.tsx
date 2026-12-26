@@ -7,25 +7,39 @@ import { LoadError } from "@/components/ui/load-error";
 import { RowActions } from "@/components/ui/row-actions";
 import { useDeleteTemplate, useWorkoutTemplates } from "../api/use-gym";
 import type { Exercise, WorkoutTemplate } from "../types";
+import { formatPlan } from "../units";
 import { TemplateForm } from "./template-form";
 
 type OpenForm = { kind: "new" } | { kind: "edit" | "delete"; templateId: string };
 
 interface TemplateCardProps {
   template: WorkoutTemplate;
-  exerciseNames: readonly string[];
+  exercises: readonly { name: string; plan: string }[];
   onStart: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 function TemplateCard(props: TemplateCardProps) {
-  const { template, exerciseNames, onStart, onEdit, onDelete } = props;
+  const { template, exercises, onStart, onEdit, onDelete } = props;
   return (
     <div className="flex h-full flex-col justify-between gap-2 rounded-2xl bg-background p-4">
       <div>
         <h3 className="font-display text-lg font-bold break-words">{template.name}</h3>
-        <p className="text-sm text-ink/75">{exerciseNames.join(", ") || "No exercises left"}</p>
+        {exercises.length === 0 ? (
+          <p className="text-sm text-ink/75">No exercises left</p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {exercises.map(({ name, plan }) => (
+              <li key={name} className="flex justify-between gap-3">
+                <span className="min-w-0 break-words">{name}</span>
+                <span className="shrink-0 font-semibold text-accent-strong tabular-nums">
+                  {plan}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-1">
         <Button className="px-4 text-sm" aria-label={`Start ${template.name}`} onClick={onStart}>
@@ -53,7 +67,7 @@ export function StartWorkout({ exercises, onStart }: StartWorkoutProps) {
   const templates = useWorkoutTemplates();
   const deleteTemplate = useDeleteTemplate();
   const [open, setOpen] = useState<OpenForm | null>(null);
-  const nameById = new Map(exercises.map((exercise) => [exercise.id, exercise.name]));
+  const exerciseById = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const close = () => {
     deleteTemplate.reset();
     setOpen(null);
@@ -89,9 +103,11 @@ export function StartWorkout({ exercises, onStart }: StartWorkoutProps) {
     return (
       <TemplateCard
         template={template}
-        exerciseNames={template.exercises.flatMap(({ exerciseId, setCount }) => {
-          const name = nameById.get(exerciseId);
-          return name ? [`${name} × ${String(setCount)}`] : [];
+        exercises={template.exercises.flatMap((planned) => {
+          const exercise = exerciseById.get(planned.exerciseId);
+          return exercise
+            ? [{ name: exercise.name, plan: formatPlan(planned, exercise.kind) }]
+            : [];
         })}
         onStart={() => {
           onStart(template);

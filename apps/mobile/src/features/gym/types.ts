@@ -12,6 +12,7 @@ export type Workout = Schemas["Workout"];
 export type WorkoutPage = Schemas["WorkoutPage"];
 export type WorkoutSet = Schemas["WorkoutSet"];
 export type WorkoutDetails = Schemas["WorkoutDetails"];
+export type TemplateExercise = Schemas["TemplateExercise"];
 export type WorkoutTemplate = Schemas["WorkoutTemplate"];
 export type GymTrend = Schemas["GymTrend"];
 export type GymTrendLength = Schemas["GymTrendLength"];

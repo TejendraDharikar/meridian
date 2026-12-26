@@ -81,6 +81,35 @@ describe("GymScreen: training", () => {
     expect(screen.getByText("Bench press: 62.5 kg")).toBeInTheDocument();
   });
 
+  it("times a set with the stopwatch, and ticking it stops the clock", async () => {
+    const { savedWorkouts } = useFakeGymApi({
+      exercises: [bench],
+      templates: [pushDay],
+      progress: { [bench.id]: benchProgress },
+    });
+    renderWithProviders(<GymScreen />);
+    const user = await startPushDay();
+
+    await user.click(screen.getByRole("button", { name: "Time Bench press set 1" }));
+    expect(screen.getByRole("timer", { name: "Bench press set 1 time" })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Bench press set 1 done" }));
+    expect(screen.getByLabelText("Bench press set 1 time")).toHaveValue("0:01");
+
+    await user.type(screen.getByLabelText("Bench press set 2 time"), "soon");
+    await user.click(screen.getByRole("checkbox", { name: "Bench press set 2 done" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter the time like 45 or 1:30");
+
+    await user.click(screen.getByRole("button", { name: "Finish workout" }));
+    await screen.findByText("Workout saved. Well done!");
+    expect(savedWorkouts).toEqual([
+      expect.objectContaining({
+        exercises: [
+          { exerciseId: bench.id, sets: [{ ...strengthSet(8, 60_000), durationSeconds: 1 }] },
+        ],
+      }),
+    ]);
+  });
+
   it("refuses to tick a set without numbers, or to finish without a ticked set", async () => {
     const { savedWorkouts } = useFakeGymApi({ exercises: [bench] });
     renderWithProviders(<GymScreen />);

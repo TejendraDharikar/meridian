@@ -8,7 +8,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { useExerciseProgress } from "../api/use-gym";
 import { measureFor, workoutBars } from "../progress-charts";
 import type { Exercise, ExerciseProgress, ExerciseRecords } from "../types";
-import { formatDistance, formatSeconds, formatVolume, formatWeight } from "../units";
+import { formatClock, formatDistance, formatSeconds, formatVolume, formatWeight } from "../units";
 
 // The one-rep max is an estimate, so it is shown in whole kilograms.
 const RECORD_LABELS: readonly {
@@ -23,7 +23,10 @@ const RECORD_LABELS: readonly {
   { key: "longestSeconds", label: "Longest", format: formatSeconds },
 ];
 
-function RecordTiles({ records }: Readonly<{ records: ExerciseRecords }>) {
+function RecordTiles({
+  records,
+  isCardio,
+}: Readonly<{ records: ExerciseRecords; isCardio: boolean }>) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {RECORD_LABELS.map(({ key, label, format }) => {
@@ -31,7 +34,10 @@ function RecordTiles({ records }: Readonly<{ records: ExerciseRecords }>) {
         return value === null ? null : (
           <div key={key} className="rounded-2xl bg-background p-3 motion-safe:animate-pop-in">
             <dt className="text-sm text-ink/75">{label}</dt>
-            <dd className="font-display text-lg font-bold">{format(value)}</dd>
+            <dd className="font-display text-lg font-bold">
+              {/* A timed set of weights lasts seconds, a run minutes. */}
+              {key === "longestSeconds" && !isCardio ? formatClock(value) : format(value)}
+            </dd>
           </div>
         );
       })}
@@ -49,7 +55,7 @@ function ProgressBody({
   const measure = measureFor(exercise, progress.points);
   return (
     <>
-      <RecordTiles records={progress.records} />
+      <RecordTiles records={progress.records} isCardio={exercise.kind === "CARDIO"} />
       <h3 className="font-semibold">{measure.title}</h3>
       <BarChart
         title={`${exercise.name}: ${measure.title.toLowerCase()}`}

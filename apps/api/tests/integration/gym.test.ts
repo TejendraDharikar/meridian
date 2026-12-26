@@ -226,14 +226,22 @@ describe("workout templates", () => {
     const body = {
       name: "Upper",
       exercises: [
-        { exerciseId: running.id, setCount: 1 },
-        { exerciseId: bench.id, setCount: 4 },
+        { exerciseId: running.id, setCount: 1, targetReps: null, targetSeconds: 1200 },
+        { exerciseId: bench.id, setCount: 4, targetReps: 10, targetSeconds: 45 },
       ],
     };
     const created = await send(asha, "post", "/v1/workout-templates", body).expect(201);
     const template = readBody(created, "WorkoutTemplate");
     expect(template.exercises).toEqual(body.exercises);
     await send(asha, "post", "/v1/workout-templates", { ...body, name: "UPPER" }).expect(409);
+    // Apps from before planned reps and time leave them out.
+    const unplanned = { name: "Plain", exercises: [{ exerciseId: bench.id, setCount: 3 }] };
+    const plain = await send(asha, "post", "/v1/workout-templates", unplanned).expect(201);
+    const plainTemplate = readBody(plain, "WorkoutTemplate");
+    expect(plainTemplate.exercises).toEqual([
+      { exerciseId: bench.id, setCount: 3, targetReps: null, targetSeconds: null },
+    ]);
+    await send(asha, "delete", `/v1/workout-templates/${plainTemplate.id}`).expect(204);
 
     const path = `/v1/workout-templates/${template.id}`;
     const reversed = { name: "Upper B", exercises: [...body.exercises].reverse() };

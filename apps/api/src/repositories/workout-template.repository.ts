@@ -2,19 +2,28 @@ import type { PrismaClient } from "../db/prisma-client.js";
 import { isUniqueConstraintViolation } from "../db/prisma-errors.js";
 import { ConflictError } from "../errors/app-errors.js";
 
-export interface TemplateExercise {
+export interface PlannedExercise {
   exerciseId: string;
   setCount: number;
+  /** The plan for each set; left out or null when there is none. */
+  targetReps?: number | null | undefined;
+  targetSeconds?: number | null | undefined;
+}
+
+export interface TemplateExercise extends PlannedExercise {
+  targetReps: number | null;
+  targetSeconds: number | null;
 }
 
 export interface NewWorkoutTemplate {
   name: string;
   /** In order; each exercise appears once. */
-  exercises: TemplateExercise[];
+  exercises: PlannedExercise[];
 }
 
 export interface WorkoutTemplateRecord extends NewWorkoutTemplate {
   id: string;
+  exercises: TemplateExercise[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -39,13 +48,18 @@ const TEMPLATE_FIELDS = {
   name: true,
   createdAt: true,
   updatedAt: true,
-  exercises: { orderBy: { position: "asc" }, select: { exerciseId: true, setCount: true } },
+  exercises: {
+    orderBy: { position: "asc" },
+    select: { exerciseId: true, setCount: true, targetReps: true, targetSeconds: true },
+  },
 } as const;
 
-function withPositions(exercises: readonly TemplateExercise[]) {
-  return exercises.map(({ exerciseId, setCount }, position) => ({
+function withPositions(exercises: readonly PlannedExercise[]) {
+  return exercises.map(({ exerciseId, setCount, targetReps, targetSeconds }, position) => ({
     exerciseId,
     setCount,
+    targetReps: targetReps ?? null,
+    targetSeconds: targetSeconds ?? null,
     position,
   }));
 }
