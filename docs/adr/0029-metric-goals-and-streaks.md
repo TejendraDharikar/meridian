@@ -1,4 +1,4 @@
-# ADR 0026: Metric goals and streaks
+# ADR 0029: Metric goals and streaks
 
 - Status: Accepted
 - Date: 2026-12-19
@@ -39,3 +39,9 @@ screen saying so, and Today's progress ring counted activities only.
 - A goal that changes over time (say, more water in summer) is applied to past days too, because
   only the current goal is stored.
 - The trend chart does not draw the goal band yet; that is a small follow-up on `buildTrendChart`.
+
+## Note on the number
+
+This ADR was written as 0026 on a branch, while 0026 was also taken by mobile sign-in. It became
+0029 when the branches were merged. The applied migration `20261219000000_metric_goals` still says
+0026 in its comment, because applied migrations are never edited.
