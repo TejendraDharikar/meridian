@@ -5,7 +5,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { SegmentedChoice } from "@/components/ui/segmented-choice";
 import { LinesSkeleton } from "@/components/ui/skeleton";
 import { useCurrentUser } from "@/features/auth/api/use-current-user";
-import { type CalendarDate, todayInTimeZone } from "@/lib/calendar-date";
+import { type CalendarDate, isCalendarDate, todayInTimeZone } from "@/lib/calendar-date";
 import { useInsights } from "../api/use-insights";
 import { PERIOD_NOUNS, periodTitle, shiftPeriod, startOfPeriod } from "../periods";
 import type { InsightPeriod } from "../types";
@@ -86,10 +86,19 @@ function PeriodNavigator({ period, start, today, onNavigate }: PeriodNavigatorPr
   );
 }
 
-function InsightsContent({ timeZone }: Readonly<{ timeZone: string }>) {
+interface InsightsScreenProps {
+  /** The `?week=` query value: a day in the week to open on. Missing or invalid means this week. */
+  requestedWeek?: string | undefined;
+}
+
+function InsightsContent({
+  timeZone,
+  requestedWeek = "",
+}: InsightsScreenProps & Readonly<{ timeZone: string }>) {
   const today = todayInTimeZone(timeZone);
+  const firstDay = isCalendarDate(requestedWeek) && requestedWeek <= today ? requestedWeek : today;
   const [period, setPeriod] = useState<InsightPeriod>("WEEK");
-  const [start, setStart] = useState<CalendarDate>(() => startOfPeriod("WEEK", today));
+  const [start, setStart] = useState<CalendarDate>(() => startOfPeriod("WEEK", firstDay));
   const [direction, setDirection] = useState<Direction | "none">("none");
   const insights = useInsights(period, start);
 
@@ -155,8 +164,9 @@ function InsightsContent({ timeZone }: Readonly<{ timeZone: string }>) {
 }
 
 /** Insights: a week, month or year across the whole app, next to the one before. */
-export function InsightsScreen() {
+export function InsightsScreen({ requestedWeek }: InsightsScreenProps) {
   const currentUser = useCurrentUser();
   // ProtectedShell renders this only after the user has loaded.
-  return currentUser.data ? <InsightsContent timeZone={currentUser.data.timeZone} /> : null;
+  if (!currentUser.data) return null;
+  return <InsightsContent timeZone={currentUser.data.timeZone} requestedWeek={requestedWeek} />;
 }

@@ -102,6 +102,17 @@ describe("InsightsScreen", () => {
     expect(asked).toEqual(["WEEK 2026-12-21", "WEEK 2026-12-14", "YEAR 2026-01-01"]);
   });
 
+  it.each([
+    ["2026-12-16", "14 Dec – 20 Dec"],
+    ["2027-01-04", "21 Dec – 27 Dec"],
+    ["nonsense", "21 Dec – 27 Dec"],
+  ])("asked for the week of %s, opens %s", async (requestedWeek, title) => {
+    useInsightsApi(makeInsights());
+    renderWithProviders(<InsightsScreen requestedWeek={requestedWeek} />);
+
+    expect(await screen.findByRole("heading", { name: title })).toBeInTheDocument();
+  });
+
   it("explains an empty period", async () => {
     useInsightsApi(makeInsights({ totals: NOTHING, previousTotals: NOTHING }));
     renderWithProviders(<InsightsScreen />);
