@@ -18,6 +18,7 @@ import { PrismaMetricRepository } from "./repositories/metric.repository.js";
 import { PrismaExerciseRepository } from "./repositories/exercise.repository.js";
 import { PrismaWorkoutRepository } from "./repositories/workout.repository.js";
 import { PrismaWorkoutTemplateRepository } from "./repositories/workout-template.repository.js";
+import { PrismaBodyProfileRepository } from "./repositories/body-profile.repository.js";
 import { PrismaInsightsRepository } from "./repositories/insights.repository.js";
 import { PrismaExportRepository } from "./repositories/export.repository.js";
 import { PrismaRefreshTokenRepository } from "./repositories/refresh-token.repository.js";
@@ -39,6 +40,7 @@ import { ExerciseService } from "./services/exercise.service.js";
 import { WorkoutService } from "./services/workout.service.js";
 import { WorkoutTemplateService } from "./services/workout-template.service.js";
 import { GymTrendService } from "./services/gym-trend.service.js";
+import { BodyProfileService } from "./services/body-profile.service.js";
 import { InsightsService } from "./services/insights.service.js";
 import { ExportService } from "./services/export.service.js";
 import { PasswordResetService } from "./services/password-reset.service.js";
@@ -105,6 +107,7 @@ export function createServices(deps: ServiceDependencies): AppServices {
   const exerciseRepository = new PrismaExerciseRepository(prisma);
   const workoutRepository = new PrismaWorkoutRepository(prisma);
   const exercises = new ExerciseService(exerciseRepository, workoutRepository);
+  const bodyProfileRepository = new PrismaBodyProfileRepository(prisma);
   const registration = new RegistrationService({
     users,
     passwords,
@@ -165,6 +168,7 @@ export function createServices(deps: ServiceDependencies): AppServices {
       exerciseRepository,
     ),
     gymTrends: new GymTrendService({ workouts: workoutRepository, users, clock }),
+    bodyProfiles: new BodyProfileService({ profiles: bodyProfileRepository, users, clock }),
     insights: new InsightsService({
       insights: new PrismaInsightsRepository(prisma),
       transactions: transactionRepository,
@@ -172,7 +176,12 @@ export function createServices(deps: ServiceDependencies): AppServices {
       users,
       clock,
     }),
-    exports: new ExportService({ exports: new PrismaExportRepository(prisma), users, clock }),
+    exports: new ExportService({
+      exports: new PrismaExportRepository(prisma),
+      bodyProfiles: bodyProfileRepository,
+      users,
+      clock,
+    }),
     tokens,
     sessions,
     registration,

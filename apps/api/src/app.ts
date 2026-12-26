@@ -49,6 +49,8 @@ import { createGymRouter } from "./routes/gym.routes.js";
 import { createInsightsRouter } from "./routes/insights.routes.js";
 import { createExportRouter } from "./routes/export.routes.js";
 import { createHealthRouter } from "./routes/health.routes.js";
+import { createBodyProfileController } from "./controllers/body-profile.controller.js";
+import { createBodyProfileRouter } from "./routes/body-profile.routes.js";
 import { createUserRouter } from "./routes/user.routes.js";
 import type { AccountService } from "./services/account.service.js";
 import type { ActivityService } from "./services/activity.service.js";
@@ -66,6 +68,7 @@ import type { ExerciseService } from "./services/exercise.service.js";
 import type { WorkoutService } from "./services/workout.service.js";
 import type { WorkoutTemplateService } from "./services/workout-template.service.js";
 import type { GymTrendService } from "./services/gym-trend.service.js";
+import type { BodyProfileService } from "./services/body-profile.service.js";
 import type { InsightsService } from "./services/insights.service.js";
 import type { ExportService } from "./services/export.service.js";
 import type { HealthService } from "./services/health.service.js";
@@ -100,6 +103,7 @@ export interface AppServices {
   workouts: WorkoutService;
   workoutTemplates: WorkoutTemplateService;
   gymTrends: GymTrendService;
+  bodyProfiles: BodyProfileService;
   insights: InsightsService;
   exports: ExportService;
 }
@@ -182,6 +186,7 @@ export function createApp(dependencies: AppDependencies): Express {
       templates: createWorkoutTemplateController(services.workoutTemplates),
     }),
   );
+  app.use(createBodyProfileRouter(createBodyProfileController(services.bodyProfiles)));
   app.use(createInsightsRouter(createInsightsController(services.insights)));
   app.use(createExportRouter(createExportController(services.exports)));
 

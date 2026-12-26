@@ -1,3 +1,5 @@
+import { BodyProfileService } from "../../src/services/body-profile.service.js";
+import { InMemoryBodyProfileRepository } from "./fakes/in-memory-body-profile.repository.js";
 import { pino } from "pino";
 import { AccountService } from "../../src/services/account.service.js";
 import { ActivityService } from "../../src/services/activity.service.js";
@@ -90,6 +92,8 @@ export function createAuthFixture() {
     clock,
   });
 
+  const bodyProfiles = new InMemoryBodyProfileRepository();
+
   return {
     clock,
     users,
@@ -159,7 +163,13 @@ export function createAuthFixture() {
       users,
       clock,
     }),
-    exports: new ExportService({ exports: new InMemoryExportRepository(), users, clock }),
+    bodyProfiles: new BodyProfileService({ profiles: bodyProfiles, users, clock }),
+    exports: new ExportService({
+      exports: new InMemoryExportRepository(),
+      bodyProfiles,
+      users,
+      clock,
+    }),
   };
 }
 

@@ -10,6 +10,7 @@ export const EXPORT_DATASETS: readonly { dataset: ExportDataset; label: string }
   { dataset: "projects", label: "Projects" },
   { dataset: "metric-entries", label: "Metric values" },
   { dataset: "workouts", label: "Workouts" },
+  { dataset: "body-profile", label: "Body details" },
 ];
 
 const FILE_NAME_PATTERN = /filename="?([^";]+)"?/;

@@ -51,6 +51,8 @@ tags:
     description: User-defined daily numbers such as sleep or weight.
   - name: gym
     description: Exercises, workouts with their sets, templates and training trends (ADR 0030).
+  - name: body
+    description: Height, birth date and the like, for body calculations (ADR 0040).
   - name: insights
     description: A week, month or year across every part of the app, next to the period before.
   - name: export
@@ -1799,6 +1801,47 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  # ---------------------------------------------------------------- body
+  /v1/body-profile:
+    get:
+      operationId: getBodyProfile
+      summary: Get the body profile; every field is null until it is filled in
+      tags: [body]
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The body profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BodyProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: saveBodyProfile
+      summary: Replace the body profile
+      tags: [body]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BodyProfile"
+      responses:
+        default:
+          $ref: "#/components/responses/UnexpectedError"
+        "200":
+          description: The saved body profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BodyProfile"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   # ----------------------------------------------------------------- export
   /v1/exercises:
     get:
@@ -2450,7 +2493,7 @@ components:
     # --------------------------------------------------------------- export
     ExportDataset:
       type: string
-      enum: [activities, transactions, plans, projects, metric-entries, workouts]
+      enum: [activities, transactions, plans, projects, metric-entries, workouts, body-profile]
     # -------------------------------------------------------------- shared
     Id:
       type: string
@@ -4024,6 +4067,44 @@ components:
           description: Sets per trained muscle group over the period, most first.
           items:
             $ref: "#/components/schemas/MuscleGroupSets"
+
+    # ---------------------------------------------------------------- body
+    BodyProfile:
+      type: object
+      additionalProperties: false
+      description: >
+        What body calculations need and that rarely changes. Every field may be null. The weight
+        itself is the user's "Weight" metric, so it is never stored twice (ADR 0040).
+      required: [heightMillimeters, birthDate, sex, activityLevel, goalWeightGrams]
+      properties:
+        heightMillimeters:
+          type: [integer, "null"]
+          minimum: 500
+          maximum: 2500
+        birthDate:
+          description: Not in the future.
+          oneOf:
+            - $ref: "#/components/schemas/CalendarDate"
+            - type: "null"
+        sex:
+          description: Only used by the calorie formula, which differs between the two.
+          oneOf:
+            - $ref: "#/components/schemas/Sex"
+            - type: "null"
+        activityLevel:
+          oneOf:
+            - $ref: "#/components/schemas/ActivityLevel"
+            - type: "null"
+        goalWeightGrams:
+          type: [integer, "null"]
+          minimum: 20000
+          maximum: 400000
+    Sex:
+      type: string
+      enum: [FEMALE, MALE]
+    ActivityLevel:
+      type: string
+      enum: [SEDENTARY, LIGHT, MODERATE, ACTIVE, VERY_ACTIVE]
 
     # ------------------------------------------------------------ insights
     InsightPeriod:

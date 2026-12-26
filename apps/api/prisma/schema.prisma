@@ -57,6 +57,20 @@ enum MuscleGroup {
   FULL_BODY
 }
 
+/// Only the calorie formula uses it (ADR 0040).
+enum Sex {
+  FEMALE
+  MALE
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+}
+
 enum RefreshTokenRevokedReason {
   /// Replaced by a newer token in the same family. Reuse within the grace window is tolerated.
   ROTATED
@@ -106,6 +120,7 @@ model User {
   workouts              Workout[]
   workoutSets           WorkoutSet[]
   workoutTemplates      WorkoutTemplate[]
+  bodyProfile           BodyProfile?
   refreshTokens         RefreshToken[]
   verificationCodes     VerificationCode[]
 }
@@ -335,6 +350,21 @@ model MetricEntry {
 
   @@unique([metricId, date])
   @@index([userId, metricId, date])
+}
+
+/// What body calculations need and that rarely changes (ADR 0040). The weight itself is the user's
+/// "Weight" metric. Ranges are checked in the migration.
+model BodyProfile {
+  userId            String         @id @db.Char(36)
+  heightMillimeters Int?           @db.SmallInt
+  birthDate         DateTime?      @db.Date
+  sex               Sex?
+  activityLevel     ActivityLevel?
+  goalWeightGrams   Int?
+  createdAt         DateTime       @default(now()) @db.Timestamp(3)
+  updatedAt         DateTime       @updatedAt @db.Timestamp(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// Something done in the gym, such as "Bench press" (ADR 0030). Its kind never changes, because

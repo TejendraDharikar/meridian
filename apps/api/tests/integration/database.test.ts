@@ -4,6 +4,7 @@ import { PrismaHealthRepository } from "../../src/repositories/health.repository
 
 const EXPECTED_TABLES = [
   "Activity",
+  "BodyProfile",
   "Budget",
   "Category",
   "Exercise",
