@@ -1,14 +1,12 @@
 import type { Bar } from "@/components/ui/bar-chart";
 import { addDays, formatDayMonth, formatShortDate } from "@/lib/calendar-date";
-import type { RingSlice } from "@/lib/ring-chart";
-import type { Exercise, ExerciseProgressPoint, GymTrend, MuscleGroup } from "./types";
+import type { Exercise, ExerciseProgressPoint, GymTrend } from "./types";
 import {
   formatDistance,
   formatSeconds,
   formatWeight,
   GRAMS_PER_KILOGRAM,
   METERS_PER_KILOMETER,
-  MUSCLE_GROUP_LABELS,
   SECONDS_PER_MINUTE,
 } from "./units";
 
@@ -23,30 +21,6 @@ export function weekBars(weeks: readonly GymWeek[], valueOf: (week: GymWeek) => 
     label: formatDayMonth(week.weekStart),
     name: `${formatDayMonth(week.weekStart)} – ${formatDayMonth(addDays(week.weekStart, LAST_DAY_OF_WEEK))}`,
     value: valueOf(week),
-  }));
-}
-
-/**
- * Each muscle group keeps its colour whatever else was trained. The order is the one the colours
- * were checked in for colour-blind readers, so neighbours in the ring can be told apart.
- */
-const MUSCLE_GROUP_COLORS: readonly (readonly [MuscleGroup, string])[] = [
-  ["CHEST", "var(--color-muscle-chest)"],
-  ["BACK", "var(--color-muscle-back)"],
-  ["SHOULDERS", "var(--color-muscle-shoulders)"],
-  ["ARMS", "var(--color-muscle-arms)"],
-  ["LEGS", "var(--color-muscle-legs)"],
-  ["CORE", "var(--color-muscle-core)"],
-  ["FULL_BODY", "var(--color-muscle-full-body)"],
-];
-
-/** The sets each muscle group got, as slices of all sets. */
-export function muscleGroupSlices(groups: GymTrend["muscleGroups"]): RingSlice[] {
-  return MUSCLE_GROUP_COLORS.map(([muscleGroup, color]) => ({
-    key: muscleGroup,
-    label: MUSCLE_GROUP_LABELS[muscleGroup],
-    value: groups.find((group) => group.muscleGroup === muscleGroup)?.sets ?? 0,
-    color,
   }));
 }
 

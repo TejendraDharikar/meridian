@@ -3,7 +3,8 @@
 import type { ReactNode } from "react";
 import { BarChart } from "@/components/ui/bar-chart";
 import { RingChart } from "@/components/ui/ring-chart";
-import { muscleGroupSlices, weekBars } from "../progress-charts";
+import { muscleGroupSlices } from "../muscle-slices";
+import { weekBars } from "../progress-charts";
 import type { GymTrend } from "../types";
 import { formatVolume, GRAMS_PER_KILOGRAM } from "../units";
 
