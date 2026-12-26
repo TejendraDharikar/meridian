@@ -2,6 +2,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { BarChart } from "@/components/bar-chart";
 import { CountUp } from "@/components/count-up";
 import { Heading } from "@/components/heading";
+import { goalLine } from "@/features/metrics/goals";
+import { formatMetricValue } from "@/features/metrics/metric-values";
 import type { CalendarDate } from "@/lib/dates";
 import { SPACING, useColors } from "@/lib/theme";
 import { describeComparison } from "./comparison";
@@ -10,12 +12,10 @@ import {
   formatAverage,
   hasTotal,
   metricBars,
-  metricGoalLine,
   totalBars,
   type TotalCard,
   totalCards,
 } from "./insight-cards";
-import { formatMetricValue } from "./metric-text";
 import { comparisonName, PERIOD_NOUNS } from "./periods";
 import type { Insights, MetricInsight } from "./types";
 
@@ -68,7 +68,7 @@ function MetricInsightCard({
         bars={metricBars(insights, metric)}
         formatValue={(value) => formatMetricValue(value, unit)}
         formatTick={(value) => formatMetricValue(value, null)}
-        goal={metricGoalLine(metric)}
+        goal={goalLine(metric, unit)}
       />
     </InsightCard>
   );

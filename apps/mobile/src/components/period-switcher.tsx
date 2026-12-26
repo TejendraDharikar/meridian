@@ -11,6 +11,8 @@ interface PeriodSwitcherProps {
   onNext: () => void;
   /** True on the last period there is, such as this week for things that already happened. */
   isNextDisabled?: boolean;
+  /** True on the first period there is, such as the oldest day that is loaded. */
+  isPreviousDisabled?: boolean;
   /** Smaller, for choosing a day inside a form. */
   isCompact?: boolean;
 }
@@ -49,12 +51,18 @@ export function PeriodSwitcher({
   onPrevious,
   onNext,
   isNextDisabled = false,
+  isPreviousDisabled = false,
   isCompact = false,
 }: Readonly<PeriodSwitcherProps>) {
   const colors = useColors();
   return (
     <View style={styles.row}>
-      <Arrow symbol="‹" label={previousLabel} onPress={onPrevious} />
+      <Arrow
+        symbol="‹"
+        label={previousLabel}
+        onPress={onPrevious}
+        isDisabled={isPreviousDisabled}
+      />
       <Text
         accessibilityRole={isCompact ? "text" : "header"}
         style={[styles.label, isCompact && styles.compactLabel, { color: colors.ink }]}

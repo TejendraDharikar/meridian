@@ -1,5 +1,6 @@
 import { useIsMutating, useMutationState, useQueryClient } from "@tanstack/react-query";
 import { WORKOUT_WRITE } from "@/features/gym/workout-writes";
+import { ENTRY_WRITE } from "@/features/metrics/entry-writes";
 import { TRANSACTION_WRITE } from "@/features/money/transaction-writes";
 import { ACTIVITY_WRITE } from "@/features/today/activity-writes";
 import { isOfflineWrite, wasQueuedWhileOffline } from "@/lib/offline-writes";
@@ -14,6 +15,7 @@ const SCREEN_BY_SAVE: ReadonlyMap<unknown, string> = new Map([
   ...Object.values(ACTIVITY_WRITE).map((name) => [name, "Today"] as const),
   ...Object.values(TRANSACTION_WRITE).map((name) => [name, "Money"] as const),
   ...Object.values(WORKOUT_WRITE).map((name) => [name, "Gym"] as const),
+  ...Object.values(ENTRY_WRITE).map((name) => [name, "Metrics"] as const),
 ]);
 
 /** The server's explanation: its detail, else its first field error. */
@@ -24,7 +26,7 @@ function reasonFor(error: unknown): string {
 
 export interface RefusedSave {
   mutationId: number;
-  /** "Today", "Money" or "Gym", so the user knows where to look. */
+  /** The tab it was made on, e.g. "Money", so the user knows where to look. */
   screen: string;
   reason: string;
 }

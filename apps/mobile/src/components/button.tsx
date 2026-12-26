@@ -3,6 +3,8 @@ import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
 
 interface ButtonProps {
   label: string;
+  /** Says more to a screen reader, e.g. "Log Sleep". Starts with the visible label. */
+  accessibilityLabel?: string;
   onPress: () => void;
   /** Shows a spinner and this label, and ignores presses, while the action runs. */
   isPending?: boolean;
@@ -13,6 +15,7 @@ interface ButtonProps {
 
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   isPending = false,
   pendingLabel,
@@ -28,7 +31,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={shownLabel}
+      accessibilityLabel={accessibilityLabel ?? shownLabel}
       accessibilityState={{ busy: isPending, disabled: isInactive }}
       disabled={isInactive}
       onPress={onPress}

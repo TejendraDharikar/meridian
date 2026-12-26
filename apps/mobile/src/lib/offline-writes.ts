@@ -61,7 +61,7 @@ export interface OfflineWriteDefinition<Variables extends OfflineWriteVariables,
   name: string;
   send: (variables: Variables) => Promise<Data>;
   /** Refetches what the save changed. Runs whether the server accepted or refused it. */
-  refresh: () => Promise<unknown>;
+  refresh: (variables: Variables) => Promise<unknown>;
 }
 
 /**
@@ -82,7 +82,7 @@ export function offlineWriteOptions<Variables extends OfflineWriteVariables, Dat
     gcTime: FINISHED_SAVE_KEPT_MS,
     // Awaited, so the save counts as waiting until the refreshed data holds it: the screen never
     // shows a gap between the two.
-    onSettled: refresh,
+    onSettled: (_data, _error, variables) => refresh(variables),
   };
 }
 

@@ -2,8 +2,7 @@
 
 import type { Bar, BarTone } from "@/components/bar-chart";
 import { formatVolume, GRAMS_PER_KILOGRAM } from "@/features/gym/units";
-import { describeGoal } from "./metric-text";
-import { formatMetricValue } from "./metric-text";
+import { formatMetricValue } from "@/features/metrics/metric-values";
 import type { CalendarDate } from "@/lib/dates";
 import { formatMinutes } from "@/lib/dates";
 import { formatCompactAmount, formatMoney } from "@/lib/money";
@@ -84,15 +83,6 @@ export function metricBars(insights: Insights, metric: MetricInsight): Bar[] {
     ...bucketNames(insights.period, start),
     value: metric.buckets[index] ?? null,
   }));
-}
-
-/** The goal line: the side that must be reached, or the limit when there is only that. */
-export function metricGoalLine(
-  metric: MetricInsight,
-): { value: number; label: string } | undefined {
-  const value = metric.goalMin ?? metric.goalMax;
-  const label = describeGoal(metric, metric.unit);
-  return value === null || label === null ? undefined : { value, label };
 }
 
 export function formatAverage({ average, unit }: MetricInsight): string {
