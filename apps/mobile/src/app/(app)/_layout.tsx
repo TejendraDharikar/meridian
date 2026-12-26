@@ -35,7 +35,7 @@ export default function SignedInLayout() {
       <Tabs.Screen name="gym" options={{ title: "Gym" }} />
       <Tabs.Screen name="money" options={{ title: "Money" }} />
       <Tabs.Screen name="metrics" options={{ title: "Metrics" }} />
-      <Tabs.Screen name="insights" options={{ title: "Insights" }} />
+      <Tabs.Screen name="more" options={{ title: "More" }} />
     </Tabs>
   );
 }

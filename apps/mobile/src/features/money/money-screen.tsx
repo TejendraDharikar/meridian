@@ -6,7 +6,6 @@ import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
-import { LogoutButton } from "@/features/auth/logout-button";
 import { useMe, useToday } from "@/features/today/use-today";
 import { addMonths, formatMonth, monthOf } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
@@ -28,7 +27,6 @@ const LOAD_FAILED = "Could not load this month's money. Pull down to try again."
 
 /**
  * A month's totals and transactions, by day, this month first; the arrows step through others.
- * Log out lives here until there is a settings screen.
  */
 export function MoneyScreen() {
   const colors = useColors();
@@ -189,7 +187,6 @@ export function MoneyScreen() {
             {transactions.isFetchingNextPage ? (
               <Text style={{ color: colors.inkMuted }}>Loading more…</Text>
             ) : null}
-            <LogoutButton />
           </View>
         }
       />

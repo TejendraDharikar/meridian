@@ -133,7 +133,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 8. **Done:** Metrics (also ADR 0032). A card per metric logs today or an earlier day, with its goal,
    streak and a 30-day chart; metrics are added from a library or made by hand. Logged values wait on
    the phone while offline.
-9. Next: to be agreed with the owner.
+9. **Done:** Plans and Projects ([ADR 0033](adr/0033-mobile-plans-projects-and-more-tab.md)), opened
+   with Insights from a new More tab, where Log out is now too. Plans sit on a timeline and can be
+   filtered by status; projects move between Pending, Ongoing and Done with buttons. Both can be read
+   offline, but changing them needs a connection.
+10. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

@@ -35,7 +35,7 @@ export function InsightsScreen() {
 
   return (
     <SafeAreaView
-      edges={["top", "left", "right"]}
+      edges={["left", "right"]}
       style={[styles.screen, { backgroundColor: colors.background }]}
     >
       <ScrollView

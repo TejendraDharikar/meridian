@@ -19,6 +19,7 @@ comparisons, metric goals and streaks, chart scale) are copied and marked as cop
 - **The tabs are Today, Gym, Money, Metrics and Insights.** Five short text labels fit, so there is
   no More tab, and everything logged daily is one tap away. The labels stop growing at 1.3 times
   the normal text size, where they would be cut off; everything else follows the phone's setting.
+  _Changed by [ADR 0033](0033-mobile-plans-projects-and-more-tab.md): Insights moved into a More tab._
 - **The workout in progress is saved in AsyncStorage after every change,** under its own key,
   `meridian.workout-draft`. The query cache is saved up to a second late, which could lose the last
   set. Logging out, or anything else that forgets the saved data, removes it.

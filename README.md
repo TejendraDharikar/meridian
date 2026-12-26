@@ -191,7 +191,7 @@ Not built yet; each becomes an ADR when work starts:
 - [Pricing plan](docs/PRICING_PLAN.md): free core tracking, paid AI and insights.
 - [Mobile app plan](docs/MOBILE_APP_PLAN.md): the web app installs on phones and works offline on
   Today and Money ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)). The Expo app has
-  started, Android first, with Today, Gym, Money, Metrics and Insights.
+  started, Android first, with Today, Gym, Money, Metrics, Insights, Plans and Projects.
 
 ## Git workflow
 

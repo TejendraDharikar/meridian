@@ -7,7 +7,11 @@ import ResetPasswordRoute from "@/app/forgot-password/new-password";
 import ResetVerifyRoute from "@/app/forgot-password/verify";
 import LoginRoute from "@/app/login";
 import SignedInLayout from "@/app/(app)/_layout";
-import InsightsRoute from "@/app/(app)/insights";
+import MoreLayout from "@/app/(app)/more/_layout";
+import MoreRoute from "@/app/(app)/more/index";
+import InsightsRoute from "@/app/(app)/more/insights";
+import PlansRoute from "@/app/(app)/more/plans";
+import ProjectsRoute from "@/app/(app)/more/projects";
 import RegisterLayout from "@/app/register/_layout";
 import RegisterRoute from "@/app/register/index";
 import RegisterPasswordRoute from "@/app/register/password";
@@ -54,7 +58,11 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
       "(app)/gym": GymStub,
       "(app)/money": MoneyStub,
       "(app)/metrics": MetricsStub,
-      "(app)/insights": InsightsRoute,
+      "(app)/more/_layout": MoreLayout,
+      "(app)/more/index": MoreRoute,
+      "(app)/more/insights": InsightsRoute,
+      "(app)/more/plans": PlansRoute,
+      "(app)/more/projects": ProjectsRoute,
       login: LoginRoute,
       "register/_layout": RegisterLayout,
       "register/index": RegisterRoute,
