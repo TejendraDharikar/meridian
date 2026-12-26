@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { monthRange, type CalendarMonth } from "@/lib/dates";
 import { TRANSACTION_WRITE } from "./transaction-writes";
-import type { Transaction } from "./use-money";
+import type { Transaction } from "./types";
 
 /**
  * Transaction saves still waiting to reach the server (ADR 0028), and how a month's list looks

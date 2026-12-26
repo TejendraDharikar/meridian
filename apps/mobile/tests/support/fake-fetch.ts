@@ -33,6 +33,14 @@ export function json(body: unknown, status = 200): Response {
   });
 }
 
+/** A request body as plain fields, without trusting its shape. */
+export function readFields(body: string): Record<string, unknown> {
+  const fields: unknown = JSON.parse(body || "{}");
+  return typeof fields === "object" && fields !== null
+    ? Object.fromEntries(Object.entries(fields))
+    : {};
+}
+
 export function unauthorized(): Response {
   return json({ status: 401, title: "Unauthorized" }, 401);
 }

@@ -13,7 +13,7 @@ import {
   type NewTransactionBody,
   type UpdateTransactionVariables,
 } from "./transaction-writes";
-import type { Transaction } from "./use-money";
+import type { Transaction } from "./types";
 
 /** Money's saves, which wait for a connection when offline (ADR 0028). */
 function useTransactionWrites() {

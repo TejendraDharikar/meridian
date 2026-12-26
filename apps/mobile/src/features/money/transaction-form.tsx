@@ -7,16 +7,18 @@ import { TextField } from "@/components/text-field";
 import type { CalendarDate } from "@/lib/dates";
 import { checkForm, type FieldErrors } from "@/lib/forms";
 import { makeClientId } from "@/lib/ids";
-import { minorToDecimalString } from "@/lib/money";
+import { minorToDecimalString, parseAmountToMinor } from "@/lib/money";
 import { getBodyFieldErrors, requestErrorMessage } from "@/lib/problem";
 import { SPACING } from "@/lib/theme";
+import { BudgetOverageWarning } from "./budget-overage-warning";
+import type { DraftExpense } from "./budget-warning";
 import {
   createTransactionFormSchema,
   NO_CATEGORY,
   type TransactionFormOutput,
   type TransactionType,
 } from "./transaction-form-schema";
-import type { Category, Transaction } from "./use-money";
+import type { Category, Transaction } from "./types";
 import type { NewTransactionBody, UpdateTransactionVariables } from "./transaction-writes";
 import { useAddTransaction, useEditTransaction } from "./use-transaction-writes";
 
@@ -112,6 +114,13 @@ export function TransactionForm({
     setCategoryId(NO_CATEGORY);
   };
 
+  const readDraftExpense = (): DraftExpense | undefined => {
+    const amountMinor = parseAmountToMinor(amount, currency);
+    if (type !== "EXPENSE" || categoryId === NO_CATEGORY || amountMinor === null) return undefined;
+    return { categoryId, amountMinor, currency, date: transaction?.date ?? date };
+  };
+  const draftExpense = readDraftExpense();
+
   const submit = () => {
     const schema = createTransactionFormSchema(currency);
     const checked = checkForm(schema, { type, amount, categoryId, note });
@@ -146,6 +155,7 @@ export function TransactionForm({
         value={categoryId}
         onChange={setCategoryId}
       />
+      {draftExpense ? <BudgetOverageWarning draft={draftExpense} saved={transaction} /> : null}
       <TextField
         label="Note (optional)"
         value={note}

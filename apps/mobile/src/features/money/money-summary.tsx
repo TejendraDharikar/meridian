@@ -1,9 +1,7 @@
-import type { components } from "@meridian/contract";
 import { StyleSheet, Text, View } from "react-native";
 import { formatMoney } from "@/lib/money";
 import { RADIUS, SPACING, useColors } from "@/lib/theme";
-
-type CurrencyTotals = components["schemas"]["CurrencyTotals"];
+import type { CurrencyTotals } from "./types";
 
 function signedMoney(amountMinor: number, currency: string): string {
   const sign = amountMinor < 0 ? "−" : amountMinor > 0 ? "+" : "";

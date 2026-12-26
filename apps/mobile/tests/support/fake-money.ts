@@ -1,9 +1,11 @@
 import type { components } from "@meridian/contract";
 import { addDays, monthOf, monthRange } from "@/lib/dates";
 import { problem, USER } from "./api-data";
-import { json, type SentRequest } from "./fake-fetch";
+import { createFakeBudgets } from "./fake-budgets";
+import { json, readFields, type SentRequest } from "./fake-fetch";
 import { makeInsights, NOTHING } from "./insights-data";
 
+type Budget = components["schemas"]["Budget"];
 type Transaction = components["schemas"]["Transaction"];
 type Category = components["schemas"]["Category"];
 type CurrencyTotals = components["schemas"]["CurrencyTotals"];
@@ -61,14 +63,6 @@ function monthInsights(month: string, transactions: readonly Transaction[]) {
   return makeInsights({ period: "MONTH", range, buckets, totals: totalsOf(transactions) });
 }
 
-/** A request body as plain fields, without trusting its shape. */
-export function readFields(body: string): Record<string, unknown> {
-  const fields: unknown = JSON.parse(body || "{}");
-  return typeof fields === "object" && fields !== null
-    ? Object.fromEntries(Object.entries(fields))
-    : {};
-}
-
 const text = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
 let nextTimestamp = 0;
@@ -110,12 +104,18 @@ function newestFirst(a: Transaction, b: Transaction): number {
   return b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 }
 
+interface FakeMoneyOptions {
+  transactions?: Transaction[];
+  categories?: Category[];
+  budgets?: Budget[];
+}
+
 /**
  * A server holding money data that remembers changes. `override` answers a request first;
  * return undefined to let the server answer.
  */
 export function createFakeMoney(
-  { transactions = [], categories = [] }: { transactions?: Transaction[]; categories?: Category[] },
+  { transactions = [], categories = [], budgets: initialBudgets = [] }: FakeMoneyOptions,
   override: (request: SentRequest) => Response | Promise<Response> | undefined = () => undefined,
 ) {
   const saved = new Map(transactions.map((transaction) => [transaction.id, transaction]));
@@ -125,23 +125,26 @@ export function createFakeMoney(
       .filter((transaction) => transaction.date >= from && transaction.date <= to)
       .sort(newestFirst);
 
+  const inMonth = (month: string) => inRange(`${month}-01`, `${month}-31`);
+  const budgets = createFakeBudgets(initialBudgets, categories, inMonth);
+
   const answer = (request: SentRequest): Response | Promise<Response> => {
-    const overridden = override(request);
-    if (overridden) return overridden;
+    const answered = override(request) ?? budgets.answer(request);
+    if (answered) return answered;
     if (request.path === "/v1/me") return json(USER);
     if (request.path === "/v1/categories") return json({ items: categories, nextCursor: null });
     if (request.path === "/v1/money/summary") {
       const month = request.query.get("month") ?? "";
-      return json({ month, totals: summarise(inRange(`${month}-01`, `${month}-31`)) });
+      return json({ month, totals: summarise(inMonth(month)) });
     }
     if (request.path === "/v1/money/spend-by-category") {
       const month = request.query.get("month") ?? "";
-      const items = spendByCategory(inRange(`${month}-01`, `${month}-31`), categories);
+      const items = spendByCategory(inMonth(month), categories);
       return json({ month, currency: USER.currency, items });
     }
     if (request.path === "/v1/insights") {
       const month = monthOf(request.query.get("date") ?? "");
-      return json(monthInsights(month, inRange(`${month}-01`, `${month}-31`)));
+      return json(monthInsights(month, inMonth(month)));
     }
     if (request.path === "/v1/transactions" && request.method === "GET") {
       const all = inRange(request.query.get("from") ?? "", request.query.get("to") ?? "");
@@ -175,5 +178,5 @@ export function createFakeMoney(
     throw new Error(`Unexpected ${request.method} ${request.path}`);
   };
 
-  return { answer, saved };
+  return { answer, saved, budgets: budgets.saved };
 }

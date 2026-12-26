@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { RefreshControl, SectionList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
+import { ChoiceGroup } from "@/components/choice-group";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
@@ -10,31 +12,36 @@ import { useMe, useToday } from "@/features/today/use-today";
 import { addMonths, formatMonth, monthOf } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
-import { TransactionForm } from "./transaction-form";
+import { BudgetAlert } from "./budget-alert";
+import { BudgetsView } from "./budgets-view";
 import { MonthCharts } from "./month-charts";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
+import { TransactionForm } from "./transaction-form";
 import { TransactionRow } from "./transaction-row";
+import type { Transaction } from "./types";
 import { useDeleteTransaction, useTransactionsWithWaitingSaves } from "./use-transaction-writes";
-import {
-  useCategoriesById,
-  useMoneyDays,
-  useMonthSummary,
-  useMonthTransactions,
-  useSpendByCategory,
-  type Transaction,
-} from "./use-money";
+import { moneyKeys, useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
 
 const DELETE_FAILED = "Could not delete the transaction. Please try again.";
 const LOAD_FAILED = "Could not load this month's money. Pull down to try again.";
 
+const VIEW_CHOICES = [
+  { value: "transactions", label: "Transactions" },
+  { value: "budgets", label: "Budgets" },
+] as const;
+type MoneyView = (typeof VIEW_CHOICES)[number]["value"];
+
 /**
- * A month's totals and transactions, by day, this month first; the arrows step through others.
+ * A month's totals, this month first; the arrows step through others. Below them, one view at a
+ * time: the transactions by day, or the budgets.
  */
 export function MoneyScreen() {
   const colors = useColors();
+  const queryClient = useQueryClient();
   const me = useMe();
   const today = useToday();
+  const [view, setView] = useState<MoneyView>("transactions");
   const [isAdding, setIsAdding] = useState(false);
   const [editing, setEditing] = useState<Transaction | undefined>();
   // Months from this one rather than a month, so the screen moves on by itself with the calendar.
@@ -42,8 +49,6 @@ export function MoneyScreen() {
   const month = today ? addMonths(monthOf(today), monthOffset) : undefined;
   const isThisMonth = monthOffset === 0;
   const summary = useMonthSummary(month);
-  const spending = useSpendByCategory(month);
-  const days = useMoneyDays(month);
   const deleteTransaction = useDeleteTransaction();
   const transactions = useMonthTransactions(month);
   const categories = useCategoriesById();
@@ -53,7 +58,8 @@ export function MoneyScreen() {
   );
   const shown = useTransactionsWithWaitingSaves(month, loaded);
   const items = shown ?? [];
-  const sections = groupByDay(items).map((day) => ({
+  const isListShown = view === "transactions";
+  const sections = groupByDay(isListShown ? items : []).map((day) => ({
     title: today ? dayHeading(day.date, today) : day.date,
     net: formatDayNet(day.transactions),
     data: day.transactions,
@@ -61,18 +67,24 @@ export function MoneyScreen() {
   const error = summary.error ?? transactions.error ?? categories.error;
   const isRefreshing = summary.isRefetching || transactions.isRefetching;
 
-  const showMonth = (offset: number) => {
+  const closeForms = () => {
     setIsAdding(false);
     setEditing(undefined);
+  };
+
+  const showMonth = (offset: number) => {
+    closeForms();
     setMonthOffset(offset);
   };
 
+  const showView = (chosen: MoneyView) => {
+    closeForms();
+    setView(chosen);
+  };
+
   const refresh = () => {
-    void summary.refetch();
-    void transactions.refetch();
-    void categories.refetch();
-    void spending.refetch();
-    void days.refetch();
+    void queryClient.invalidateQueries({ queryKey: moneyKeys.all });
+    void queryClient.invalidateQueries({ queryKey: moneyKeys.categories });
   };
 
   return (
@@ -109,7 +121,7 @@ export function MoneyScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
         onEndReached={() => {
-          if (transactions.hasNextPage && !transactions.isFetchingNextPage) {
+          if (isListShown && transactions.hasNextPage && !transactions.isFetchingNextPage) {
             void transactions.fetchNextPage();
           }
         }}
@@ -148,6 +160,18 @@ export function MoneyScreen() {
               <Notice message={requestErrorMessage(deleteTransaction.error, DELETE_FAILED)} />
             ) : null}
             {summary.data ? <MoneySummary totals={summary.data} isRunning={isThisMonth} /> : null}
+            {month ? (
+              <BudgetAlert
+                month={month}
+                onShowBudgets={() => {
+                  showView("budgets");
+                }}
+              />
+            ) : null}
+            <ChoiceGroup label="Show" choices={VIEW_CHOICES} value={view} onChange={showView} />
+            {month && me.data && view === "budgets" ? (
+              <BudgetsView month={month} currency={me.data.currency} />
+            ) : null}
             {today && me.data && editing ? (
               <TransactionForm
                 // A new form per transaction, so its fields start from that transaction.
@@ -172,7 +196,7 @@ export function MoneyScreen() {
                 }}
               />
             ) : null}
-            {isThisMonth && today && me.data && !isAdding && !editing ? (
+            {isListShown && isThisMonth && today && me.data && !isAdding && !editing ? (
               <Button
                 label="Add transaction"
                 onPress={() => {
@@ -180,11 +204,11 @@ export function MoneyScreen() {
                 }}
               />
             ) : null}
-            {month && today ? <MonthCharts month={month} today={today} /> : null}
+            {isListShown && month && today ? <MonthCharts month={month} today={today} /> : null}
           </View>
         }
         ListEmptyComponent={
-          error && !transactions.data ? undefined : (
+          !isListShown || (error && !transactions.data) ? undefined : (
             <Text style={{ color: colors.inkMuted }}>
               {shown ? "No transactions this month yet." : "Loading…"}
             </Text>
@@ -192,7 +216,7 @@ export function MoneyScreen() {
         }
         ListFooterComponent={
           <View style={styles.footer}>
-            {transactions.isFetchingNextPage ? (
+            {isListShown && transactions.isFetchingNextPage ? (
               <Text style={{ color: colors.inkMuted }}>Loading more…</Text>
             ) : null}
           </View>

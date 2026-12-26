@@ -7,7 +7,7 @@ import {
 } from "@/components/entry-actions";
 import { formatMoney } from "@/lib/money";
 import { MIN_TOUCH_SIZE, RADIUS, SPACING, useColors } from "@/lib/theme";
-import type { Category, Transaction } from "./use-money";
+import type { Category, Transaction } from "./types";
 
 const UNCATEGORISED = "Uncategorised";
 

@@ -11,6 +11,7 @@ interface ChoiceGroupProps<Value extends string> {
   choices: readonly Choice<Value>[];
   value: Value;
   onChange: (value: Value) => void;
+  error?: string | undefined;
 }
 
 /** One choice from a few, as buttons in a row; screen readers hear radio buttons. */
@@ -19,6 +20,7 @@ export function ChoiceGroup<Value extends string>({
   choices,
   value,
   onChange,
+  error,
 }: Readonly<ChoiceGroupProps<Value>>) {
   const colors = useColors();
   return (
@@ -49,6 +51,7 @@ export function ChoiceGroup<Value extends string>({
           );
         })}
       </View>
+      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
     </View>
   );
 }
@@ -64,4 +67,5 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS,
     borderWidth: 1,
   },
+  error: { fontSize: 14 },
 });

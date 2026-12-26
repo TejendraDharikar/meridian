@@ -1,11 +1,8 @@
-import type { components } from "@meridian/contract";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { dataOrThrow } from "@/lib/api-result";
 import { monthRange, type CalendarMonth } from "@/lib/dates";
 import { useServices } from "@/lib/services";
-
-export type Transaction = components["schemas"]["Transaction"];
-export type Category = components["schemas"]["Category"];
+import type { Category } from "./types";
 
 /** Transactions per page; more load as the list nears its end. */
 const TRANSACTION_PAGE_SIZE = 50;
@@ -23,6 +20,7 @@ export const moneyKeys = {
   spending: (month: CalendarMonth | undefined) => ["money", "spending", month] as const,
   /** Kept with money, so that a new transaction refreshes them too. */
   days: (month: CalendarMonth | undefined) => ["money", "days", month] as const,
+  budgets: (month: CalendarMonth | undefined) => ["money", "budgets", month] as const,
   categories: ["categories"] as const,
 };
 
