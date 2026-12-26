@@ -6,6 +6,7 @@ import {
   describeDay,
   formatShortDate,
   monthOf,
+  monthsBetween,
   monthRange,
   todayInTimeZone,
   formatClockTime,
@@ -63,6 +64,17 @@ describe("describeDay", () => {
 describe("formatFullDate", () => {
   it("always shows the year", () => {
     expect(formatFullDate("2026-11-28")).toBe("28 Nov 2026");
+  });
+});
+
+describe("monthsBetween", () => {
+  it.each([
+    ["2026-12", "2026-12", 0],
+    ["2026-12", "2026-10", -2],
+    ["2026-12", "2027-01", 1],
+    ["2026-01", "2024-12", -13],
+  ])("from %s to %s is %i", (from, to, expected) => {
+    expect(monthsBetween(from, to)).toBe(expected);
   });
 });
 

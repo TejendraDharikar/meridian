@@ -26,6 +26,8 @@ interface PairedBarChartProps {
   formatValue: (value: number) => string;
   /** Shorter form for the axis. */
   formatTick: (value: number) => string;
+  /** Shown until a pair is touched, e.g. "Touch a week to see its amounts". */
+  touchHint: string;
 }
 
 /**
@@ -38,6 +40,7 @@ export function PairedBarChart({
   pairs,
   formatValue,
   formatTick,
+  touchHint,
 }: Readonly<PairedBarChartProps>) {
   const colors = useColors();
   const [touchedIndex, setTouchedIndex] = useState<number | null>(null);
@@ -68,7 +71,7 @@ export function PairedBarChart({
         ))}
       </View>
       <Text style={{ color: touched ? colors.ink : colors.inkMuted }}>
-        {touched ? describe(touched) : "Touch a week to see its amounts"}
+        {touched ? describe(touched) : touchHint}
       </Text>
       <BarPlot
         testID={`${title} plot`}

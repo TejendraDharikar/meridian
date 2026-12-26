@@ -9,3 +9,6 @@ export type BudgetProgress = Schemas["BudgetProgress"];
 export type BudgetStatus = Schemas["BudgetStatus"];
 export type RecurringTransaction = Schemas["RecurringTransaction"];
 export type RecurrenceFrequency = Schemas["RecurrenceFrequency"];
+export type MonthTotals = Schemas["MonthTotals"];
+export type MoneyTrend = Schemas["MoneyTrend"];
+export type TrendLength = Schemas["TrendLength"];

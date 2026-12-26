@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import { formatMoney } from "@/lib/money";
 import { RADIUS, SPACING, useColors } from "@/lib/theme";
+import { savingsRatePercent } from "./trend-summary";
 import type { CurrencyTotals } from "./types";
 
 function signedMoney(amountMinor: number, currency: string): string {
@@ -16,13 +17,6 @@ function Figure({ label, value }: Readonly<{ label: string; value: string }>) {
       <Text style={[styles.value, { color: colors.ink }]}>{value}</Text>
     </View>
   );
-}
-
-const PERCENT = 100;
-
-/** Copied from the website's trend-summary.ts: the share of income kept, or null without income. */
-function savingsRatePercent({ incomeMinor, netMinor }: CurrencyTotals): number | null {
-  return incomeMinor <= 0 ? null : Math.round((netMinor / incomeMinor) * PERCENT);
 }
 
 function SavedShare({

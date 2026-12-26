@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { dataOrThrow } from "@/lib/api-result";
 import { monthRange, type CalendarMonth } from "@/lib/dates";
 import { useServices } from "@/lib/services";
-import type { Category } from "./types";
+import type { Category, TrendLength } from "./types";
 
 /** Transactions per page; more load as the list nears its end. */
 const TRANSACTION_PAGE_SIZE = 50;
@@ -21,6 +21,7 @@ export const moneyKeys = {
   /** Kept with money, so that a new transaction refreshes them too. */
   days: (month: CalendarMonth | undefined) => ["money", "days", month] as const,
   budgets: (month: CalendarMonth | undefined) => ["money", "budgets", month] as const,
+  trend: (month: CalendarMonth, months: TrendLength) => ["money", "trend", month, months] as const,
   categories: ["categories"] as const,
 };
 
@@ -67,6 +68,16 @@ export function useMoneyDays(month: CalendarMonth | undefined) {
       });
       return dataOrThrow(answer);
     },
+  });
+}
+
+/** Income and spending month by month, over the months ending with this one. */
+export function useMoneyTrend(month: CalendarMonth, months: TrendLength) {
+  const { api } = useServices();
+  return useQuery({
+    queryKey: moneyKeys.trend(month, months),
+    queryFn: async () =>
+      dataOrThrow(await api.GET("/v1/money/trend", { params: { query: { month, months } } })),
   });
 }
 

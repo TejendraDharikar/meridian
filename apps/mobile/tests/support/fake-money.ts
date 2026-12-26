@@ -1,6 +1,6 @@
 import type { components } from "@meridian/contract";
 import type { RecurringTransaction } from "@/features/money/types";
-import { addDays, monthOf, monthRange } from "@/lib/dates";
+import { addDays, addMonths, monthOf, monthRange } from "@/lib/dates";
 import { problem, USER } from "./api-data";
 import { createFakeBudgets } from "./fake-budgets";
 import { createFakeRecurring } from "./fake-recurring";
@@ -10,6 +10,7 @@ import { makeInsights, NOTHING } from "./insights-data";
 type Budget = components["schemas"]["Budget"];
 type Transaction = components["schemas"]["Transaction"];
 type Category = components["schemas"]["Category"];
+type MoneyTrend = components["schemas"]["MoneyTrend"];
 type CurrencyTotals = components["schemas"]["CurrencyTotals"];
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -45,6 +46,36 @@ function spendByCategory(transactions: readonly Transaction[], categories: reado
     categoryName: categories.find(({ id }) => id === categoryId)?.name ?? null,
     amountMinor,
   }));
+}
+
+/** The months ending with `lastMonth`, each with its own totals, as the API's trend answers. */
+function trendOf(
+  lastMonth: string,
+  length: number,
+  transactionsOf: (month: string) => readonly Transaction[],
+  categories: readonly Category[],
+): MoneyTrend {
+  const months = Array.from({ length }, (_, index) => addMonths(lastMonth, index - length + 1));
+  const all = months.flatMap(transactionsOf);
+  const totalsOf = (transactions: readonly Transaction[]) =>
+    summarise(transactions).find(({ currency }) => currency === USER.currency) ?? {
+      currency: USER.currency,
+      incomeMinor: 0,
+      expenseMinor: 0,
+      netMinor: 0,
+    };
+  const totals = totalsOf(all);
+  return {
+    currency: USER.currency,
+    months: months.map((month) => {
+      const { incomeMinor, expenseMinor, netMinor } = totalsOf(transactionsOf(month));
+      return { month, incomeMinor, expenseMinor, netMinor };
+    }),
+    totals,
+    averageIncomeMinor: Math.round(totals.incomeMinor / length),
+    averageExpenseMinor: Math.round(totals.expenseMinor / length),
+    topCategories: spendByCategory(all, categories),
+  };
 }
 
 /** A month of insights with only its money filled in, one bucket per day like the API's. */
@@ -158,6 +189,11 @@ export function createFakeMoney(
       const month = request.query.get("month") ?? "";
       const items = spendByCategory(inMonth(month), categories);
       return json({ month, currency: USER.currency, items });
+    }
+    if (request.path === "/v1/money/trend") {
+      const month = request.query.get("month") ?? "";
+      const length = Number(request.query.get("months"));
+      return json(trendOf(month, length, inMonth, categories));
     }
     if (request.path === "/v1/insights") {
       const month = monthOf(request.query.get("date") ?? "");

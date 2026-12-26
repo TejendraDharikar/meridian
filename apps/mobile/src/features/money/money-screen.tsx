@@ -9,7 +9,7 @@ import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
 import { useMe, useToday } from "@/features/today/use-today";
-import { addMonths, formatMonth, monthOf } from "@/lib/dates";
+import { addMonths, formatMonth, monthOf, monthsBetween, type CalendarMonth } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { BudgetAlert } from "./budget-alert";
@@ -21,6 +21,7 @@ import { RecurringView } from "./recurring-view";
 import { repeatsTag } from "./recurrence-labels";
 import { TransactionForm } from "./transaction-form";
 import { TransactionRow } from "./transaction-row";
+import { TrendsView } from "./trends-view";
 import type { Transaction } from "./types";
 import { useDeleteTransaction, useTransactionsWithWaitingSaves } from "./use-transaction-writes";
 import { moneyKeys, useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
@@ -37,12 +38,13 @@ const VIEW_CHOICES = [
   { value: "transactions", label: "Transactions" },
   { value: "budgets", label: "Budgets" },
   { value: "repeating", label: "Repeating" },
+  { value: "trends", label: "Trends" },
 ] as const;
 type MoneyView = (typeof VIEW_CHOICES)[number]["value"];
 
 /**
  * A month's totals, this month first; the arrows step through others. Below them, one view at a
- * time: the transactions by day, the budgets, or what repeats.
+ * time: the transactions by day, the budgets, what repeats, or the months compared.
  */
 export function MoneyScreen() {
   const colors = useColors();
@@ -96,6 +98,11 @@ export function MoneyScreen() {
   const repeatsTagOf = ({ recurringTransactionId }: Transaction) => {
     const rule = rules.data?.find(({ id }) => id === recurringTransactionId);
     return rule && repeatsTag(rule.frequency);
+  };
+
+  const showTransactionsOf = (chosen: CalendarMonth) => {
+    if (today) showMonth(monthsBetween(monthOf(today), chosen));
+    setView("transactions");
   };
 
   const refresh = () => {
@@ -193,6 +200,13 @@ export function MoneyScreen() {
             ) : null}
             {today && me.data && view === "repeating" ? (
               <RecurringView currency={me.data.currency} today={today} />
+            ) : null}
+            {month && view === "trends" ? (
+              <TrendsView
+                month={month}
+                isMonthInProgress={isThisMonth}
+                onSelectMonth={showTransactionsOf}
+              />
             ) : null}
             {today && me.data && editing ? (
               <TransactionForm

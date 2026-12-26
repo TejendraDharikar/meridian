@@ -6,6 +6,7 @@ const ISO_DATE_LOCALE = "en-CA";
 const DISPLAY_LOCALE = "en-GB";
 const MS_PER_DAY = 86_400_000;
 const MINUTES_PER_HOUR = 60;
+const MONTHS_PER_YEAR = 12;
 
 /** Today's date where the user lives, which may differ from the phone's own time zone. */
 export function todayInTimeZone(timeZone: string, now: Date = new Date()): CalendarDate {
@@ -57,6 +58,14 @@ export function addMonths(month: CalendarMonth, months: number): CalendarMonth {
   const value = toUtcDate(`${month}-01`);
   value.setUTCMonth(value.getUTCMonth() + months);
   return value.toISOString().slice(0, 7);
+}
+
+/** Whole months from `from` to `to`; negative when `to` is earlier. */
+export function monthsBetween(from: CalendarMonth, to: CalendarMonth): number {
+  const start = toUtcDate(`${from}-01`);
+  const end = toUtcDate(`${to}-01`);
+  const years = end.getUTCFullYear() - start.getUTCFullYear();
+  return years * MONTHS_PER_YEAR + end.getUTCMonth() - start.getUTCMonth();
 }
 
 /** First and last day of a month, for date-range queries. */

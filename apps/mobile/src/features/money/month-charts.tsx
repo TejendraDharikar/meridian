@@ -67,6 +67,7 @@ function WeeklyMoney({ month, today }: Readonly<MonthChartsProps>) {
         pairs={weeklyMoneyPairs(data.buckets, today)}
         formatValue={(amount) => formatMoney(amount, data.currency)}
         formatTick={(amount) => formatCompactAmount(amount, data.currency)}
+        touchHint="Touch a week to see its amounts"
       />
     </Card>
   );
