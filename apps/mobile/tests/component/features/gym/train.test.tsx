@@ -2,7 +2,7 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { GymScreen } from "@/features/gym/gym-screen";
 import { addDays, todayInTimeZone } from "@/lib/dates";
-import { DEVICE_DRAFT_KEY } from "@/lib/device-draft";
+import { WORKOUT_DRAFT_KEY } from "@/lib/device-record";
 import { answerAlerts } from "@tests/support/alerts";
 import { problem, USER } from "@tests/support/api-data";
 import { createFakeDeviceStorage } from "@tests/support/device-storage";
@@ -87,7 +87,7 @@ describe("Gym: training", () => {
       }),
     ]);
     await waitFor(() => {
-      expect(deviceStorage.items.has(DEVICE_DRAFT_KEY)).toBe(false);
+      expect(deviceStorage.items.has(WORKOUT_DRAFT_KEY)).toBe(false);
     });
     expect(await screen.findByRole("button", { name: "Edit Push day, Today" })).toBeOnTheScreen();
   });
@@ -137,12 +137,12 @@ describe("Gym: training", () => {
     const { user, deviceStorage, savedData } = await startPushDay();
     await user.press(tick(1));
     await waitFor(() => {
-      expect(deviceStorage.items.has(DEVICE_DRAFT_KEY)).toBe(true);
+      expect(deviceStorage.items.has(WORKOUT_DRAFT_KEY)).toBe(true);
     });
 
     await act(() => savedData.forget());
 
-    expect(deviceStorage.items.has(DEVICE_DRAFT_KEY)).toBe(false);
+    expect(deviceStorage.items.has(WORKOUT_DRAFT_KEY)).toBe(false);
   });
 
   it("asks before discarding", async () => {
@@ -242,5 +242,34 @@ describe("Gym: history", () => {
     await user.press(await screen.findByRole("button", { name: "Delete Push day, Yesterday" }));
 
     expect(await screen.findByText(/^No workouts yet/)).toBeOnTheScreen();
+  });
+});
+
+describe("Gym: rest alarm", () => {
+  const RING = "rest:end";
+
+  it("rings at the end of the rest, and is cancelled when the rest is skipped", async () => {
+    const { user, reminders, alarms } = await startPushDay();
+    await act(() => {
+      reminders.change({ rest: true });
+    });
+    await user.press(tick(1));
+
+    await waitFor(() => {
+      expect(alarms.scheduled.get(RING)).toMatchObject({ title: "Rest over", isUrgent: true });
+    });
+    await user.press(button("Skip rest"));
+
+    await waitFor(() => {
+      expect(alarms.scheduled.has(RING)).toBe(false);
+    });
+  });
+
+  it("sets none while the reminder is off", async () => {
+    const { user, alarms } = await startPushDay();
+    await user.press(tick(1));
+    await screen.findByRole("button", { name: "Skip rest" });
+
+    expect(alarms.scheduled.size).toBe(0);
   });
 });

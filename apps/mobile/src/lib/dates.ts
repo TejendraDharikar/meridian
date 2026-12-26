@@ -117,3 +117,19 @@ export function describeDay(date: CalendarDate, today: CalendarDate): string {
   if (date === addDays(today, 1)) return "Tomorrow";
   return formatShortDate(date);
 }
+
+/** The moment the phone's own clock shows `time` (`HH:MM`) on that day. */
+export function phoneTimeOn(date: CalendarDate, time: string): Date {
+  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  return new Date(year, month - 1, day, hours, minutes);
+}
+
+const NOON_HOUR = 12;
+
+/** "20:05" → "8:05 pm". */
+export function formatClockTime(time: string): string {
+  const [hours = 0, minutes = 0] = time.split(":").map(Number);
+  const half = hours < NOON_HOUR ? "am" : "pm";
+  return `${String(hours % NOON_HOUR || NOON_HOUR)}:${String(minutes).padStart(2, "0")} ${half}`;
+}

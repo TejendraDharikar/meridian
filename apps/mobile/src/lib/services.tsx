@@ -1,6 +1,7 @@
 import { createContext, use, type ReactNode } from "react";
+import type { Reminders } from "@/features/reminders/reminders";
 import type { ApiClient } from "./api-client";
-import type { DeviceDraft } from "./device-draft";
+import type { DeviceRecord } from "./device-record";
 import type { SavedData } from "./saved-data";
 import type { SessionKeeper } from "./session";
 
@@ -8,7 +9,8 @@ export interface Services {
   api: ApiClient;
   session: SessionKeeper;
   savedData: SavedData;
-  workoutDraft: DeviceDraft;
+  workoutDraft: DeviceRecord;
+  reminders: Reminders;
 }
 
 const ServicesContext = createContext<Services | undefined>(undefined);

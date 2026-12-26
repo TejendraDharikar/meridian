@@ -4,13 +4,16 @@ import { render } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
+import { noteLogging } from "@/features/reminders/note-logging";
+import { createReminders } from "@/features/reminders/reminders";
 import { createApiClient } from "@/lib/api-client";
-import { createDeviceDraft } from "@/lib/device-draft";
+import { createDeviceRecord, REMINDERS_KEY, WORKOUT_DRAFT_KEY } from "@/lib/device-record";
 import { createSavedData } from "@/lib/saved-data";
 import { ServicesProvider } from "@/lib/services";
 import { createSessionKeeper, type Session } from "@/lib/session";
 import { createFakeDeviceStorage, type FakeDeviceStorage } from "./device-storage";
 import { TEST_WEB_URL } from "./env";
+import { createFakeAlarms } from "./fake-alarms";
 import { createFakeFetch, type SentRequest } from "./fake-fetch";
 import { createFakeSecureStorage } from "./session";
 
@@ -32,6 +35,8 @@ interface TestAppOptions {
    * earlier render to "restart" the app on its saved data. Left out, nothing is saved.
    */
   deviceStorage?: FakeDeviceStorage;
+  /** The phone's alarms; pass those of an earlier render to keep what it set. */
+  alarms?: ReturnType<typeof createFakeAlarms>;
   /** The contract hash the saved data is versioned by. */
   contractHash?: string;
 }
@@ -44,6 +49,7 @@ export async function createTestApp({
   answer,
   session,
   deviceStorage: givenStorage,
+  alarms: givenAlarms,
   contractHash = TEST_CONTRACT_HASH,
 }: TestAppOptions) {
   // No garbage collection: its 5-minute timers would keep Jest running after the tests.
@@ -57,8 +63,16 @@ export async function createTestApp({
   const keeper = createSessionKeeper(createFakeSecureStorage().storage);
   if (session) await keeper.save(session);
   const deviceStorage = givenStorage ?? createFakeDeviceStorage();
-  const workoutDraft = createDeviceDraft(deviceStorage.storage);
-  const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash, workoutDraft);
+  const workoutDraft = createDeviceRecord(deviceStorage.storage, WORKOUT_DRAFT_KEY);
+  const alarms = givenAlarms ?? createFakeAlarms();
+  const reminders = createReminders(
+    createDeviceRecord(deviceStorage.storage, REMINDERS_KEY),
+    alarms,
+  );
+  await reminders.load();
+  const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash, () =>
+    Promise.all([workoutDraft.write(null), reminders.forget()]),
+  );
   const { fetch, sent } = createFakeFetch(answer);
   const api = createApiClient({
     webUrl: TEST_WEB_URL,
@@ -67,9 +81,10 @@ export async function createTestApp({
     fetch,
   });
   registerOfflineWrites(api, queryClient);
+  noteLogging(queryClient, reminders);
   function Providers({ children }: Readonly<{ children: ReactNode }>) {
     const screens = (
-      <ServicesProvider services={{ api, session: keeper, savedData, workoutDraft }}>
+      <ServicesProvider services={{ api, session: keeper, savedData, workoutDraft, reminders }}>
         {children}
       </ServicesProvider>
     );
@@ -89,7 +104,17 @@ export async function createTestApp({
       </SafeAreaProvider>
     );
   }
-  return { Providers, sent, session: keeper, queryClient, savedData, workoutDraft, deviceStorage };
+  return {
+    Providers,
+    sent,
+    session: keeper,
+    queryClient,
+    savedData,
+    workoutDraft,
+    reminders,
+    alarms,
+    deviceStorage,
+  };
 }
 
 /** Renders a screen with the app's providers, a fake network and fake secure storage. */

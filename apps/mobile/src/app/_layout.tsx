@@ -10,7 +10,7 @@ import { followReducedMotion } from "@/lib/reduced-motion";
 import { ServicesProvider } from "@/lib/services";
 
 /**
- * Loads the stored session once, then shows the screens it allows. The query cache is saved on
+ * Loads the stored session and reminder settings once, then shows the screens it allows. The query cache is saved on
  * the phone and restored here, so screens open without a connection (ADR 0028).
  */
 export default function RootLayout() {
@@ -21,20 +21,17 @@ export default function RootLayout() {
     return createQueryClient();
   });
   const [services] = useState(() => createAppServices(queryClient));
-  const { session } = services;
-  const [hasLoadedSession, setHasLoadedSession] = useState(false);
+  const { session, reminders } = services;
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
-    void session
-      .load()
-      .catch(() => undefined)
-      .finally(() => {
-        setHasLoadedSession(true);
-      });
-  }, [session]);
+    void Promise.allSettled([session.load(), reminders.load()]).then(() => {
+      setHasLoaded(true);
+    });
+  }, [session, reminders]);
 
-  // Brief: one secure storage read. Showing login first would flash it for signed-in people.
-  if (!hasLoadedSession) return null;
+  // Brief: two small reads from the phone. Showing login first would flash it for signed-in people.
+  if (!hasLoaded) return null;
 
   return (
     <SafeAreaProvider>

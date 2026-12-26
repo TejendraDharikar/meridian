@@ -3,9 +3,12 @@ import type { QueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { z } from "zod";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
+import { noteLogging } from "@/features/reminders/note-logging";
+import { createReminders } from "@/features/reminders/reminders";
+import { createPhoneAlarms } from "./alarms";
 import { createApiClient } from "./api-client";
 import { appConfig } from "./config";
-import { createDeviceDraft } from "./device-draft";
+import { createDeviceRecord, REMINDERS_KEY, WORKOUT_DRAFT_KEY } from "./device-record";
 import { createSavedData } from "./saved-data";
 import type { Services } from "./services";
 import { createSessionKeeper } from "./session";
@@ -25,8 +28,14 @@ function apiContractHash(): string {
  */
 export function createAppServices(queryClient: QueryClient): Services {
   const session = createSessionKeeper();
-  const workoutDraft = createDeviceDraft(AsyncStorage);
-  const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), workoutDraft);
+  const workoutDraft = createDeviceRecord(AsyncStorage, WORKOUT_DRAFT_KEY);
+  const reminders = createReminders(
+    createDeviceRecord(AsyncStorage, REMINDERS_KEY),
+    createPhoneAlarms(),
+  );
+  const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), () =>
+    Promise.all([workoutDraft.write(null), reminders.forget()]),
+  );
   const api = createApiClient({
     webUrl: appConfig.webUrl,
     session,
@@ -36,5 +45,6 @@ export function createAppServices(queryClient: QueryClient): Services {
   });
   // Before the saved data is restored, so waiting saves in it know how to send themselves.
   registerOfflineWrites(api, queryClient);
-  return { api, session, savedData, workoutDraft };
+  noteLogging(queryClient, reminders);
+  return { api, session, savedData, workoutDraft, reminders };
 }

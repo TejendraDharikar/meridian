@@ -15,6 +15,7 @@ const LIGHT = {
   chartSecondary: "#e76f51",
   planUpcoming: "#3d5a80",
   planDone: "#8d99ae",
+  switchKnob: "#ffffff",
   highlight: "#ffb627",
   onHighlight: "#0d1b2a",
 };
@@ -33,6 +34,7 @@ const DARK: typeof LIGHT = {
   chartSecondary: "#e46a43",
   planUpcoming: "#9dbbe0",
   planDone: "#8d99ae",
+  switchKnob: "#ffffff",
   highlight: "#ffb627",
   onHighlight: "#0d1b2a",
 };

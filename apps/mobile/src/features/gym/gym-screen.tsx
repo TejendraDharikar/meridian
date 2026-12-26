@@ -13,6 +13,7 @@ import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
+import { useRestAlarm } from "@/features/reminders/use-reminders";
 import { useToday } from "@/features/today/use-today";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
@@ -43,6 +44,7 @@ export function GymScreen() {
   const trend = useGymTrend(WEEKS_FOR_STREAK);
   const invalidateGym = useInvalidateGym();
   const { draft, save, change } = useWorkoutDraft();
+  useRestAlarm(draft === undefined ? undefined : (draft?.restEndsAt ?? null));
   const [view, setView] = useState<GymView>("train");
   const scrollView = useRef<ScrollViewInstance>(null);
   const draftId = draft?.id;

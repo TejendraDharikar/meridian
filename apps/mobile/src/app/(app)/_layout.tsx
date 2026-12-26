@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router/tabs";
 import { type ColorValue, StyleSheet, Text } from "react-native";
+import { ReminderSync } from "@/features/reminders/reminder-sync";
 import { useColors } from "@/lib/theme";
 
 /** The most a tab's label grows with the phone's text size; beyond it five labels are cut off. */
@@ -17,26 +18,29 @@ function TabLabel({ children, color }: Readonly<{ children: string; color: Color
   );
 }
 
-/** The signed-in screens, one tab each. Text-only tabs: five short labels need no icon set. */
+/** The signed-in screens, one tab each, and the reminders that follow them. Text-only tabs: five short labels need no icon set. */
 export default function SignedInLayout() {
   const colors = useColors();
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarIconStyle: styles.noIcon,
-        tabBarLabel: TabLabel,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.inkMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Today" }} />
-      <Tabs.Screen name="gym" options={{ title: "Gym" }} />
-      <Tabs.Screen name="money" options={{ title: "Money" }} />
-      <Tabs.Screen name="metrics" options={{ title: "Metrics" }} />
-      <Tabs.Screen name="more" options={{ title: "More" }} />
-    </Tabs>
+    <>
+      <ReminderSync />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarIconStyle: styles.noIcon,
+          tabBarLabel: TabLabel,
+          tabBarActiveTintColor: colors.accent,
+          tabBarInactiveTintColor: colors.inkMuted,
+          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        }}
+      >
+        <Tabs.Screen name="index" options={{ title: "Today" }} />
+        <Tabs.Screen name="gym" options={{ title: "Gym" }} />
+        <Tabs.Screen name="money" options={{ title: "Money" }} />
+        <Tabs.Screen name="metrics" options={{ title: "Metrics" }} />
+        <Tabs.Screen name="more" options={{ title: "More" }} />
+      </Tabs>
+    </>
   );
 }
 
