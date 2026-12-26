@@ -11,15 +11,17 @@ export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 /** The category choice for "none". */
 export const NO_CATEGORY = "";
 
+export const noteField = z
+  .string()
+  .trim()
+  .max(MAX_NOTE_LENGTH, `Use at most ${String(MAX_NOTE_LENGTH)} characters`);
+
 export function createTransactionFormSchema(currency: string) {
   return z.object({
     type: z.enum(TRANSACTION_TYPES),
     amount: amountField(currency),
     categoryId: z.string(),
-    note: z
-      .string()
-      .trim()
-      .max(MAX_NOTE_LENGTH, `Use at most ${String(MAX_NOTE_LENGTH)} characters`),
+    note: noteField,
   });
 }
 

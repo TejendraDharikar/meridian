@@ -18,7 +18,9 @@ const money = (text: string) => text.replaceAll(" ", " ");
 const MOMO_ROW = money("Food, expense, NPR 450.00, momo");
 const TAXI_ROW = money("Uncategorised, expense, NPR 300.00");
 
-const isWrite = (request: SentRequest) => request.method === "POST" || request.method === "DELETE";
+/** The transaction saves, not the request that records due repeats. */
+const isWrite = ({ method, path }: SentRequest) =>
+  method !== "GET" && path.startsWith("/v1/transactions");
 
 function momo() {
   return makeTransaction({ date: TODAY, categoryId: FOOD.id, note: "momo", amountMinor: 45_000 });

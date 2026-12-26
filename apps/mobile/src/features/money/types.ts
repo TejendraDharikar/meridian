@@ -7,3 +7,5 @@ export type Category = Schemas["Category"];
 export type CurrencyTotals = Schemas["CurrencyTotals"];
 export type BudgetProgress = Schemas["BudgetProgress"];
 export type BudgetStatus = Schemas["BudgetStatus"];
+export type RecurringTransaction = Schemas["RecurringTransaction"];
+export type RecurrenceFrequency = Schemas["RecurrenceFrequency"];

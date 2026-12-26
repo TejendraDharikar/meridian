@@ -1,7 +1,9 @@
 import type { components } from "@meridian/contract";
+import type { RecurringTransaction } from "@/features/money/types";
 import { addDays, monthOf, monthRange } from "@/lib/dates";
 import { problem, USER } from "./api-data";
 import { createFakeBudgets } from "./fake-budgets";
+import { createFakeRecurring } from "./fake-recurring";
 import { json, readFields, type SentRequest } from "./fake-fetch";
 import { makeInsights, NOTHING } from "./insights-data";
 
@@ -108,6 +110,9 @@ interface FakeMoneyOptions {
   transactions?: Transaction[];
   categories?: Category[];
   budgets?: Budget[];
+  rules?: RecurringTransaction[];
+  /** What the server records for the rules the next time it is asked. */
+  dueRepeats?: Transaction[];
 }
 
 /**
@@ -115,7 +120,13 @@ interface FakeMoneyOptions {
  * return undefined to let the server answer.
  */
 export function createFakeMoney(
-  { transactions = [], categories = [], budgets: initialBudgets = [] }: FakeMoneyOptions,
+  {
+    transactions = [],
+    categories = [],
+    budgets: initialBudgets = [],
+    rules = [],
+    dueRepeats = [],
+  }: FakeMoneyOptions,
   override: (request: SentRequest) => Response | Promise<Response> | undefined = () => undefined,
 ) {
   const saved = new Map(transactions.map((transaction) => [transaction.id, transaction]));
@@ -127,9 +138,15 @@ export function createFakeMoney(
 
   const inMonth = (month: string) => inRange(`${month}-01`, `${month}-31`);
   const budgets = createFakeBudgets(initialBudgets, categories, inMonth);
+  const due = [...dueRepeats];
+  const recurring = createFakeRecurring(rules, () => {
+    const recorded = due.splice(0);
+    for (const transaction of recorded) saved.set(transaction.id, transaction);
+    return recorded.length;
+  });
 
   const answer = (request: SentRequest): Response | Promise<Response> => {
-    const answered = override(request) ?? budgets.answer(request);
+    const answered = override(request) ?? budgets.answer(request) ?? recurring.answer(request);
     if (answered) return answered;
     if (request.path === "/v1/me") return json(USER);
     if (request.path === "/v1/categories") return json({ items: categories, nextCursor: null });
@@ -178,5 +195,5 @@ export function createFakeMoney(
     throw new Error(`Unexpected ${request.method} ${request.path}`);
   };
 
-  return { answer, saved, budgets: budgets.saved };
+  return { answer, saved, budgets: budgets.saved, rules: recurring.saved };
 }

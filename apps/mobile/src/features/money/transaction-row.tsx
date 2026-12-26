@@ -14,6 +14,8 @@ const UNCATEGORISED = "Uncategorised";
 interface TransactionRowProps extends EntryActions {
   transaction: Transaction;
   category: Category | undefined;
+  /** E.g. "Repeats monthly", for one that a repeating payment recorded. */
+  tag?: string | undefined;
 }
 
 /**
@@ -23,6 +25,7 @@ interface TransactionRowProps extends EntryActions {
 export function TransactionRow({
   transaction,
   category,
+  tag,
   ...actions
 }: Readonly<TransactionRowProps>) {
   const colors = useColors();
@@ -31,7 +34,7 @@ export function TransactionRow({
   const name = category?.name ?? UNCATEGORISED;
   const kind = isIncome ? "income" : "expense";
   const sign = isIncome ? "+" : "−";
-  const label = [name, kind, amount, transaction.note].filter(Boolean).join(", ");
+  const label = [name, kind, amount, transaction.note, tag].filter(Boolean).join(", ");
 
   const heading = transaction.note ?? name;
   const confirmTitle = `Delete this ${sign}${amount} ${kind}?`;
@@ -61,6 +64,7 @@ export function TransactionRow({
             {transaction.note}
           </Text>
         ) : null}
+        {tag ? <Text style={[styles.tag, { color: colors.inkMuted }]}>{tag}</Text> : null}
       </View>
       <Text style={[styles.amount, { color: isIncome ? colors.accent : colors.ink }]}>
         {sign}
@@ -82,6 +86,7 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, gap: SPACING.xs },
   name: { fontSize: 16 },
+  tag: { fontSize: 13, fontWeight: "600" },
   amount: { fontSize: 16, fontWeight: "600" },
   pressed: { opacity: 0.7 },
 });

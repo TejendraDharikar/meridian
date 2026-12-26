@@ -17,11 +17,18 @@ import { BudgetsView } from "./budgets-view";
 import { MonthCharts } from "./month-charts";
 import { MoneySummary } from "./money-summary";
 import { dayHeading, formatDayNet, groupByDay } from "./transaction-days";
+import { RecurringView } from "./recurring-view";
+import { repeatsTag } from "./recurrence-labels";
 import { TransactionForm } from "./transaction-form";
 import { TransactionRow } from "./transaction-row";
 import type { Transaction } from "./types";
 import { useDeleteTransaction, useTransactionsWithWaitingSaves } from "./use-transaction-writes";
 import { moneyKeys, useCategoriesById, useMonthSummary, useMonthTransactions } from "./use-money";
+import {
+  useApplyDueRepeats,
+  useApplyDueRepeatsOnOpen,
+  useRecurringTransactions,
+} from "./use-recurring";
 
 const DELETE_FAILED = "Could not delete the transaction. Please try again.";
 const LOAD_FAILED = "Could not load this month's money. Pull down to try again.";
@@ -29,12 +36,13 @@ const LOAD_FAILED = "Could not load this month's money. Pull down to try again."
 const VIEW_CHOICES = [
   { value: "transactions", label: "Transactions" },
   { value: "budgets", label: "Budgets" },
+  { value: "repeating", label: "Repeating" },
 ] as const;
 type MoneyView = (typeof VIEW_CHOICES)[number]["value"];
 
 /**
  * A month's totals, this month first; the arrows step through others. Below them, one view at a
- * time: the transactions by day, or the budgets.
+ * time: the transactions by day, the budgets, or what repeats.
  */
 export function MoneyScreen() {
   const colors = useColors();
@@ -52,6 +60,9 @@ export function MoneyScreen() {
   const deleteTransaction = useDeleteTransaction();
   const transactions = useMonthTransactions(month);
   const categories = useCategoriesById();
+  const rules = useRecurringTransactions();
+  const applyDueRepeats = useApplyDueRepeats();
+  useApplyDueRepeatsOnOpen(today);
   const loaded = useMemo(
     () => transactions.data?.pages.flatMap((page) => page.items),
     [transactions.data],
@@ -82,9 +93,16 @@ export function MoneyScreen() {
     setView(chosen);
   };
 
+  const repeatsTagOf = ({ recurringTransactionId }: Transaction) => {
+    const rule = rules.data?.find(({ id }) => id === recurringTransactionId);
+    return rule && repeatsTag(rule.frequency);
+  };
+
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: moneyKeys.all });
     void queryClient.invalidateQueries({ queryKey: moneyKeys.categories });
+    // Refreshes the rules too, once it has recorded what is due.
+    applyDueRepeats.mutate();
   };
 
   return (
@@ -97,6 +115,7 @@ export function MoneyScreen() {
           <TransactionRow
             transaction={item}
             category={item.categoryId ? categories.data?.get(item.categoryId) : undefined}
+            tag={repeatsTagOf(item)}
             onEdit={() => {
               setIsAdding(false);
               setEditing(item);
@@ -171,6 +190,9 @@ export function MoneyScreen() {
             <ChoiceGroup label="Show" choices={VIEW_CHOICES} value={view} onChange={showView} />
             {month && me.data && view === "budgets" ? (
               <BudgetsView month={month} currency={me.data.currency} />
+            ) : null}
+            {today && me.data && view === "repeating" ? (
+              <RecurringView currency={me.data.currency} today={today} />
             ) : null}
             {today && me.data && editing ? (
               <TransactionForm

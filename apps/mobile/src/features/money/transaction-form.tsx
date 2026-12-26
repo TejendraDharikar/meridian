@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
-import { ChoiceGroup, type Choice } from "@/components/choice-group";
+import { ChoiceGroup } from "@/components/choice-group";
 import { Notice } from "@/components/notice";
 import { TextField } from "@/components/text-field";
 import type { CalendarDate } from "@/lib/dates";
@@ -12,6 +12,7 @@ import { getBodyFieldErrors, requestErrorMessage } from "@/lib/problem";
 import { SPACING } from "@/lib/theme";
 import { BudgetOverageWarning } from "./budget-overage-warning";
 import type { DraftExpense } from "./budget-warning";
+import { categoryChoices, TYPE_CHOICES } from "./category-choices";
 import {
   createTransactionFormSchema,
   NO_CATEGORY,
@@ -25,11 +26,6 @@ import { useAddTransaction, useEditTransaction } from "./use-transaction-writes"
 const ADD_FAILED = "Could not add the transaction. Please try again.";
 const EDIT_FAILED = "Could not save the transaction. Please try again.";
 
-const TYPE_CHOICES: readonly Choice<TransactionType>[] = [
-  { value: "EXPENSE", label: "Expense" },
-  { value: "INCOME", label: "Income" },
-];
-
 interface TransactionFormProps {
   /** The day a new transaction is for: today where the user lives. */
   date: CalendarDate;
@@ -39,13 +35,6 @@ interface TransactionFormProps {
   transaction?: Transaction;
   categories: readonly Category[];
   onClose: () => void;
-}
-
-function categoryChoices(categories: readonly Category[], type: TransactionType) {
-  const matching = categories
-    .filter((category) => category.kind === type)
-    .map((category) => ({ value: category.id, label: category.name }));
-  return [{ value: NO_CATEGORY, label: "None" }, ...matching];
 }
 
 /** The changes for an edit: an emptied category or note is removed, so it is sent as null. */
