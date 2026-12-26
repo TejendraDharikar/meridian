@@ -37,9 +37,27 @@
   --color-chart-income: #008c99;
   --color-chart-spent: #e76f51;
 
+  /*
+   * Each area's own colour, for text, icons and tints. All are at least 4.5:1 on the surface, on the
+   * background and on their own 14% tint, in both themes (checked in area-colors.test.ts).
+   */
+  --color-area-today: #0b6a73;
+  --color-area-gym: #ad3f08;
+  --color-area-money: #17703a;
+  --color-area-insights: #6a3fc4;
+  --color-area-plans: #1f5cb8;
+  --color-area-projects: #ad2a70;
+  --color-area-metrics: #7d5200;
+  /* The colour of the area an element belongs to: set by the nearest `data-area` (below). */
+  --color-area: var(--color-area-today);
+
   /* Timeline motion: bars grow from their start, rows rise in. Used with motion-safe: only. */
   --animate-bar-grow: bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-rise-in: rise-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Ticking something off: the box springs while a ring spreads out from it. */
+  --animate-tick: tick 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* The soft light in the corner of a hero card, blooming once as the card arrives. */
+  --animate-bloom: bloom 1200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-pop-in: pop-in 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   /*
    * List rows: a short fade-and-rise when a row appears (added, or swapped into edit mode), and a
@@ -117,6 +135,24 @@
     }
   }
 
+  @keyframes tick {
+    from {
+      transform: scale(0.6);
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent) 50%, transparent);
+    }
+    to {
+      transform: scale(1);
+      box-shadow: 0 0 0 12px transparent;
+    }
+  }
+
+  @keyframes bloom {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+  }
+
   @keyframes pop-in {
     from {
       transform: scale(0.4);
@@ -149,9 +185,80 @@
     --color-warning: #ffc46b;
     --color-plan-upcoming: #9dbbe0;
     --color-plan-upcoming-soft: #c3d6ee;
+    --color-area-today: #5fe0d2;
+    --color-area-gym: #ffa268;
+    --color-area-money: #74dc92;
+    --color-area-insights: #bba6ff;
+    --color-area-plans: #8fbcff;
+    --color-area-projects: #ff9ccb;
+    --color-area-metrics: #ffce6b;
     --color-chart-income: #1aa596;
     --color-chart-spent: #e46a43;
   }
+}
+
+/* `data-area` gives an element and everything in it that area's colour, through `*-area` utilities. */
+@layer base {
+  [data-area="today"] {
+    --color-area: var(--color-area-today);
+  }
+  [data-area="gym"] {
+    --color-area: var(--color-area-gym);
+  }
+  [data-area="money"] {
+    --color-area: var(--color-area-money);
+  }
+  [data-area="insights"] {
+    --color-area: var(--color-area-insights);
+  }
+  [data-area="plans"] {
+    --color-area: var(--color-area-plans);
+  }
+  [data-area="projects"] {
+    --color-area: var(--color-area-projects);
+  }
+  [data-area="metrics"] {
+    --color-area: var(--color-area-metrics);
+  }
+}
+
+/*
+ * The main menu's highlight. CSS anchor positioning places it on the current link, so it slides
+ * there when the link changes, at every width and without measuring anything in JavaScript.
+ * Browsers without it tint the current link itself instead.
+ */
+@utility nav-current {
+  anchor-name: --current-screen;
+  @supports not (anchor-name: --current-screen) {
+    background-color: color-mix(in oklab, var(--color-area) 14%, transparent);
+  }
+}
+@utility nav-highlight {
+  display: none;
+  @supports (anchor-name: --current-screen) {
+    display: block;
+    position: absolute;
+    position-anchor: --current-screen;
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+    background-color: color-mix(in oklab, var(--color-area) 14%, transparent);
+    transition:
+      top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      width 380ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 380ms ease-out;
+  }
+}
+
+/*
+ * Today's hero card. White text is 8:1 or more along the gradient, and at 90% still 4.5:1 or more
+ * on a stat tile over the brightest part of the glow.
+ */
+@utility bg-hero-today {
+  background-color: var(--color-hero);
+  background-image: linear-gradient(130deg, var(--color-hero) 10%, #0b4a55 65%, #0a565f);
 }
 
 /*
