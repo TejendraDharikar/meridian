@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { MetricEntry } from "@/features/metrics/types";
 import type { BudgetProgress, RecurringTransaction } from "@/features/money/types";
 import type { Plan } from "@/features/plans/types";
-import {
-  budgetsOver,
-  metricsNotLoggedToday,
-  plansNeedingAttention,
-  repeatsDue,
-} from "@/features/today/attention";
+import { budgetsOver, plansNeedingAttention, repeatsDue } from "@/features/today/attention";
 
 const TODAY = "2026-12-05";
 
@@ -60,17 +54,6 @@ function budget(id: string, status: BudgetProgress["status"]): BudgetProgress {
   };
 }
 
-function entry(date: string): MetricEntry {
-  return {
-    id: date,
-    metricId: "metric",
-    date,
-    value: 1,
-    createdAt: "2026-11-01T00:00:00.000Z",
-    updatedAt: "2026-11-01T00:00:00.000Z",
-  };
-}
-
 describe("plansNeedingAttention", () => {
   it("keeps overdue plans and those ending within two days, soonest end first", () => {
     const plans = [
@@ -103,17 +86,5 @@ describe("repeatsDue and budgetsOver", () => {
 
     expect(repeatsDue(rules, TODAY).map((item) => item.id)).toEqual(["due", "late"]);
     expect(budgetsOver(budgets).map((item) => item.id)).toEqual(["over"]);
-  });
-});
-
-describe("metricsNotLoggedToday", () => {
-  it("lists the metrics with no value for today", () => {
-    const entries = new Map([
-      ["sleep", [entry("2026-12-04"), entry(TODAY)]],
-      ["weight", [entry("2026-12-04")]],
-      ["water", []],
-    ]);
-
-    expect(metricsNotLoggedToday(entries, TODAY)).toEqual(["weight", "water"]);
   });
 });

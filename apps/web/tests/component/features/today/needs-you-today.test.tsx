@@ -54,17 +54,23 @@ const TRANSPORT_OVER: BudgetProgress = {
 function useAttentionData() {
   const sleep = makeMetric({ name: "Sleep", unit: "hours" });
   const weight = makeMetric({ name: "Weight", unit: "kg" });
+  const waist = makeMetric({ name: "Waist", unit: "cm" });
   const puts: { path: string; body: unknown }[] = [];
   server.use(
     http.get(apiUrl("/v1/metrics"), () =>
-      HttpResponse.json({ items: [sleep, weight], nextCursor: null }),
+      HttpResponse.json({ items: [sleep, weight, waist], nextCursor: null }),
     ),
     http.get(apiUrl("/v1/metrics/:metricId/entries"), ({ params }) =>
       HttpResponse.json({
         items:
-          params.metricId === sleep.id
-            ? [makeEntry({ metricId: sleep.id, date: TODAY, value: 7 })]
-            : [makeEntry({ metricId: weight.id, date: "2026-12-04", value: 70 })],
+          params.metricId === waist.id
+            ? [makeEntry({ metricId: waist.id, date: "2026-11-20", value: 84 })]
+            : params.metricId === sleep.id
+              ? [makeEntry({ metricId: sleep.id, date: TODAY, value: 7 })]
+              : [
+                  // A week ago, which is when weight is asked for again.
+                  makeEntry({ metricId: weight.id, date: "2026-11-28", value: 70 }),
+                ],
         nextCursor: null,
       }),
     ),
@@ -107,9 +113,10 @@ describe("Needs you today", () => {
 
     const card = await screen.findByRole("region", { name: "Needs you today" });
     const rows = within(card).getAllByRole("listitem").map(plainText);
-    // Sleep is logged today, so only Weight asks for a value.
+    // Sleep is logged today and Waist is measured monthly, so only Weight asks for a value.
     expect(within(card).getByLabelText("Today's Weight")).toBeInTheDocument();
     expect(within(card).queryByLabelText("Today's Sleep")).not.toBeInTheDocument();
+    expect(within(card).queryByLabelText("Today's Waist")).not.toBeInTheDocument();
     expect(rows.slice(1)).toEqual([
       "Read 4 books · 4 days overdue",
       "Ship v1 · 1 day left",

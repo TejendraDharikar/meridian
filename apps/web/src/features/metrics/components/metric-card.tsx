@@ -7,6 +7,7 @@ import { LinesSkeleton } from "@/components/ui/skeleton";
 import { type CalendarDate, formatShortDate } from "@/lib/calendar-date";
 import { CARD_LIFT_CLASSES, CARD_TILT_DEGREES, tiltTowardsPointer } from "@/lib/tilt";
 import { currentStreak, describeGoal, describeStreak, hasGoal, meetsGoal } from "../goals";
+import { isLoggedDaily } from "../log-cadence";
 import { describeChange, getLatestEntries } from "../metric-values";
 import { MetricValue } from "./metric-value";
 import { QuickLogForm } from "./quick-log-form";
@@ -54,7 +55,9 @@ function GoalSummary({
   entries,
   today,
 }: Readonly<{ metric: Metric; entries: readonly MetricEntry[] | undefined; today: CalendarDate }>) {
-  const streak = entries ? describeStreak(currentStreak(entries, today, metric)) : null;
+  // Days in a row only mean something for a metric that is logged every day.
+  const streak =
+    entries && isLoggedDaily(metric) ? describeStreak(currentStreak(entries, today, metric)) : null;
   const parts = [describeGoal(metric, metric.unit), streak].filter((part) => part !== null);
   if (parts.length === 0) return null;
   return <p className="text-sm font-medium text-ink/75">{parts.join(" · ")}</p>;

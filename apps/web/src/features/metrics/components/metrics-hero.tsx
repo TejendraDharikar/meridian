@@ -16,7 +16,8 @@ interface SelectedTrend {
 interface MetricsHeroProps {
   today: CalendarDate;
   metricCount: number;
-  loggedTodayCount: number;
+  /** Out of the metrics worth logging today: weight, for one, is only asked for weekly. */
+  loggedToday: { done: number; total: number };
   selected: SelectedTrend | undefined;
   range: TrendRange;
   onRangeChange: (range: TrendRange) => void;
@@ -47,9 +48,10 @@ function RangePicker({
   );
 }
 
-function summaryFor(metricCount: number, loggedTodayCount: number): string {
+function summaryFor(metricCount: number, { done, total }: MetricsHeroProps["loggedToday"]): string {
   if (metricCount === 0) return "Track sleep, weight, water or anything you can count";
-  return `${String(loggedTodayCount)} of ${String(metricCount)} logged today`;
+  if (total === 0) return "Nothing to log today";
+  return `${String(done)} of ${String(total)} logged today`;
 }
 
 /** The headline number for the selected metric, and how it moved since the entry before. */
@@ -76,7 +78,7 @@ function LatestValue({
 
 /** The dark card at the top of Metrics: today's progress and the selected metric's trend. */
 export function MetricsHero(props: MetricsHeroProps) {
-  const { today, metricCount, loggedTodayCount, selected, range, onRangeChange } = props;
+  const { today, metricCount, loggedToday, selected, range, onRangeChange } = props;
   const firstDay = firstDayOfRange(today, range);
 
   return (
@@ -84,7 +86,7 @@ export function MetricsHero(props: MetricsHeroProps) {
       <div className="relative flex flex-col gap-5">
         <div>
           <h1 className="font-display text-3xl font-bold">Metrics</h1>
-          <p className="text-sm text-white/85">{summaryFor(metricCount, loggedTodayCount)}</p>
+          <p className="text-sm text-white/85">{summaryFor(metricCount, loggedToday)}</p>
         </div>
         {selected ? (
           <>

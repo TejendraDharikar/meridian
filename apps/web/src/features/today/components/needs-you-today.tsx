@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Area } from "@/components/screens";
 import { useMetrics, useRecentEntries } from "@/features/metrics/api/use-metrics";
+import { isDueOn } from "@/features/metrics/log-cadence";
 import { QuickLogForm } from "@/features/metrics/components/quick-log-form";
 import { useBudgets } from "@/features/money/api/use-money";
 import { useRecurringTransactions } from "@/features/money/api/use-recurring";
@@ -12,12 +13,7 @@ import { usePlans } from "@/features/plans/api/use-plans";
 import { describeTiming } from "@/features/plans/plan-timing";
 import { type CalendarDate, formatShortDate, monthOf } from "@/lib/calendar-date";
 import { formatMoney } from "@/lib/money";
-import {
-  budgetsOver,
-  metricsNotLoggedToday,
-  plansNeedingAttention,
-  repeatsDue,
-} from "../attention";
+import { budgetsOver, plansNeedingAttention, repeatsDue } from "../attention";
 
 const LINK_CLASSES =
   "font-semibold text-area underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -50,17 +46,12 @@ function useAttentionSources(today: CalendarDate) {
     plans.isPending ||
     rules.isPending ||
     budgets.isPending;
-  const entriesByMetricId = new Map(
-    metricList.flatMap((metric, index) => {
-      const page = entries[index]?.data;
-      return page ? [[metric.id, page.items] as const] : [];
-    }),
-  );
   return {
     isLoading,
-    metrics: metricsNotLoggedToday(entriesByMetricId, today).flatMap((id) =>
-      metricList.filter((metric) => metric.id === id),
-    ),
+    metrics: metricList.filter((metric, index) => {
+      const page = entries[index]?.data;
+      return page !== undefined && isDueOn({ metric, entries: page.items }, today);
+    }),
     plans: plansNeedingAttention(plans.data?.pages.flatMap((page) => page.items) ?? [], today),
     repeats: repeatsDue(rules.data?.items ?? [], today),
     budgets: budgetsOver(budgets.data?.items ?? []),

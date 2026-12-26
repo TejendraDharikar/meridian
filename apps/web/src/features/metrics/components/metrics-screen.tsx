@@ -5,19 +5,16 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { LoadError } from "@/components/ui/load-error";
 import { useCurrentUser } from "@/features/auth/api/use-current-user";
-import { type CalendarDate, todayInTimeZone } from "@/lib/calendar-date";
+import { todayInTimeZone } from "@/lib/calendar-date";
 import { useMetrics, useRecentEntries } from "../api/use-metrics";
 import { DEFAULT_TREND_RANGE, type TrendRange } from "../trend-chart";
-import type { Metric, MetricEntry } from "../types";
+import { countLogged } from "../log-cadence";
+import type { Metric } from "../types";
 import { MetricCard } from "./metric-card";
 import { MetricForm } from "./metric-form";
 import { MetricLibrary } from "./metric-library";
 import { MetricHistory } from "./metric-history";
 import { MetricsHero } from "./metrics-hero";
-
-function countLoggedOn(day: CalendarDate, entryLists: readonly (MetricEntry[] | undefined)[]) {
-  return entryLists.filter((entries) => entries?.some((entry) => entry.date === day)).length;
-}
 
 function NewMetricCard({
   onSaved,
@@ -77,7 +74,10 @@ export function MetricsScreen() {
       <MetricsHero
         today={today}
         metricCount={metrics.length}
-        loggedTodayCount={countLoggedOn(today, entryLists)}
+        loggedToday={countLogged(
+          metrics.map((metric, index) => ({ metric, entries: entryLists[index] ?? [] })),
+          today,
+        )}
         selected={
           selected && selectedEntries ? { metric: selected, entries: selectedEntries } : undefined
         }

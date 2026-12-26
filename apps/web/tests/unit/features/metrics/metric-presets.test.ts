@@ -14,8 +14,8 @@ describe("availablePresetGroups", () => {
       makeMetric({ name: "Sleep" }),
     ]);
 
-    expect(groups.map((group) => group.name)).toEqual(["Body", "Health", "Mind"]);
-    expect(groups[1]?.presets.map((preset) => preset.name)).toEqual([
+    expect(groups.map((group) => group.name)).toEqual(["Body", "Measurements", "Health", "Mind"]);
+    expect(groups[2]?.presets.map((preset) => preset.name)).toEqual([
       "Water",
       "Calories",
       "Protein",

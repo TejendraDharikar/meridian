@@ -1,5 +1,4 @@
 import { type CalendarDate, daysBetween } from "@/lib/calendar-date";
-import type { MetricEntry } from "@/features/metrics/types";
 import type { BudgetProgress, RecurringTransaction } from "@/features/money/types";
 import type { Plan } from "@/features/plans/types";
 
@@ -30,14 +29,4 @@ export function repeatsDue(
 
 export function budgetsOver(budgets: readonly BudgetProgress[]): BudgetProgress[] {
   return budgets.filter((budget) => budget.status === "OVER");
-}
-
-/** The ids of metrics with no value for today, given each metric's recent entries. */
-export function metricsNotLoggedToday(
-  entriesByMetricId: ReadonlyMap<string, readonly MetricEntry[]>,
-  today: CalendarDate,
-): string[] {
-  return [...entriesByMetricId]
-    .filter(([, entries]) => !entries.some((entry) => entry.date === today))
-    .map(([metricId]) => metricId);
 }
