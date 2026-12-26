@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { createApiClient } from "@/lib/api-client";
+import { createDeviceDraft } from "@/lib/device-draft";
 import { createSavedData } from "@/lib/saved-data";
 import { ServicesProvider } from "@/lib/services";
 import { createSessionKeeper, type Session } from "@/lib/session";
@@ -55,7 +56,8 @@ export async function createTestApp({
   const keeper = createSessionKeeper(createFakeSecureStorage().storage);
   if (session) await keeper.save(session);
   const deviceStorage = givenStorage ?? createFakeDeviceStorage();
-  const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash);
+  const workoutDraft = createDeviceDraft(deviceStorage.storage);
+  const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash, workoutDraft);
   const { fetch, sent } = createFakeFetch(answer);
   const api = createApiClient({
     webUrl: TEST_WEB_URL,
@@ -66,7 +68,9 @@ export async function createTestApp({
   registerOfflineWrites(api, queryClient);
   function Providers({ children }: Readonly<{ children: ReactNode }>) {
     const screens = (
-      <ServicesProvider services={{ api, session: keeper, savedData }}>{children}</ServicesProvider>
+      <ServicesProvider services={{ api, session: keeper, savedData, workoutDraft }}>
+        {children}
+      </ServicesProvider>
     );
     return (
       <SafeAreaProvider initialMetrics={TEST_SAFE_AREA}>
@@ -84,7 +88,7 @@ export async function createTestApp({
       </SafeAreaProvider>
     );
   }
-  return { Providers, sent, session: keeper, queryClient, savedData, deviceStorage };
+  return { Providers, sent, session: keeper, queryClient, savedData, workoutDraft, deviceStorage };
 }
 
 /** Renders a screen with the app's providers, a fake network and fake secure storage. */

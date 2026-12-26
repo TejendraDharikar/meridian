@@ -26,7 +26,7 @@ export function formatMinutes(totalMinutes: number): string {
   return `${String(hours)}h ${String(minutes)}m`;
 }
 
-// The month helpers below are copies from apps/web/src/lib/calendar-date.ts. A day has no time
+// The helpers below are copies from apps/web/src/lib/calendar-date.ts. A day has no time
 // zone, so arithmetic happens at UTC midnight, which never shifts the day.
 
 /** A calendar month as `YYYY-MM`, matching the API's CalendarMonth. */
@@ -71,6 +71,32 @@ export function formatShortDate(date: CalendarDate): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+  }).format(toUtcDate(date));
+}
+
+/** Whole days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  return Math.round((toUtcDate(to).getTime() - toUtcDate(from).getTime()) / MS_PER_DAY);
+}
+
+/** For chart labels, e.g. "Nov", or "Jan 27" for January so a year change is visible. */
+export function formatShortMonth(month: CalendarMonth): string {
+  const isJanuary = month.endsWith("-01");
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    month: "short",
+    ...(isJanuary ? { year: "2-digit" } : {}),
+  }).format(toUtcDate(`${month}-01`));
+}
+
+/** For compact ranges, e.g. "8 Nov" or "8 Nov 2027" when the year differs from `currentYear`. */
+export function formatDayMonth(date: CalendarDate, currentYear?: string): string {
+  const sameYear = currentYear === undefined || date.startsWith(currentYear);
+  return new Intl.DateTimeFormat(DISPLAY_LOCALE, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
   }).format(toUtcDate(date));
 }
 

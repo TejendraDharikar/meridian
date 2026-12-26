@@ -6,6 +6,7 @@ import { AppStack } from "@/components/app-stack";
 import { createAppServices } from "@/lib/app-services";
 import { followAppFocus, followDeviceConnection } from "@/lib/connection";
 import { createQueryClient } from "@/lib/query-client";
+import { followReducedMotion } from "@/lib/reduced-motion";
 import { ServicesProvider } from "@/lib/services";
 
 /**
@@ -16,6 +17,7 @@ export default function RootLayout() {
   const [queryClient] = useState(() => {
     followDeviceConnection();
     followAppFocus();
+    followReducedMotion();
     return createQueryClient();
   });
   const [services] = useState(() => createAppServices(queryClient));

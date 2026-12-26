@@ -1,5 +1,6 @@
 import { createContext, use, type ReactNode } from "react";
 import type { ApiClient } from "./api-client";
+import type { DeviceDraft } from "./device-draft";
 import type { SavedData } from "./saved-data";
 import type { SessionKeeper } from "./session";
 
@@ -7,11 +8,12 @@ export interface Services {
   api: ApiClient;
   session: SessionKeeper;
   savedData: SavedData;
+  workoutDraft: DeviceDraft;
 }
 
 const ServicesContext = createContext<Services | undefined>(undefined);
 
-/** Gives screens the API client, session and saved data, so tests can pass fakes. */
+/** Gives screens the API client, session and data saved on the phone, so tests can pass fakes. */
 export function ServicesProvider({
   services,
   children,

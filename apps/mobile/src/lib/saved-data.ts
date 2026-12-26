@@ -11,6 +11,7 @@ import type {
   PersistQueryClientOptions,
 } from "@tanstack/react-query-persist-client";
 import { AppState } from "react-native";
+import type { DeviceDraft } from "./device-draft";
 import { isOfflineWrite } from "./offline-writes";
 
 /**
@@ -50,7 +51,7 @@ export interface SavedData {
    */
   afterRestore: () => void;
   /**
-   * Drops every cached query and the phone's saved copy, so the next person to sign in on this
+   * Drops every cached query, the phone's saved copy and the workout in progress, so the next person to sign in on this
    * phone sees none of it.
    */
   forget: () => Promise<void>;
@@ -87,11 +88,13 @@ function markRestoredDataOutOfDate(queryClient: QueryClient): void {
 /**
  * @param contractHash A hash of the API contract the app was built with. Data saved in an older
  *   shape is dropped instead of being shown to code that expects the new one.
+ * @param workoutDraft Kept apart from the cache, but forgotten with it.
  */
 export function createSavedData(
   queryClient: QueryClient,
   storage: DeviceStorage,
   contractHash: string,
+  workoutDraft: DeviceDraft,
 ): SavedData {
   const buster = `${String(SAVED_DATA_FORMAT)}:${contractHash}`;
   // True only while forget clears the cache.
@@ -145,6 +148,7 @@ export function createSavedData(
       } finally {
         isForgetting = false;
       }
+      await workoutDraft.write(null);
       await storage.removeItem(SAVED_DATA_KEY).catch(() => undefined);
     },
   };

@@ -53,3 +53,19 @@ export function formatMoney(amountMinor: number, currency: string): string {
   // A numeric string keeps full precision; Intl formats it without converting to a float.
   return new Intl.NumberFormat(FORMAT_LOCALE, { style: "currency", currency }).format(decimal);
 }
+
+const COMPACT_STEPS = [
+  { size: 1_000_000, suffix: "M" },
+  { size: 1000, suffix: "K" },
+] as const;
+const DECIMAL_BASE = 10;
+
+/**
+ * A round amount for a chart's axis, without its currency: 5000000 NPR → "50K". Written by hand,
+ * because Intl's compact notation needs a newer Android than the app supports.
+ */
+export function formatCompactAmount(amountMinor: number, currency: string): string {
+  const amount = amountMinor / DECIMAL_BASE ** minorUnitDigits(currency);
+  const step = COMPACT_STEPS.find(({ size }) => amount >= size);
+  return step ? `${String(amount / step.size)}${step.suffix}` : String(amount);
+}

@@ -11,6 +11,10 @@ const LIGHT = {
   onAccent: "#ffffff",
   danger: "#b42318",
   warning: "#7a3e00",
+  chartPrimary: "#008c99",
+  chartSecondary: "#e76f51",
+  highlight: "#ffb627",
+  onHighlight: "#0d1b2a",
 };
 
 const DARK: typeof LIGHT = {
@@ -23,6 +27,10 @@ const DARK: typeof LIGHT = {
   onAccent: "#062a2e",
   danger: "#ff8a80",
   warning: "#ffc46b",
+  chartPrimary: "#1aa596",
+  chartSecondary: "#e46a43",
+  highlight: "#ffb627",
+  onHighlight: "#0d1b2a",
 };
 
 export type Colors = typeof LIGHT;

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { createApiClient } from "./api-client";
 import { appConfig } from "./config";
+import { createDeviceDraft } from "./device-draft";
 import { createSavedData } from "./saved-data";
 import type { Services } from "./services";
 import { createSessionKeeper } from "./session";
@@ -24,7 +25,8 @@ function apiContractHash(): string {
  */
 export function createAppServices(queryClient: QueryClient): Services {
   const session = createSessionKeeper();
-  const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash());
+  const workoutDraft = createDeviceDraft(AsyncStorage);
+  const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), workoutDraft);
   const api = createApiClient({
     webUrl: appConfig.webUrl,
     session,
@@ -34,5 +36,5 @@ export function createAppServices(queryClient: QueryClient): Services {
   });
   // Before the saved data is restored, so waiting saves in it know how to send themselves.
   registerOfflineWrites(api, queryClient);
-  return { api, session, savedData };
+  return { api, session, savedData, workoutDraft };
 }

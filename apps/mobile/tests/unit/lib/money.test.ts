@@ -1,5 +1,6 @@
 // Copied from apps/web/tests/unit/lib/money.test.ts, with the module it tests.
 import {
+  formatCompactAmount,
   formatMoney,
   minorToDecimalString,
   minorUnitDigits,
@@ -59,5 +60,15 @@ describe("formatMoney", () => {
     expect(formatMoney(125_050, "NPR")).toBe("NPR\u00a01,250.50");
     expect(formatMoney(-2_000, "USD")).toBe("-$20.00");
     expect(formatMoney(Number.MAX_SAFE_INTEGER, "NPR")).toBe("NPR\u00a090,071,992,547,409.91");
+  });
+});
+
+describe("formatCompactAmount", () => {
+  it("shortens thousands and millions of the currency's main unit", () => {
+    expect(formatCompactAmount(0, "NPR")).toBe("0");
+    expect(formatCompactAmount(50_000, "NPR")).toBe("500");
+    expect(formatCompactAmount(150_000, "NPR")).toBe("1.5K");
+    expect(formatCompactAmount(200_000_000, "NPR")).toBe("2M");
+    expect(formatCompactAmount(5000, "JPY")).toBe("5K");
   });
 });
