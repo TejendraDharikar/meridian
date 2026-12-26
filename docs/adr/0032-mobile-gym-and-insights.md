@@ -38,6 +38,7 @@ comparisons, metric goals and streaks, chart scale) are copied and marked as cop
 - **Insights refreshes each time its tab opens,** since any other tab may have changed its totals.
 - **The rest timer vibrates only while the app is open.** An alert with the screen locked needs
   notifications, which come with push reminders.
+  _Changed by [ADR 0034](0034-reminders-set-on-the-phone.md): it can now ring then too._
 
 ## Consequences
 

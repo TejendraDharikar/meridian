@@ -82,6 +82,9 @@ Either way:
 
 ### Push notifications
 
+Not needed so far: the first reminders are set on the phone
+([ADR 0034](adr/0034-reminders-set-on-the-phone.md)). For anything only the server knows, the plan is:
+
 - Expo's push service, which forwards to Apple and Google.
 - A `PushDevice` table (user, token, platform, last seen) and a scheduled job that sends reminders.
   The reminders run on the API's schedule, like the nightly backup.
@@ -137,7 +140,10 @@ the website, where the stores allow it. Check the current rules for Nepal first.
    with Insights from a new More tab, where Log out is now too. Plans sit on a timeline and can be
    filtered by status; projects move between Pending, Ongoing and Done with buttons. Both can be read
    offline, but changing them needs a connection.
-10. Next: to be agreed with the owner.
+10. **Done:** Reminders ([ADR 0034](adr/0034-reminders-set-on-the-phone.md)), set on the phone and
+    turned on under More: a daily one when nothing was logged, plans that start or end, and the end
+    of a rest with the screen locked.
+11. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 
