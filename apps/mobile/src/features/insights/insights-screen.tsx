@@ -22,13 +22,18 @@ const PERIOD_CHOICES = [
   { value: "YEAR", label: "Year" },
 ] as const;
 
+interface InsightsScreenProps {
+  /** How many weeks ago to open on; 0 is this week. */
+  weeksAgo?: number;
+}
+
 /** Insights: a week, month or year across the whole app, next to the one before. */
-export function InsightsScreen() {
+export function InsightsScreen({ weeksAgo = 0 }: Readonly<InsightsScreenProps>) {
   const colors = useColors();
   const today = useToday();
   const [period, setPeriod] = useState<InsightPeriod>("WEEK");
   // Periods back from this one rather than a date, so the screen moves on with the calendar.
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useState(-weeksAgo);
   const start = today ? shiftPeriod(period, startOfPeriod(period, today), offset) : undefined;
   const insights = useInsights(period, start);
   const noun = PERIOD_NOUNS[period];

@@ -4,6 +4,7 @@ import { addDays, todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "@tests/support/api-data";
 import { createFakeDay } from "@tests/support/fake-day";
 import { json, type SentRequest } from "@tests/support/fake-fetch";
+import { makeInsights, NOTHING } from "@tests/support/insights-data";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
 
@@ -71,6 +72,7 @@ describe("TodayScreen", () => {
       answer: (request) => {
         if (request.path === "/v1/me") return json(USER);
         if (request.path === "/v1/metrics") return json({ items: [], nextCursor: null });
+        if (request.path === "/v1/insights") return json(makeInsights({ totals: NOTHING }));
         const title = request.query.get("date") === YESTERDAY ? "Yesterday's run" : "Read";
         return json({ items: [makeActivity({ title, minutes: 0 })], nextCursor: null });
       },
@@ -101,6 +103,7 @@ describe("TodayScreen", () => {
       session: makeSession(),
       answer: (request) => {
         if (request.path === "/v1/me") return json(USER);
+        if (request.path === "/v1/insights") return json(makeInsights({ totals: NOTHING }));
         if (request.method === "POST") return json(makeActivity({ date: tomorrow }), 201);
         return json({ items: [], nextCursor: null });
       },

@@ -4,6 +4,8 @@ import type { DeviceStorage } from "./saved-data";
 export const WORKOUT_DRAFT_KEY = "meridian.workout-draft";
 /** Which reminders are on (ADR 0034). */
 export const REMINDERS_KEY = "meridian.reminders";
+/** The week whose review was closed (ADR 0037). */
+export const CLOSED_REVIEW_KEY = "meridian.closed-review";
 
 /**
  * One small thing kept on the phone. Unlike the query cache it is written at once and does not

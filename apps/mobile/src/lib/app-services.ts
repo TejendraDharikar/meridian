@@ -8,7 +8,12 @@ import { createReminders } from "@/features/reminders/reminders";
 import { createPhoneAlarms } from "./alarms";
 import { createApiClient } from "./api-client";
 import { appConfig } from "./config";
-import { createDeviceRecord, REMINDERS_KEY, WORKOUT_DRAFT_KEY } from "./device-record";
+import {
+  CLOSED_REVIEW_KEY,
+  createDeviceRecord,
+  REMINDERS_KEY,
+  WORKOUT_DRAFT_KEY,
+} from "./device-record";
 import { createSavedData } from "./saved-data";
 import type { Services } from "./services";
 import { createSessionKeeper } from "./session";
@@ -29,12 +34,13 @@ function apiContractHash(): string {
 export function createAppServices(queryClient: QueryClient): Services {
   const session = createSessionKeeper();
   const workoutDraft = createDeviceRecord(AsyncStorage, WORKOUT_DRAFT_KEY);
+  const closedReview = createDeviceRecord(AsyncStorage, CLOSED_REVIEW_KEY);
   const reminders = createReminders(
     createDeviceRecord(AsyncStorage, REMINDERS_KEY),
     createPhoneAlarms(),
   );
   const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), () =>
-    Promise.all([workoutDraft.write(null), reminders.forget()]),
+    Promise.all([workoutDraft.write(null), closedReview.write(null), reminders.forget()]),
   );
   const api = createApiClient({
     webUrl: appConfig.webUrl,
@@ -46,5 +52,5 @@ export function createAppServices(queryClient: QueryClient): Services {
   // Before the saved data is restored, so waiting saves in it know how to send themselves.
   registerOfflineWrites(api, queryClient);
   noteLogging(queryClient, reminders);
-  return { api, session, savedData, workoutDraft, reminders };
+  return { api, session, savedData, workoutDraft, closedReview, reminders };
 }

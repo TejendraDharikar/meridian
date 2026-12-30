@@ -50,8 +50,8 @@ export interface SavedData {
    */
   afterRestore: () => void;
   /**
-   * Drops every cached query, the phone's saved copy, the workout in progress and the reminders, so
-   * the next person to sign in on this phone sees none of it.
+   * Drops every cached query, the phone's saved copy, the workout in progress, the closed weekly
+   * review and the reminders, so the next person to sign in on this phone sees none of it.
    */
   forget: () => Promise<void>;
 }

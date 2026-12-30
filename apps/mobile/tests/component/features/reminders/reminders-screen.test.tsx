@@ -7,6 +7,7 @@ import { makeActivity, USER } from "@tests/support/api-data";
 import { answerTimePicker } from "@tests/support/date-picker";
 import { createFakeAlarms } from "@tests/support/fake-alarms";
 import { json, type SentRequest } from "@tests/support/fake-fetch";
+import { makeInsights, NOTHING } from "@tests/support/insights-data";
 import { makePlan } from "@tests/support/plan-fixtures";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
@@ -17,6 +18,7 @@ const PLAN = makePlan({ startDate: addDays(TODAY, 5), endDate: addDays(TODAY, 20
 
 function answer({ path, method }: SentRequest) {
   if (path === "/v1/me") return json(USER);
+  if (path === "/v1/insights") return json(makeInsights({ totals: NOTHING }));
   if (path === "/v1/plans") return json({ items: [PLAN], nextCursor: null });
   if (method === "POST") return json(makeActivity({ title: "Run" }), 201);
   return json({ items: [], nextCursor: null });

@@ -7,7 +7,12 @@ import { registerOfflineWrites } from "@/features/offline/register-offline-write
 import { noteLogging } from "@/features/reminders/note-logging";
 import { createReminders } from "@/features/reminders/reminders";
 import { createApiClient } from "@/lib/api-client";
-import { createDeviceRecord, REMINDERS_KEY, WORKOUT_DRAFT_KEY } from "@/lib/device-record";
+import {
+  CLOSED_REVIEW_KEY,
+  createDeviceRecord,
+  REMINDERS_KEY,
+  WORKOUT_DRAFT_KEY,
+} from "@/lib/device-record";
 import { createSavedData } from "@/lib/saved-data";
 import { ServicesProvider } from "@/lib/services";
 import { createSessionKeeper, type Session } from "@/lib/session";
@@ -64,6 +69,7 @@ export async function createTestApp({
   if (session) await keeper.save(session);
   const deviceStorage = givenStorage ?? createFakeDeviceStorage();
   const workoutDraft = createDeviceRecord(deviceStorage.storage, WORKOUT_DRAFT_KEY);
+  const closedReview = createDeviceRecord(deviceStorage.storage, CLOSED_REVIEW_KEY);
   const alarms = givenAlarms ?? createFakeAlarms();
   const reminders = createReminders(
     createDeviceRecord(deviceStorage.storage, REMINDERS_KEY),
@@ -71,7 +77,7 @@ export async function createTestApp({
   );
   await reminders.load();
   const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash, () =>
-    Promise.all([workoutDraft.write(null), reminders.forget()]),
+    Promise.all([workoutDraft.write(null), closedReview.write(null), reminders.forget()]),
   );
   const { fetch, sent } = createFakeFetch(answer);
   const api = createApiClient({
@@ -84,7 +90,9 @@ export async function createTestApp({
   noteLogging(queryClient, reminders);
   function Providers({ children }: Readonly<{ children: ReactNode }>) {
     const screens = (
-      <ServicesProvider services={{ api, session: keeper, savedData, workoutDraft, reminders }}>
+      <ServicesProvider
+        services={{ api, session: keeper, savedData, workoutDraft, closedReview, reminders }}
+      >
         {children}
       </ServicesProvider>
     );
@@ -111,6 +119,7 @@ export async function createTestApp({
     queryClient,
     savedData,
     workoutDraft,
+    closedReview,
     reminders,
     alarms,
     deviceStorage,

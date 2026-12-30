@@ -10,6 +10,7 @@ export interface Services {
   session: SessionKeeper;
   savedData: SavedData;
   workoutDraft: DeviceRecord;
+  closedReview: DeviceRecord;
   reminders: Reminders;
 }
 

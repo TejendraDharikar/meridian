@@ -8,6 +8,7 @@ import { makeActivity, makeCategory, makeTransaction, USER } from "@tests/suppor
 import { createFakeDeviceStorage } from "@tests/support/device-storage";
 import { json, type SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney } from "@tests/support/fake-money";
+import { makeInsights, NOTHING } from "@tests/support/insights-data";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
 import { waitForListUpdates, waitInAct } from "@tests/support/wait";
@@ -18,6 +19,7 @@ const SAVE_WAIT_MS = 1500;
 function api(request: SentRequest) {
   if (request.path === "/v1/me") return json(USER);
   if (request.path === "/v1/metrics") return json({ items: [], nextCursor: null });
+  if (request.path === "/v1/insights") return json(makeInsights({ totals: NOTHING }));
   return json({ items: [makeActivity({ title: "Run", minutes: 30 })], nextCursor: null });
 }
 

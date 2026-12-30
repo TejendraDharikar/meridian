@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { Text } from "react-native";
 import { renderRouter } from "expo-router/testing-library";
 import { AppStack } from "@/components/app-stack";
@@ -7,7 +8,7 @@ import ResetPasswordRoute from "@/app/forgot-password/new-password";
 import ResetVerifyRoute from "@/app/forgot-password/verify";
 import LoginRoute from "@/app/login";
 import SignedInLayout from "@/app/(app)/_layout";
-import MoreLayout from "@/app/(app)/more/_layout";
+import MoreLayout, { unstable_settings as moreSettings } from "@/app/(app)/more/_layout";
 import MoreRoute from "@/app/(app)/more/index";
 import InsightsRoute from "@/app/(app)/more/insights";
 import PlansRoute from "@/app/(app)/more/plans";
@@ -40,9 +41,13 @@ function MetricsStub() {
 
 /**
  * Renders the app's signed-out routes and the session guard at `initialUrl`, with fake services.
- * Today is a stub: reaching it means the guard saw the new session.
+ * Today is a stub, unless a test brings its own: reaching it means the guard saw the new session.
  */
-export async function renderAuthRoutes(initialUrl: string, options: TestAppOptions) {
+export async function renderAuthRoutes(
+  initialUrl: string,
+  options: TestAppOptions,
+  Today: () => ReactElement = TodayStub,
+) {
   const { Providers, ...app } = await createTestApp(options);
   function RootLayout() {
     return (
@@ -55,11 +60,11 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
     {
       _layout: RootLayout,
       "(app)/_layout": SignedInLayout,
-      "(app)/index": TodayStub,
+      "(app)/index": Today,
       "(app)/gym": GymStub,
       "(app)/money": MoneyStub,
       "(app)/metrics": MetricsStub,
-      "(app)/more/_layout": MoreLayout,
+      "(app)/more/_layout": { default: MoreLayout, unstable_settings: moreSettings },
       "(app)/more/index": MoreRoute,
       "(app)/more/insights": InsightsRoute,
       "(app)/more/plans": PlansRoute,

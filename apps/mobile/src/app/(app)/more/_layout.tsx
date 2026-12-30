@@ -1,6 +1,9 @@
 import { Stack } from "expo-router";
 import { useColors } from "@/lib/theme";
 
+/** Puts More under a screen that is opened straight from another tab, so going back leads there. */
+export const unstable_settings = { anchor: "index" };
+
 /** More, and the screens opened from it, each with a header that leads back. */
 export default function MoreLayout() {
   const colors = useColors();
