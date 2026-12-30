@@ -10,21 +10,32 @@ type Schemas = components["schemas"];
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_LENGTH = 128;
 const MAX_DISPLAY_NAME_LENGTH = 80;
+export const CODE_LENGTH = 6;
 const CODE_PATTERN = /^\d{6}$/;
 
-const emailField = z.string().trim().pipe(z.email("Enter a valid email address"));
+export const emailField = z.string().trim().pipe(z.email("Enter a valid email address"));
+
+/** An existing password is only checked by the API, so older rules never lock anyone out. */
+export const currentPasswordField = z.string().min(1, "Enter your password");
+
+export const newPasswordField = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `Use at least ${String(MIN_PASSWORD_LENGTH)} characters`)
+  .max(MAX_PASSWORD_LENGTH, `Use at most ${String(MAX_PASSWORD_LENGTH)} characters`);
+
+export const displayNameField = z
+  .string()
+  .trim()
+  .min(1, "Enter your name")
+  .max(MAX_DISPLAY_NAME_LENGTH, `Use at most ${String(MAX_DISPLAY_NAME_LENGTH)} characters`);
 
 export const loginFormSchema = z.object({
   email: emailField,
-  password: z.string().min(1, "Enter your password"),
+  password: currentPasswordField,
 }) satisfies z.ZodType<Schemas["LoginRequest"]>;
 
 export const registerFormSchema = z.object({
-  displayName: z
-    .string()
-    .trim()
-    .min(1, "Enter your name")
-    .max(MAX_DISPLAY_NAME_LENGTH, `Use at most ${String(MAX_DISPLAY_NAME_LENGTH)} characters`),
+  displayName: displayNameField,
   email: emailField,
 }) satisfies z.ZodType<Schemas["RegisterRequest"]>;
 
@@ -38,8 +49,5 @@ export const codeFormSchema = z.object({
 }) satisfies z.ZodType<Pick<Schemas["VerifyCodeRequest"], "code">>;
 
 export const newPasswordFormSchema = z.object({
-  password: z
-    .string()
-    .min(MIN_PASSWORD_LENGTH, `Use at least ${String(MIN_PASSWORD_LENGTH)} characters`)
-    .max(MAX_PASSWORD_LENGTH, `Use at most ${String(MAX_PASSWORD_LENGTH)} characters`),
+  password: newPasswordField,
 }) satisfies z.ZodType<Pick<Schemas["ChoosePasswordRequest"], "password">>;

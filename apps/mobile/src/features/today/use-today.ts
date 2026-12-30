@@ -17,10 +17,13 @@ export function dayActivitiesKey(date: CalendarDate | undefined) {
   return [...ALL_DAYS_KEY, date] as const;
 }
 
+/** The signed-in user, whose name, time zone and currency many screens read. */
+export const ME_KEY = ["me"] as const;
+
 export function useMe() {
   const { api } = useServices();
   return useQuery({
-    queryKey: ["me"],
+    queryKey: ME_KEY,
     queryFn: async () => {
       return dataOrThrow(await api.GET("/v1/me"));
     },

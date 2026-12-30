@@ -38,6 +38,14 @@ describe("signed-in tabs", () => {
     expect(await screen.findByRole("button", { name: "New project" })).toBeOnTheScreen();
   });
 
+  it("opens Settings from More", async () => {
+    await renderAuthRoutes("/more", { session: makeSession(), answer: () => json(USER) });
+
+    await userEvent.setup().press(await screen.findByRole("link", { name: /Settings/ }));
+
+    expect(await screen.findByLabelText(`Email, ${USER.email}`)).toBeOnTheScreen();
+  });
+
   it("refreshes Insights each time it is opened", async () => {
     const { sent } = await renderAuthRoutes("/more", {
       session: makeSession(),

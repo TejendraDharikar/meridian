@@ -21,7 +21,7 @@ function hasStatus(error: unknown, status: number): boolean {
   return isProblem(error) && error.status === status;
 }
 
-/** Sign-up step 1: the email already belongs to a finished account. */
+/** Sign-up step 1 and an email change: the email already belongs to a finished account. */
 export const isEmailTaken = (error: unknown) => hasStatus(error, HTTP_CONFLICT);
 
 /** Reset step 1: no account uses the email. */

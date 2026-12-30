@@ -9,14 +9,13 @@ import { TextField } from "@/components/text-field";
 import { isProblem } from "@/lib/problem";
 import { useColors } from "@/lib/theme";
 import { authErrorMessage } from "../auth-errors";
-import { codeFormSchema } from "../schemas";
+import { CODE_LENGTH, codeFormSchema } from "../schemas";
 import { AuthScreen } from "./auth-screen";
 import { ResendCodeButton } from "./resend-code-button";
 
 const WRONG_CODE = "That code is incorrect or has expired. Ask for a new one.";
 const CHECK_FAILED = "Could not check the code. Please try again.";
 const HTTP_BAD_REQUEST = 400;
-const CODE_LENGTH = 6;
 
 interface CodeStepProps {
   title: string;

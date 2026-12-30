@@ -12,6 +12,7 @@ import MoreRoute from "@/app/(app)/more/index";
 import InsightsRoute from "@/app/(app)/more/insights";
 import PlansRoute from "@/app/(app)/more/plans";
 import ProjectsRoute from "@/app/(app)/more/projects";
+import SettingsRoute from "@/app/(app)/more/settings";
 import RegisterLayout from "@/app/register/_layout";
 import RegisterRoute from "@/app/register/index";
 import RegisterPasswordRoute from "@/app/register/password";
@@ -63,6 +64,7 @@ export async function renderAuthRoutes(initialUrl: string, options: TestAppOptio
       "(app)/more/insights": InsightsRoute,
       "(app)/more/plans": PlansRoute,
       "(app)/more/projects": ProjectsRoute,
+      "(app)/more/settings": SettingsRoute,
       login: LoginRoute,
       "register/_layout": RegisterLayout,
       "register/index": RegisterRoute,
