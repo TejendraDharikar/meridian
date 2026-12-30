@@ -17,7 +17,7 @@ export function findCategoryNamedIn(
   const words = toWords(note);
   return categories
     .filter(({ name }) => toWords(name).trim() !== "" && words.includes(toWords(name)))
-    .toSorted((a, b) => b.name.length - a.name.length)[0];
+    .sort((a, b) => b.name.length - a.name.length)[0];
 }
 
 /**
@@ -35,5 +35,5 @@ export function findLastWithNote(
     .filter((transaction) => transaction.categoryId !== null)
     .filter((transaction) => type === null || transaction.type === type)
     .filter((transaction) => toWords(transaction.note ?? "") === words)
-    .toSorted((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
 }

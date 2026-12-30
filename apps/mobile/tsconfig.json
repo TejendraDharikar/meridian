@@ -1,6 +1,8 @@
 {
   "extends": ["@meridian/config/tsconfig/base.json", "expo/tsconfig.base"],
   "compilerOptions": {
+    // Hermes, Android's JavaScript engine, has no ES2023 array methods such as toSorted.
+    "lib": ["DOM", "ES2022", "ES2023.Intl"],
     "types": ["jest", "node"],
     "paths": {
       "@/*": ["./src/*"],
