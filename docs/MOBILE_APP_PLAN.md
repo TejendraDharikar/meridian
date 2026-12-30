@@ -154,7 +154,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
     Today ([ADR 0043](adr/0043-mobile-money-views-and-repeats.md)), as on the website. Repeating
     payments and routines fill in by themselves when the app is open and online. All of it can be
     read offline, but changing it needs a connection.
-14. Next: to be agreed with the owner.
+14. **Done:** Settings (name, email, password, currency, categories and deleting the account),
+    yesterday's unfinished activities, quick add for money and the weekly review
+    ([ADR 0044](adr/0044-mobile-settings-quick-add-and-review.md)), as on the website. Downloading
+    data stays on the website, and an entry's date can be chosen only when it is added.
+15. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 
