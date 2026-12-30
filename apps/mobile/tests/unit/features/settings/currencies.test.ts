@@ -13,6 +13,10 @@ describe("findCurrencies", () => {
     expect(codesFor("rupee")).toEqual(expect.arrayContaining(["INR", "LKR", "NPR", "PKR"]));
   });
 
+  it("puts the common currencies first, so a broad search does not cut them off", () => {
+    expect(codesFor("dollar").slice(0, 3)).toEqual(["AUD", "USD", "BBD"]);
+  });
+
   it("finds nothing for a currency that does not exist", () => {
     expect(codesFor("galleon")).toEqual([]);
   });
