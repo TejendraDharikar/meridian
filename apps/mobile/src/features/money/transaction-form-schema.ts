@@ -3,7 +3,7 @@ import { amountField } from "./amount-field";
 
 // The website's checks (apps/web/src/features/money/schemas.ts). Mirrors TransactionNote in
 // openapi.yaml; the API enforces it too.
-const MAX_NOTE_LENGTH = 500;
+export const MAX_NOTE_LENGTH = 500;
 
 export const TRANSACTION_TYPES = ["EXPENSE", "INCOME"] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];

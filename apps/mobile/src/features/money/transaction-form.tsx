@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { DateField } from "@/components/date-field";
 import { Notice } from "@/components/notice";
 import { TextField } from "@/components/text-field";
 import type { CalendarDate } from "@/lib/dates";
@@ -13,6 +14,8 @@ import { SPACING } from "@/lib/theme";
 import { BudgetOverageWarning } from "./budget-overage-warning";
 import type { DraftExpense } from "./budget-warning";
 import { categoryChoices, TYPE_CHOICES } from "./category-choices";
+import { QuickAdd } from "./quick-add-line";
+import type { QuickFill } from "./quick-fill";
 import {
   createTransactionFormSchema,
   NO_CATEGORY,
@@ -27,8 +30,8 @@ const ADD_FAILED = "Could not add the transaction. Please try again.";
 const EDIT_FAILED = "Could not save the transaction. Please try again.";
 
 interface TransactionFormProps {
-  /** The day a new transaction is for: today where the user lives. */
-  date: CalendarDate;
+  /** Today where the user lives, which a new transaction starts on. */
+  today: CalendarDate;
   /** The user's currency, for a new transaction; an edited one keeps its own. */
   currency: string;
   /** The transaction to edit; left out, the form adds a new one. */
@@ -71,11 +74,11 @@ function toRequest(
 }
 
 /**
- * Type, amount, category and note for a new transaction today, or for one being edited. Closes
- * once it is saved, or queued offline.
+ * Type, amount, category and note for a transaction; a new one also has a date, and a line that
+ * fills in the rest. Closes once it is saved, or queued offline.
  */
 export function TransactionForm({
-  date,
+  today,
   currency: userCurrency,
   transaction,
   categories,
@@ -91,6 +94,7 @@ export function TransactionForm({
   );
   const [categoryId, setCategoryId] = useState(transaction?.categoryId ?? NO_CATEGORY);
   const [note, setNote] = useState(transaction?.note ?? "");
+  const [date, setDate] = useState(transaction?.date ?? today);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // One ID per draft: if a save fails after reaching the server, trying again does not add twice.
   const [draftId] = useState(makeClientId);
@@ -106,9 +110,19 @@ export function TransactionForm({
   const readDraftExpense = (): DraftExpense | undefined => {
     const amountMinor = parseAmountToMinor(amount, currency);
     if (type !== "EXPENSE" || categoryId === NO_CATEGORY || amountMinor === null) return undefined;
-    return { categoryId, amountMinor, currency, date: transaction?.date ?? date };
+    return { categoryId, amountMinor, currency, date };
   };
   const draftExpense = readDraftExpense();
+
+  const fillIn = ({ values }: QuickFill) => {
+    setType(values.type);
+    setAmount(values.amount);
+    setCategoryId(values.categoryId);
+    setNote(values.note);
+    // Two days in one line leave it open; the line's message then says to check the date.
+    setDate(values.date === "" ? today : values.date);
+    setFieldErrors({});
+  };
 
   const submit = () => {
     const schema = createTransactionFormSchema(currency);
@@ -129,6 +143,9 @@ export function TransactionForm({
       {hasOtherError ? (
         <Notice message={requestErrorMessage(save.error, transaction ? EDIT_FAILED : ADD_FAILED)} />
       ) : null}
+      {transaction ? null : (
+        <QuickAdd currency={currency} today={today} categories={categories} onFill={fillIn} />
+      )}
       <ChoiceGroup label="Type" choices={TYPE_CHOICES} value={type} onChange={chooseType} />
       <TextField
         label={`Amount (${currency})`}
@@ -136,8 +153,10 @@ export function TransactionForm({
         onChangeText={setAmount}
         error={fieldErrors.amount ?? serverFieldErrors.get("amountMinor")}
         keyboardType="decimal-pad"
-        autoFocus
+        // A new one starts in the line above.
+        autoFocus={transaction !== undefined}
       />
+      {transaction ? null : <DateField label="Date" value={date} onChange={setDate} />}
       <ChoiceGroup
         label="Category"
         choices={categoryChoices(categories, type)}

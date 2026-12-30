@@ -216,7 +216,7 @@ export function MoneyScreen() {
               <TransactionForm
                 // A new form per transaction, so its fields start from that transaction.
                 key={editing.id}
-                date={today}
+                today={today}
                 currency={me.data.currency}
                 transaction={editing}
                 categories={[...(categories.data?.values() ?? [])]}
@@ -225,10 +225,10 @@ export function MoneyScreen() {
                 }}
               />
             ) : null}
-            {/* New transactions go on today's date, so they are added from this month only. */}
+            {/* New transactions start on today's date, so they are added from this month only. */}
             {isThisMonth && today && me.data && isAdding ? (
               <TransactionForm
-                date={today}
+                today={today}
                 currency={me.data.currency}
                 categories={[...(categories.data?.values() ?? [])]}
                 onClose={() => {

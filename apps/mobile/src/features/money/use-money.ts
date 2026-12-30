@@ -1,8 +1,13 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { dataOrThrow } from "@/lib/api-result";
 import { monthRange, type CalendarMonth } from "@/lib/dates";
 import { useServices } from "@/lib/services";
-import type { Category, TrendLength } from "./types";
+import type { Category, Transaction, TrendLength } from "./types";
 
 /** Transactions per page; more load as the list nears its end. */
 const TRANSACTION_PAGE_SIZE = 50;
@@ -16,6 +21,8 @@ const FIRST_PAGE: string | undefined = undefined;
 export const moneyKeys = {
   all: ["money"] as const,
   summary: (month: CalendarMonth | undefined) => ["money", "summary", month] as const,
+  /** First part of every month's transactions key. */
+  allTransactions: ["money", "transactions"] as const,
   transactions: (month: CalendarMonth | undefined) => ["money", "transactions", month] as const,
   spending: (month: CalendarMonth | undefined) => ["money", "spending", month] as const,
   /** Kept with money, so that a new transaction refreshes them too. */
@@ -99,6 +106,17 @@ export function useMonthTransactions(month: CalendarMonth | undefined) {
       return dataOrThrow(answer);
     },
   });
+}
+
+/** Reads the transactions of every month opened lately from the phone, without a request. */
+export function useLoadedTransactions(): () => Transaction[] {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient
+      .getQueriesData<InfiniteData<{ items: Transaction[] }>>({
+        queryKey: moneyKeys.allTransactions,
+      })
+      .flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
 }
 
 function categoriesById(categories: readonly Category[]): ReadonlyMap<string, Category> {
