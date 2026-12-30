@@ -12,6 +12,7 @@ import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { ActivityForm } from "./activity-form";
 import { ActivityRow } from "./activity-row";
+import { CarryOverCard } from "./carry-over-card";
 import { Routines } from "./routines";
 import {
   useActivitiesWithWaitingSaves,
@@ -129,6 +130,7 @@ export function TodayScreen() {
             <OfflineNotice />
             <WaitingSaves />
             {error ? <Notice message={getProblemMessage(error, LOAD_FAILED)} /> : null}
+            {today && dayOffset === 0 ? <CarryOverCard today={today} /> : null}
             {today && dayOffset === 0 ? <WeighInCard today={today} /> : null}
             {date && editing ? (
               <ActivityForm

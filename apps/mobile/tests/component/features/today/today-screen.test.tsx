@@ -7,11 +7,17 @@ import { json, type SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
 
-/** The API: the user, and `activities` for any day. */
+const TODAY = todayInTimeZone(USER.timeZone);
+const YESTERDAY = addDays(TODAY, -1);
+
+/** The API: the user, and `activities` for any day but yesterday, which was empty. */
 function api(activities: ReturnType<typeof makeActivity>[]) {
   return (request: SentRequest) => {
     if (request.path === "/v1/me") return json(USER);
-    if (request.path === "/v1/activities") return json({ items: activities, nextCursor: null });
+    if (request.path === "/v1/activities") {
+      const items = request.query.get("date") === YESTERDAY ? [] : activities;
+      return json({ items, nextCursor: null });
+    }
     return json({}, 204);
   };
 }
@@ -32,9 +38,10 @@ describe("TodayScreen", () => {
       screen.getByRole("checkbox", { name: "Read, 1h 30m", checked: false }),
     ).toBeOnTheScreen();
     expect(screen.getByText("Hello, Sita")).toBeOnTheScreen();
-    const list = sent.find((request) => request.path === "/v1/activities");
+    const list = sent.find(
+      ({ path, query }) => path === "/v1/activities" && query.get("date") === TODAY,
+    );
     expect(list?.headers.get("Authorization")).toBe("Bearer access-first");
-    expect(list?.query.get("date")).toBe(todayInTimeZone(USER.timeZone));
   });
 
   it("says when nothing is planned", async () => {
@@ -59,14 +66,12 @@ describe("TodayScreen", () => {
   });
 
   it("steps to other days and back to today", async () => {
-    const today = todayInTimeZone(USER.timeZone);
-    const yesterday = addDays(today, -1);
     const { sent } = await renderScreen(<TodayScreen />, {
       session: makeSession(),
       answer: (request) => {
         if (request.path === "/v1/me") return json(USER);
         if (request.path === "/v1/metrics") return json({ items: [], nextCursor: null });
-        const title = request.query.get("date") === yesterday ? "Yesterday's run" : "Read";
+        const title = request.query.get("date") === YESTERDAY ? "Yesterday's run" : "Read";
         return json({ items: [makeActivity({ title, minutes: 0 })], nextCursor: null });
       },
     });
@@ -77,7 +82,7 @@ describe("TodayScreen", () => {
 
     expect(screen.getByRole("header", { name: "Yesterday" })).toBeOnTheScreen();
     expect(await screen.findByRole("checkbox", { name: "Yesterday's run" })).toBeOnTheScreen();
-    expect(sent.map((request) => request.query.get("date"))).toContain(yesterday);
+    expect(sent.map((request) => request.query.get("date"))).toContain(YESTERDAY);
 
     await user.press(screen.getByRole("button", { name: "Next day" }));
     await user.press(screen.getByRole("button", { name: "Next day" }));

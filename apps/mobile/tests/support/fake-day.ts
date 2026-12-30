@@ -1,7 +1,8 @@
 import type { components } from "@meridian/contract";
+import { addDays, todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "./api-data";
 import type { Routine } from "@/features/today/use-routines";
-import { json, type SentRequest } from "./fake-fetch";
+import { json, readFields, type SentRequest } from "./fake-fetch";
 import { createFakeRoutines } from "./fake-routines";
 
 type Activity = components["schemas"]["Activity"];
@@ -51,7 +52,7 @@ function readChanges(body: string): Partial<Activity> {
 
 /**
  * A server holding one day's activities that remembers changes, so the list loaded after a save
- * shows what was saved. `override` answers a request first; return undefined to let the day answer.
+ * shows what was saved. Only activities dated yesterday are kept apart, for Today's card about them. `override` answers a request first; return undefined to let the day answer.
  */
 export function createFakeDay(
   activities: Activity[],
@@ -70,13 +71,29 @@ export function createFakeDay(
     },
   );
 
+  const yesterday = addDays(todayInTimeZone(USER.timeZone), -1);
+  const listDay = (day: string | null) =>
+    [...saved.values()].filter(({ date }) => (date === yesterday) === (day === yesterday));
+
+  const moveUnfinished = (body: string): Response => {
+    const { fromDate, toDate } = readFields(body);
+    const unfinished = [...saved.values()].filter(
+      ({ date, isDone }) => date === fromDate && !isDone,
+    );
+    for (const activity of unfinished) {
+      saved.set(activity.id, { ...activity, date: String(toDate) });
+    }
+    return json({ moved: unfinished.length });
+  };
+
   const answer = (request: SentRequest): Response | Promise<Response> => {
     const answered = override(request) ?? routines.answer(request);
     if (answered) return answered;
     if (request.path === "/v1/me") return json(USER);
     if (request.path === "/v1/activities" && request.method === "GET") {
-      return json({ items: [...saved.values()], nextCursor: null });
+      return json({ items: listDay(request.query.get("date")), nextCursor: null });
     }
+    if (request.path === "/v1/activities/move-unfinished") return moveUnfinished(request.body);
     if (request.path === "/v1/activities" && request.method === "POST") {
       const created = readCreate(request.body);
       // A repeated ID gets the first save back, as the API does for retries.
