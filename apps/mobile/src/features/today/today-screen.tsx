@@ -189,7 +189,7 @@ export function TodayScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: SPACING.lg, gap: SPACING.sm },
-  header: { gap: SPACING.xs, marginBottom: SPACING.md },
+  header: { gap: SPACING.sm, marginBottom: SPACING.md },
   title: { fontSize: 28, fontWeight: "700" },
   progress: { fontSize: 16, fontWeight: "600", marginTop: SPACING.sm },
 });
