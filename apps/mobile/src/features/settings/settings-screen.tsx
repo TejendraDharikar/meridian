@@ -1,9 +1,12 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Card } from "@/components/card";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
+import { CategoryManager } from "@/features/categories/category-manager";
+import { moneyKeys } from "@/features/money/use-money";
 import { useMe } from "@/features/today/use-today";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
@@ -18,10 +21,15 @@ const LOAD_FAILED = "Could not load your settings. Pull down to try again.";
 // Stands in for the password, which the server never sends.
 const HIDDEN_PASSWORD = "••••••••••••";
 
-/** Settings: the account, its currency, and deleting it. */
+/** Settings: the account, its currency, the categories, and deleting the account. */
 export function SettingsScreen() {
   const colors = useColors();
   const me = useMe();
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    void me.refetch();
+    void queryClient.invalidateQueries({ queryKey: moneyKeys.categories });
+  };
 
   return (
     <SafeAreaView
@@ -33,9 +41,7 @@ export function SettingsScreen() {
         contentContainerStyle={styles.content}
         // Without this, the first tap on a button only closes the keyboard.
         keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl refreshing={me.isRefetching} onRefresh={() => void me.refetch()} />
-        }
+        refreshControl={<RefreshControl refreshing={me.isRefetching} onRefresh={refresh} />}
       >
         <OfflineNotice />
         {me.error ? <Notice message={requestErrorMessage(me.error, LOAD_FAILED)} /> : null}
@@ -67,6 +73,10 @@ export function SettingsScreen() {
                 value={me.data.currency}
                 renderForm={(props) => <CurrencyForm currency={me.data.currency} {...props} />}
               />
+            </Card>
+            <Card>
+              <Heading size="card">Categories</Heading>
+              <CategoryManager />
             </Card>
             <Card>
               <Heading size="card">Delete account</Heading>

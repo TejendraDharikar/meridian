@@ -51,6 +51,7 @@ export function createFakeAccount(
     const answered = override(request);
     if (answered) return answered;
     if (request.path === "/v1/me") return answerMe(request);
+    if (request.path === "/v1/categories") return json({ items: [], nextCursor: null });
     const { currentPassword, newEmail, code } = readFields(request.body);
     if (request.path === "/v1/me/email/verify") {
       if (code !== EMAIL_CODE) return fieldProblem("code");

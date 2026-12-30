@@ -39,7 +39,10 @@ describe("signed-in tabs", () => {
   });
 
   it("opens Settings from More", async () => {
-    await renderAuthRoutes("/more", { session: makeSession(), answer: () => json(USER) });
+    await renderAuthRoutes("/more", {
+      session: makeSession(),
+      answer: ({ path }) => json(path === "/v1/me" ? USER : { items: [], nextCursor: null }),
+    });
 
     await userEvent.setup().press(await screen.findByRole("link", { name: /Settings/ }));
 

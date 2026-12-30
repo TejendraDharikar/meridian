@@ -10,7 +10,7 @@ const SCREENS = [
   { path: "/more/plans", name: "Plans", about: "Goals with a start and an end" },
   { path: "/more/projects", name: "Projects", about: "Pending, ongoing and done" },
   { path: "/more/reminders", name: "Reminders", about: "Nudges from this phone" },
-  { path: "/more/settings", name: "Settings", about: "Your account and currency" },
+  { path: "/more/settings", name: "Settings", about: "Your account, currency and categories" },
 ] as const;
 
 /** The screens that are opened less often than the ones with their own tab, and Log out. */
