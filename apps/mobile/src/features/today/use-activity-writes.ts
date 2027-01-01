@@ -66,7 +66,7 @@ export function useTickActivity() {
   };
 }
 
-/** Changes an activity's title, minutes and day. Offline it is queued and the form closes. */
+/** Changes an activity's title, minutes, category and day. Offline it is queued and the form closes. */
 export function useEditActivity() {
   const mutation = useMutation(useActivityWrites().update);
   return {

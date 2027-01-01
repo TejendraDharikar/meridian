@@ -21,7 +21,13 @@ function create(date = DAY): PendingActivityWrite {
 
 function update(
   activityId: string,
-  changes: { title?: string; minutes?: number; isDone?: boolean; date?: string },
+  changes: {
+    title?: string;
+    minutes?: number;
+    isDone?: boolean;
+    date?: string;
+    categoryId?: string | null;
+  },
 ): PendingActivityWrite {
   return { kind: "update", activityId, changes, submittedAt: SUBMITTED_AT };
 }
@@ -113,6 +119,15 @@ describe("withPendingActivityWrites", () => {
     );
 
     expect(edited).toMatchObject({ title: "Long run", minutes: 60, isDone: true });
+  });
+
+  it("removes the category when asked, and otherwise keeps it", () => {
+    const run = makeActivity({ date: DAY, categoryId: "c1" });
+    const edited = (changes: Parameters<typeof update>[1]) =>
+      withPendingActivityWrites([run], [update(run.id, changes)], DAY)[0];
+
+    expect(edited({ categoryId: null })?.categoryId).toBeNull();
+    expect(edited({ title: "Jog" })?.categoryId).toBe("c1");
   });
 
   it("moves an activity off the day, and onto it from another day on the phone", () => {

@@ -5,24 +5,14 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
 import { TextField } from "@/components/text-field";
-import { useCategoriesById } from "@/features/money/use-money";
 import { checkForm, type FieldErrors } from "@/lib/forms";
 import { getBodyFieldErrors, requestErrorMessage } from "@/lib/problem";
+import { NO_CATEGORY, useActivityCategoryChoices } from "./activity-categories";
 import { ALL_WEEKDAYS, routineFormSchema } from "./routine-form-schema";
 import { useCreateRoutine, useUpdateRoutine, type Routine, type ShownDay } from "./use-routines";
 import { WeekdayChoice } from "./weekday-choice";
 
 const SAVE_FAILED = "Could not save the routine. Please try again.";
-const NO_CATEGORY = "";
-
-/** "None" and the activity categories. */
-function useCategoryChoices() {
-  const categories = useCategoriesById();
-  const choices = [...(categories.data?.values() ?? [])]
-    .filter(({ kind }) => kind === "ACTIVITY")
-    .map(({ id, name }) => ({ value: id, label: name }));
-  return [{ value: NO_CATEGORY, label: "None" }, ...choices];
-}
 
 interface RoutineFormProps {
   /** The day on screen, which gets the routine straight away if it is due. */
@@ -37,7 +27,7 @@ export function RoutineForm({ day, routine, onClose }: Readonly<RoutineFormProps
   const createRoutine = useCreateRoutine(day);
   const updateRoutine = useUpdateRoutine(day);
   const save = routine ? updateRoutine : createRoutine;
-  const categoryChoices = useCategoryChoices();
+  const categoryChoices = useActivityCategoryChoices();
   const [title, setTitle] = useState(routine?.title ?? "");
   const [weekdays, setWeekdays] = useState<number[]>(routine?.weekdays ?? [...ALL_WEEKDAYS]);
   const [minutes, setMinutes] = useState(routine?.minutes ? String(routine.minutes) : "");

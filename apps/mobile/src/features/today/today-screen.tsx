@@ -7,6 +7,7 @@ import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
 import { WeighInCard } from "@/features/body/weigh-in-card";
 import { WeeklyReview } from "@/features/insights/weekly-review-card";
+import { useCategoriesById } from "@/features/money/use-money";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
 import { addDays, describeDay } from "@/lib/dates";
 import { getProblemMessage, requestErrorMessage } from "@/lib/problem";
@@ -36,6 +37,7 @@ export function TodayScreen() {
   const [dayOffset, setDayOffset] = useState(0);
   const date = today ? addDays(today, dayOffset) : undefined;
   const activities = useDayActivities(date);
+  const categories = useCategoriesById();
   const applyRoutines = useApplyRoutines();
   const invalidateRoutines = useInvalidateRoutines();
   useApplyRoutinesOnOpen(date, today);
@@ -75,6 +77,7 @@ export function TodayScreen() {
         renderItem={({ item }) => (
           <ActivityRow
             activity={item}
+            category={item.categoryId === null ? undefined : categories.data?.get(item.categoryId)}
             onToggle={() => {
               void tick.tick(item, !item.isDone);
             }}

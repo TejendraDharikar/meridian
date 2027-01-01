@@ -7,7 +7,7 @@ import type { Activity } from "./use-today";
  * Activity saves still waiting to reach the server (ADR 0028), and how Today looks once they land.
  * The screen lays them over the server's data instead of writing them into the cache, so a
  * refetch can never wipe one, and one the server refuses simply disappears. A trimmed copy of the
- * website's pending-activity-writes.ts: the phone does not choose an activity's category.
+ * website's pending-activity-writes.ts.
  */
 
 // Waiting saves are restored from the phone, so their variables are read, not trusted.
@@ -15,12 +15,14 @@ const newActivitySchema = z.object({
   id: z.string(),
   date: z.string(),
   title: z.string(),
+  categoryId: z.string().optional(),
   minutes: z.number().optional(),
 });
 
 const activityChangesSchema = z.object({
   date: z.string().optional(),
   title: z.string().optional(),
+  categoryId: z.string().nullable().optional(),
   minutes: z.number().optional(),
   isDone: z.boolean().optional(),
 });
@@ -70,7 +72,7 @@ function newActivity(activity: z.infer<typeof newActivitySchema>, submittedAt: n
     id: activity.id,
     date: activity.date,
     title: activity.title,
-    categoryId: null,
+    categoryId: activity.categoryId ?? null,
     minutes: activity.minutes ?? 0,
     isDone: false,
     doneAt: null,
@@ -91,6 +93,7 @@ function changedActivity(
   return {
     ...activity,
     ...changes,
+    categoryId: changes.categoryId === undefined ? activity.categoryId : changes.categoryId,
     isDone,
     doneAt: isDone ? (activity.doneAt ?? at) : null,
     updatedAt: at,

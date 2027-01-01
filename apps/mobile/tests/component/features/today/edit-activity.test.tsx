@@ -6,7 +6,7 @@ import { makeActivity, problem, USER } from "@tests/support/api-data";
 import { answerAlerts } from "@tests/support/alerts";
 import { answerDatePickerWith } from "@tests/support/date-picker";
 import { fieldProblem } from "@tests/support/fake-account";
-import { createFakeDay } from "@tests/support/fake-day";
+import { createFakeDay, HEALTH } from "@tests/support/fake-day";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
@@ -93,6 +93,31 @@ describe("editing an activity on Today", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong on our side.");
     expect(screen.getByLabelText("Title")).toHaveDisplayValue("Long run");
     expect(screen.getByRole("checkbox", { name: RUN })).toBeOnTheScreen();
+  });
+
+  it("offline, takes it out of its category at once", async () => {
+    const run = makeActivity({ title: "Run", minutes: 30, categoryId: HEALTH.id });
+    const day = createFakeDay([run]);
+    await renderScreen(<TodayScreen />, { session: makeSession(), answer: day.answer });
+    await screen.findByRole("checkbox", { name: "Run, 30m, Health" });
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+    answerAlerts("Edit");
+    await longPress("Run, 30m, Health");
+    const user = userEvent.setup();
+
+    expect(screen.getByRole("radio", { name: "Health", checked: true })).toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "None" }));
+    await user.press(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByRole("checkbox", { name: RUN })).toBeOnTheScreen();
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
+    await waitFor(() => {
+      expect(day.saved.get(run.id)?.categoryId).toBeNull();
+    });
   });
 
   it("offers Edit and Delete to screen readers too", async () => {

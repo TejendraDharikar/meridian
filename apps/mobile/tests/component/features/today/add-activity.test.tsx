@@ -2,7 +2,7 @@ import { screen, userEvent, waitFor } from "@testing-library/react-native";
 import { TodayScreen } from "@/features/today/today-screen";
 import { todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "@tests/support/api-data";
-import { createFakeDay } from "@tests/support/fake-day";
+import { createFakeDay, HEALTH } from "@tests/support/fake-day";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
@@ -36,6 +36,21 @@ async function addActivity(title: string, minutes = "") {
 }
 
 describe("adding an activity on Today", () => {
+  it("puts it in an activity category, which the row shows", async () => {
+    const { sent } = await renderDay(createFakeDay([]));
+    const user = userEvent.setup();
+    await user.press(screen.getByRole("button", { name: "Add activity" }));
+    await user.type(screen.getByLabelText("Title"), "Run");
+
+    expect(screen.getByRole("radio", { name: "None", checked: true })).toBeOnTheScreen();
+    expect(screen.queryByRole("radio", { name: "Food" })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("radio", { name: "Health" }));
+    await user.press(screen.getByRole("button", { name: "Add" }));
+
+    expect(await screen.findByRole("checkbox", { name: "Run, Health" })).toBeOnTheScreen();
+    expect(createdFields(sent.find(isCreate))).toMatchObject({ categoryId: HEALTH.id });
+  });
+
   it("adds it to today with an ID made on the phone, then closes the form", async () => {
     const day = createFakeDay([makeActivity({ title: "Run", isDone: true })]);
     const { sent } = await renderDay(day);

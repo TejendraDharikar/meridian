@@ -1,10 +1,14 @@
 import type { components } from "@meridian/contract";
-import { makeActivity, problem, USER } from "./api-data";
+import { makeActivity, makeCategory, problem, USER } from "./api-data";
 import type { Routine } from "@/features/today/use-routines";
 import { json, readFields, type SentRequest } from "./fake-fetch";
 import { createFakeRoutines } from "./fake-routines";
 
 type Activity = components["schemas"]["Activity"];
+
+/** The day's categories: one that fits an activity, and one that does not. */
+export const HEALTH = makeCategory({ name: "Health", kind: "ACTIVITY" });
+const FOOD = makeCategory({ name: "Food", kind: "EXPENSE" });
 
 const ACTIVITY_PATH = /^\/v1\/activities\/([^/]+)$/;
 
@@ -25,7 +29,7 @@ function readCreate(body: string): Activity {
     date: text("date"),
     title: text("title"),
     minutes,
-    categoryId: null,
+    categoryId: text("categoryId") || null,
     isDone: false,
     doneAt: null,
     routineId: null,
@@ -34,7 +38,7 @@ function readCreate(body: string): Activity {
   };
 }
 
-/** The changes a PATCH asks for: the tick, the title, the minutes and the day. */
+/** The changes a PATCH asks for: the tick, the title, the minutes, the category and the day. */
 function readChanges(body: string): Partial<Activity> {
   const changes: unknown = JSON.parse(body);
   if (typeof changes !== "object" || changes === null) return {};
@@ -47,6 +51,9 @@ function readChanges(body: string): Partial<Activity> {
       ? { minutes: changes.minutes }
       : {}),
     ...("date" in changes && typeof changes.date === "string" ? { date: changes.date } : {}),
+    ...("categoryId" in changes
+      ? { categoryId: typeof changes.categoryId === "string" ? changes.categoryId : null }
+      : {}),
   };
 }
 
@@ -88,6 +95,7 @@ export function createFakeDay(
     const answered = override(request) ?? routines.answer(request);
     if (answered) return answered;
     if (request.path === "/v1/me") return json(USER);
+    if (request.path === "/v1/categories") return json({ items: [HEALTH, FOOD], nextCursor: null });
     if (request.path === "/v1/activities" && request.method === "GET") {
       return json({ items: listDay(request.query.get("date")), nextCursor: null });
     }
