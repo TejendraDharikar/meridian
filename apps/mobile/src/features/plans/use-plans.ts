@@ -20,7 +20,7 @@ export function usePlans() {
   });
 }
 
-function useInvalidatePlans() {
+export function useInvalidatePlans() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: PLANS_KEY });
 }

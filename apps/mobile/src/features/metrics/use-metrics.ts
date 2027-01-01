@@ -51,6 +51,8 @@ export function useRecentEntries(metricIds: readonly string[], today: CalendarDa
     return {
       entries: query?.data && withPendingEntryWrites(query.data, writes, metricId),
       hasLoadError: query?.isError ?? false,
+      /** False when offline without a saved copy: there is nothing to wait for. */
+      isLoading: query?.isLoading ?? false,
     };
   });
 }

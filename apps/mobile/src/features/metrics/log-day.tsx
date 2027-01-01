@@ -3,7 +3,7 @@ import type { CalendarDate } from "@/lib/dates";
 import { requestErrorMessage } from "@/lib/problem";
 import { LogValue } from "./log-value";
 import type { Metric } from "./types";
-import { useSaveEntry } from "./use-entry-writes";
+import { useSaveEntry, useSaveRefusal } from "./use-entry-writes";
 
 const SAVE_FAILED = "Could not save that value. Please try again.";
 
@@ -17,6 +17,7 @@ interface LogDayProps {
 /** The field that logs a metric's value for one day, and what went wrong if saving fails. */
 export function LogDay({ metric, day, today }: Readonly<LogDayProps>) {
   const saveEntry = useSaveEntry(metric.id);
+  const refusal = useSaveRefusal(metric.id, day);
   return (
     <>
       <LogValue
@@ -30,9 +31,7 @@ export function LogDay({ metric, day, today }: Readonly<LogDayProps>) {
           saveEntry.save(day, value, callbacks);
         }}
       />
-      {saveEntry.isError ? (
-        <Notice message={requestErrorMessage(saveEntry.error, SAVE_FAILED)} />
-      ) : null}
+      {refusal ? <Notice message={requestErrorMessage(refusal, SAVE_FAILED)} /> : null}
     </>
   );
 }

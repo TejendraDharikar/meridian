@@ -20,6 +20,11 @@ export function useRecurringTransactions() {
   });
 }
 
+export function useInvalidateRecurring() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: RECURRING_KEY });
+}
+
 /**
  * Records every repeat due up to today, then refreshes the rules (their next dates moved) and, if
  * anything was recorded, the money screens. The server cannot do this on a timer (ADR 0021).

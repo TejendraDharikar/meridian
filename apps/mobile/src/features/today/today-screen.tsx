@@ -5,7 +5,6 @@ import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
-import { WeighInCard } from "@/features/body/weigh-in-card";
 import { WeeklyReview } from "@/features/insights/weekly-review-card";
 import { useCategoriesById } from "@/features/money/use-money";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
@@ -15,6 +14,7 @@ import { SPACING, useColors } from "@/lib/theme";
 import { ActivityForm } from "./activity-form";
 import { ActivityRow } from "./activity-row";
 import { CarryOverCard } from "./carry-over-card";
+import { NeedsYouToday } from "./needs-you-today";
 import { QuickAddActivity } from "./quick-add-activity";
 import { Routines } from "./routines";
 import {
@@ -23,6 +23,7 @@ import {
   useTickActivity,
 } from "./use-activity-writes";
 import { useApplyRoutines, useApplyRoutinesOnOpen, useInvalidateRoutines } from "./use-routines";
+import { useRefreshNeeds } from "./use-needs";
 import { useDayActivities, useMe, useToday, type Activity } from "./use-today";
 
 const LOAD_FAILED = "Could not load this day's activities. Pull down to try again.";
@@ -41,6 +42,7 @@ export function TodayScreen() {
   const categories = useCategoriesById();
   const applyRoutines = useApplyRoutines();
   const invalidateRoutines = useInvalidateRoutines();
+  const refreshNeeds = useRefreshNeeds();
   useApplyRoutinesOnOpen(date, today);
   const tick = useTickActivity();
   const deleteActivity = useDeleteActivity();
@@ -63,6 +65,7 @@ export function TodayScreen() {
     void me.refetch();
     void activities.refetch();
     void invalidateRoutines();
+    void refreshNeeds();
     if (date && today) applyRoutines.mutate({ date, today });
   };
 
@@ -139,7 +142,7 @@ export function TodayScreen() {
               <>
                 <CarryOverCard today={today} />
                 <WeeklyReview today={today} />
-                <WeighInCard today={today} />
+                <NeedsYouToday today={today} />
               </>
             ) : null}
             {date && editing ? (

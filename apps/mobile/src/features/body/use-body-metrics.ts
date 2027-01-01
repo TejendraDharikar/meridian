@@ -52,7 +52,7 @@ export function convertLatest(
 }
 
 /** The Weight metric, or undefined while loading or when it is not tracked. */
-export function useWeightLog(today: CalendarDate | undefined): MetricLog | undefined {
+function useWeightLog(today: CalendarDate | undefined): MetricLog | undefined {
   return findLog(useBodyMetrics(today, WEIGHT_ONLY).logs, WEIGHT_NAME);
 }
 

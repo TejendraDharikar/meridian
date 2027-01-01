@@ -19,7 +19,7 @@ export function useBudgets(month: CalendarMonth | undefined) {
   });
 }
 
-function useInvalidateMoney() {
+export function useInvalidateMoney() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: moneyKeys.all });
 }

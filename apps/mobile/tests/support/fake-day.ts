@@ -10,6 +10,14 @@ type Activity = components["schemas"]["Activity"];
 export const HEALTH = makeCategory({ name: "Health", kind: "ACTIVITY" });
 const FOOD = makeCategory({ name: "Food", kind: "EXPENSE" });
 
+/** What the "Needs you today" card reads, with nothing in it. */
+const EMPTY_LISTS = new Set([
+  "/v1/metrics",
+  "/v1/plans",
+  "/v1/recurring-transactions",
+  "/v1/budgets",
+]);
+
 const ACTIVITY_PATH = /^\/v1\/activities\/([^/]+)$/;
 
 let nextTimestamp = 0;
@@ -96,6 +104,7 @@ export function createFakeDay(
     if (answered) return answered;
     if (request.path === "/v1/me") return json(USER);
     if (request.path === "/v1/categories") return json({ items: [HEALTH, FOOD], nextCursor: null });
+    if (EMPTY_LISTS.has(request.path)) return json({ items: [], nextCursor: null });
     if (request.path === "/v1/activities" && request.method === "GET") {
       return json({ items: listDay(request.query.get("date")), nextCursor: null });
     }
