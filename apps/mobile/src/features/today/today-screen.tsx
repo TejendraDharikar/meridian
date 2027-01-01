@@ -5,6 +5,7 @@ import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
+import { TextButton } from "@/components/text-button";
 import { WeeklyReview } from "@/features/insights/weekly-review-card";
 import { useCategoriesById } from "@/features/money/use-money";
 import { WaitingSaves } from "@/features/offline/waiting-saves";
@@ -168,9 +169,8 @@ export function TodayScreen() {
               <>
                 {/* The key clears a half-typed title when the day changes. */}
                 <QuickAddActivity key={date} date={date} />
-                <Button
+                <TextButton
                   label="Add with details"
-                  variant="secondary"
                   onPress={() => {
                     setIsAdding(true);
                   }}

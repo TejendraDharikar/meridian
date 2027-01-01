@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
+import { Notice } from "@/components/notice";
 import { TextField } from "@/components/text-field";
 import type { CalendarDate } from "@/lib/dates";
 import { makeClientId } from "@/lib/ids";
@@ -44,33 +45,41 @@ export function QuickAddActivity({ date }: Readonly<{ date: CalendarDate }>) {
     );
   };
 
+  const error = readError();
   return (
     <View style={styles.form}>
-      <TextField
-        label="New activity"
-        placeholder="Read a chapter"
-        value={draft.title}
-        onChangeText={(text) => {
-          setDraft((current) => ({ ...current, title: text }));
-        }}
-        error={readError()}
-        maxLength={MAX_TITLE_LENGTH}
-        returnKeyType="done"
-        // Keeps the keyboard up for the next title.
-        submitBehavior="submit"
-        onSubmitEditing={submit}
-      />
-      <Button
-        label="Add"
-        pendingLabel="Adding…"
-        isPending={addActivity.isPending}
-        isDisabled={title === ""}
-        onPress={submit}
-      />
+      <View style={styles.row}>
+        <View style={styles.field}>
+          <TextField
+            label="New activity"
+            placeholder="Read a chapter"
+            value={draft.title}
+            onChangeText={(text) => {
+              setDraft((current) => ({ ...current, title: text }));
+            }}
+            maxLength={MAX_TITLE_LENGTH}
+            returnKeyType="done"
+            // Keeps the keyboard up for the next title.
+            submitBehavior="submit"
+            onSubmitEditing={submit}
+          />
+        </View>
+        <Button
+          label="Add"
+          pendingLabel="Adding…"
+          isPending={addActivity.isPending}
+          isDisabled={title === ""}
+          onPress={submit}
+        />
+      </View>
+      {/* Below the row, not in the field, so the button stays level with the box. */}
+      {error ? <Notice message={error} /> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: SPACING.sm },
+  row: { flexDirection: "row", alignItems: "flex-end", gap: SPACING.sm },
+  field: { flex: 1 },
 });
