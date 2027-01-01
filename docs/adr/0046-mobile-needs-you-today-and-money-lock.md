@@ -15,7 +15,7 @@ weight. The mobile plan also left open whether Money should need a fingerprint.
 
 - **"Needs you today" follows the website's rules** and replaces the separate weigh-in card. Values
   are logged right there, also offline; the rest opens its screen. It shows at most three values at a
-  time, because more would push the day's activities off a phone's screen.
+  time, so the card does not grow far past one screen for someone who tracks many things.
 - **The lock is off until turned on in Settings.** Most phones are locked already, and being asked
   twice is a nuisance nobody chose. Turning it on or off asks for the fingerprint too.
 - **The phone does the checking,** through `expo-local-authentication`, which works in Expo Go. The
@@ -32,7 +32,7 @@ weight. The mobile plan also left open whether Money should need a fingerprint.
 
 - It keeps amounts from someone holding the unlocked phone. It is not encryption: the saved copy of
   the data is as protected as the phone itself.
-- Android's list of recent apps may still show the last screen, and notes can name what money was for.
+- Android's list of recent apps still shows the last screen, amounts included, and notes can name what money was for.
 - If the phone's screen lock is removed while the lock is on, Money stays locked until a new one is
   set, or until logging out and in, which needs the password.
 - The website has no such lock; a browser cannot ask for the phone's screen lock as simply.

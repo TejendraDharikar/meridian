@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { MIN_TOUCH_SIZE, useColors } from "@/lib/theme";
 import { useNeeds } from "./use-needs";
 
-/** More fields than this would push the day's activities off a phone's screen. */
+/** Keeps the card from growing far past one screen for someone who tracks many things. */
 const MAX_METRIC_FIELDS = 3;
 
 interface NeedLinkProps {
