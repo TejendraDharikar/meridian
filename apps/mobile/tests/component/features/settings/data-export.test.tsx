@@ -3,6 +3,7 @@ import { SettingsScreen } from "@/features/settings/settings-screen";
 import { problem } from "@tests/support/api-data";
 import { createFakeAccount } from "@tests/support/fake-account";
 import { createFakeExportFiles } from "@tests/support/fake-export-files";
+import { createFakeDeviceLock } from "@tests/support/fake-device-lock";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
 import { makeSession } from "@tests/support/session";
@@ -119,5 +120,39 @@ describe("downloading data", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Could not prepare that file. Please try again.",
     );
+  });
+});
+
+describe("downloading transactions while Money is locked", () => {
+  async function openLocked(deviceLock: ReturnType<typeof createFakeDeviceLock>) {
+    const files = createFakeExportFiles();
+    const app = await renderScreen(<SettingsScreen />, {
+      session: makeSession(),
+      answer: createFakeAccount(makeSession("second"), answerExport).answer,
+      exportFiles: files,
+      isMoneyLocked: true,
+      deviceLock,
+    });
+    const user = userEvent.setup();
+    await user.press(await screen.findByRole("radio", { name: "Transactions" }));
+    await user.press(save());
+    return { ...app, files };
+  }
+
+  it("asks to unlock first", async () => {
+    const deviceLock = createFakeDeviceLock();
+    const { files } = await openLocked(deviceLock);
+
+    await waitFor(() => {
+      expect(files.saved).toHaveLength(1);
+    });
+    expect(deviceLock.reasons).toEqual(["Unlock Money"]);
+  });
+
+  it("fetches nothing when that is refused", async () => {
+    const { files, sent } = await openLocked(createFakeDeviceLock("refused"));
+
+    expect(files.saved).toEqual([]);
+    expect(sent.some(({ path }) => path.startsWith("/v1/export/"))).toBe(false);
   });
 });

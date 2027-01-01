@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { QueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { z } from "zod";
+import { createMoneyLock, lockMoneyWhenAway } from "@/features/money-lock/money-lock";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { noteLogging } from "@/features/reminders/note-logging";
 import { createReminders } from "@/features/reminders/reminders";
@@ -11,9 +12,11 @@ import { appConfig } from "./config";
 import {
   CLOSED_REVIEW_KEY,
   createDeviceRecord,
+  MONEY_LOCK_KEY,
   REMINDERS_KEY,
   WORKOUT_DRAFT_KEY,
 } from "./device-record";
+import { createDeviceLock } from "./device-lock";
 import { createExportFiles } from "./export-files";
 import { createSavedData } from "./saved-data";
 import type { Services } from "./services";
@@ -41,12 +44,18 @@ export function createAppServices(queryClient: QueryClient): Services {
     createPhoneAlarms(),
   );
   const exportFiles = createExportFiles();
+  const moneyLock = createMoneyLock(
+    createDeviceRecord(AsyncStorage, MONEY_LOCK_KEY),
+    createDeviceLock(),
+  );
+  lockMoneyWhenAway(moneyLock);
   const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), () =>
     Promise.all([
       workoutDraft.write(null),
       closedReview.write(null),
       reminders.forget(),
       exportFiles.forget(),
+      moneyLock.forget(),
     ]),
   );
   const api = createApiClient({
@@ -59,5 +68,5 @@ export function createAppServices(queryClient: QueryClient): Services {
   // Before the saved data is restored, so waiting saves in it know how to send themselves.
   registerOfflineWrites(api, queryClient);
   noteLogging(queryClient, reminders);
-  return { api, session, savedData, workoutDraft, closedReview, reminders, exportFiles };
+  return { api, session, savedData, workoutDraft, closedReview, reminders, exportFiles, moneyLock };
 }

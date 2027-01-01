@@ -3,6 +3,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { render } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { createMoneyLock } from "@/features/money-lock/money-lock";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { noteLogging } from "@/features/reminders/note-logging";
 import { createReminders } from "@/features/reminders/reminders";
@@ -10,6 +11,7 @@ import { createApiClient } from "@/lib/api-client";
 import {
   CLOSED_REVIEW_KEY,
   createDeviceRecord,
+  MONEY_LOCK_KEY,
   REMINDERS_KEY,
   WORKOUT_DRAFT_KEY,
 } from "@/lib/device-record";
@@ -19,6 +21,7 @@ import { createSessionKeeper, type Session } from "@/lib/session";
 import { createFakeDeviceStorage, type FakeDeviceStorage } from "./device-storage";
 import { TEST_WEB_URL } from "./env";
 import { createFakeAlarms } from "./fake-alarms";
+import { createFakeDeviceLock } from "./fake-device-lock";
 import { createFakeExportFiles } from "./fake-export-files";
 import { createFakeFetch, type SentRequest } from "./fake-fetch";
 import { createFakeSecureStorage } from "./session";
@@ -45,6 +48,10 @@ interface TestAppOptions {
   alarms?: ReturnType<typeof createFakeAlarms>;
   /** Takes the files the app saves or shares. */
   exportFiles?: ReturnType<typeof createFakeExportFiles>;
+  /** Starts with Money locked. */
+  isMoneyLocked?: boolean;
+  /** The phone's fingerprint or screen lock. */
+  deviceLock?: ReturnType<typeof createFakeDeviceLock>;
   /** The contract hash the saved data is versioned by. */
   contractHash?: string;
 }
@@ -59,6 +66,8 @@ export async function createTestApp({
   deviceStorage: givenStorage,
   alarms: givenAlarms,
   exportFiles: files = createFakeExportFiles(),
+  isMoneyLocked = false,
+  deviceLock = createFakeDeviceLock(),
   contractHash = TEST_CONTRACT_HASH,
 }: TestAppOptions) {
   // No garbage collection: its 5-minute timers would keep Jest running after the tests.
@@ -80,12 +89,17 @@ export async function createTestApp({
     alarms,
   );
   await reminders.load();
+  const moneyLockRecord = createDeviceRecord(deviceStorage.storage, MONEY_LOCK_KEY);
+  if (isMoneyLocked) await moneyLockRecord.write({ isOn: true });
+  const moneyLock = createMoneyLock(moneyLockRecord, deviceLock);
+  await moneyLock.load();
   const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash, () =>
     Promise.all([
       workoutDraft.write(null),
       closedReview.write(null),
       reminders.forget(),
       files.exportFiles.forget(),
+      moneyLock.forget(),
     ]),
   );
   const { fetch, sent } = createFakeFetch(answer);
@@ -108,6 +122,7 @@ export async function createTestApp({
           closedReview,
           reminders,
           exportFiles: files.exportFiles,
+          moneyLock,
         }}
       >
         {children}
@@ -139,6 +154,8 @@ export async function createTestApp({
     closedReview,
     reminders,
     alarms,
+    moneyLock,
+    deviceLock,
     deviceStorage,
   };
 }

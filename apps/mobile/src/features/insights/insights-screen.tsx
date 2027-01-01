@@ -6,6 +6,8 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { PeriodSwitcher } from "@/components/period-switcher";
+import { LockedAmountsNote } from "@/features/money-lock/locked-amounts-note";
+import { useIsMoneyLocked } from "@/features/money-lock/use-money-lock";
 import { useToday } from "@/features/today/use-today";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
@@ -13,6 +15,7 @@ import { InsightList } from "./insight-list";
 import { PERIOD_NOUNS, periodTitle, shiftPeriod, startOfPeriod } from "./periods";
 import type { InsightPeriod } from "./types";
 import { useInsights } from "./use-insights";
+import { withoutMoney } from "./without-money";
 
 const LOAD_FAILED = "Could not load your insights. Pull down to try again.";
 
@@ -36,6 +39,7 @@ export function InsightsScreen({ weeksAgo = 0 }: Readonly<InsightsScreenProps>) 
   const [offset, setOffset] = useState(-weeksAgo);
   const start = today ? shiftPeriod(period, startOfPeriod(period, today), offset) : undefined;
   const insights = useInsights(period, start);
+  const isMoneyLocked = useIsMoneyLocked();
   const noun = PERIOD_NOUNS[period];
 
   return (
@@ -88,10 +92,14 @@ export function InsightsScreen({ weeksAgo = 0 }: Readonly<InsightsScreenProps>) 
         {insights.error ? (
           <Notice message={requestErrorMessage(insights.error, LOAD_FAILED)} />
         ) : null}
+        <LockedAmountsNote />
         {insights.data && today ? (
           // Faded while it still shows the period before.
           <View style={insights.isPlaceholderData && styles.outOfDate}>
-            <InsightList insights={insights.data} today={today} />
+            <InsightList
+              insights={isMoneyLocked ? withoutMoney(insights.data) : insights.data}
+              today={today}
+            />
           </View>
         ) : null}
         {insights.data || insights.error ? null : (

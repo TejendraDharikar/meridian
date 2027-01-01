@@ -32,6 +32,23 @@ describe("WeeklyReview", () => {
     expect(sent[0]?.query.get("period")).toBe("WEEK");
   });
 
+  it("leaves out money while it is locked", async () => {
+    const spending = { ...NOTHING, activitiesDone: 6, expenseMinor: 50_000, incomeMinor: 90_000 };
+    const { moneyLock } = await renderScreen(<WeeklyReview today={MONDAY} />, {
+      session: makeSession(),
+      answer: () => json(makeInsights({ totals: spending })),
+      isMoneyLocked: true,
+    });
+
+    expect(await screen.findByText(/You did 6 activities/)).toBeOnTheScreen();
+    expect(screen.queryByText(/You spent|You received/)).not.toBeOnTheScreen();
+
+    await act(async () => {
+      await moneyLock.unlock();
+    });
+    expect(screen.getByText(/You spent/)).toBeOnTheScreen();
+  });
+
   it("asks for nothing later in the week", async () => {
     const { sent } = await renderScreen(<WeeklyReview today={THURSDAY} />, options());
     await waitForListUpdates();

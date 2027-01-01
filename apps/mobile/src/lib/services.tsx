@@ -1,4 +1,5 @@
 import { createContext, use, type ReactNode } from "react";
+import type { MoneyLock } from "@/features/money-lock/money-lock";
 import type { Reminders } from "@/features/reminders/reminders";
 import type { ApiClient } from "./api-client";
 import type { DeviceRecord } from "./device-record";
@@ -14,6 +15,7 @@ export interface Services {
   closedReview: DeviceRecord;
   reminders: Reminders;
   exportFiles: ExportFiles;
+  moneyLock: MoneyLock;
 }
 
 const ServicesContext = createContext<Services | undefined>(undefined);

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { Card } from "@/components/card";
 import { Heading } from "@/components/heading";
 import { TextButton } from "@/components/text-button";
+import { useIsMoneyLocked } from "@/features/money-lock/use-money-lock";
 import type { CalendarDate } from "@/lib/dates";
 import { SPACING, useColors } from "@/lib/theme";
 import { periodTitle } from "./periods";
@@ -10,6 +11,7 @@ import { LAST_WEEK } from "./routes";
 import { useClosedReview } from "./use-closed-review";
 import { useInsights } from "./use-insights";
 import { reviewedWeek, reviewSentences } from "./weekly-review";
+import { withoutMoney } from "./without-money";
 
 interface ReviewCardProps {
   week: CalendarDate;
@@ -19,9 +21,11 @@ interface ReviewCardProps {
 function ReviewCard({ week, today, onClose }: Readonly<ReviewCardProps & { onClose: () => void }>) {
   const colors = useColors();
   const router = useRouter();
-  const insights = useInsights("WEEK", week);
+  const { data } = useInsights("WEEK", week);
+  const isMoneyLocked = useIsMoneyLocked();
+  const insights = data && isMoneyLocked ? withoutMoney(data) : data;
   // An extra, so it stays away while loading and when it cannot load.
-  const sentences = insights.data ? reviewSentences(insights.data) : [];
+  const sentences = insights ? reviewSentences(insights) : [];
   if (sentences.length === 0) return null;
 
   return (

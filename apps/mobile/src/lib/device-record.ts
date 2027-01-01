@@ -6,6 +6,8 @@ export const WORKOUT_DRAFT_KEY = "meridian.workout-draft";
 export const REMINDERS_KEY = "meridian.reminders";
 /** The week whose review was closed (ADR 0037). */
 export const CLOSED_REVIEW_KEY = "meridian.closed-review";
+/** Whether Money is locked (ADR 0046). */
+export const MONEY_LOCK_KEY = "meridian.money-lock";
 
 /**
  * One small thing kept on the phone. Unlike the query cache it is written at once and does not

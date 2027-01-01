@@ -3,6 +3,8 @@ import { Text } from "react-native";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Notice } from "@/components/notice";
+import { NoScreenLockNotice } from "@/features/money-lock/no-screen-lock-notice";
+import { useIsMoneyLocked, useMoneyLockActions } from "@/features/money-lock/use-money-lock";
 import { requestErrorMessage } from "@/lib/problem";
 import { useColors } from "@/lib/theme";
 import { EXPORT_DATASETS, type ExportDataset } from "./export-datasets";
@@ -15,6 +17,13 @@ export function DataExport() {
   const colors = useColors();
   const exportData = useExport();
   const [dataset, setDataset] = useState<ExportDataset>("activities");
+  const isMoneyLocked = useIsMoneyLocked();
+  const { unlock, hasNoScreenLock } = useMoneyLockActions();
+  const start = async (target: ExportTarget) => {
+    const needsUnlock = dataset === "transactions" && isMoneyLocked;
+    if (needsUnlock && !(await unlock())) return;
+    exportData.mutate({ dataset, target });
+  };
   const isPendingFor = (target: ExportTarget) =>
     exportData.isPending && exportData.variables.target === target;
 
@@ -27,6 +36,7 @@ export function DataExport() {
       {exportData.isError ? (
         <Notice message={requestErrorMessage(exportData.error, EXPORT_FAILED)} />
       ) : null}
+      {hasNoScreenLock ? <NoScreenLockNotice /> : null}
       <ChoiceGroup
         label="What to download"
         choices={EXPORT_DATASETS}
@@ -38,9 +48,7 @@ export function DataExport() {
         pendingLabel="Preparing…"
         isPending={isPendingFor("save")}
         isDisabled={exportData.isPending}
-        onPress={() => {
-          exportData.mutate({ dataset, target: "save" });
-        }}
+        onPress={() => void start("save")}
       />
       <Button
         label="Share"
@@ -48,9 +56,7 @@ export function DataExport() {
         variant="secondary"
         isPending={isPendingFor("share")}
         isDisabled={exportData.isPending}
-        onPress={() => {
-          exportData.mutate({ dataset, target: "share" });
-        }}
+        onPress={() => void start("share")}
       />
       {exportData.data ? (
         <Text accessibilityLiveRegion="polite" style={{ color: colors.accent, fontWeight: "600" }}>

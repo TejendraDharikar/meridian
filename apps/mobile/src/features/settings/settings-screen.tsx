@@ -7,6 +7,7 @@ import { Notice } from "@/components/notice";
 import { OfflineNotice } from "@/components/offline-notice";
 import { CategoryManager } from "@/features/categories/category-manager";
 import { moneyKeys } from "@/features/money/use-money";
+import { MoneyLockSetting } from "@/features/money-lock/money-lock-setting";
 import { useMe } from "@/features/today/use-today";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
@@ -22,7 +23,7 @@ const LOAD_FAILED = "Could not load your settings. Pull down to try again.";
 // Stands in for the password, which the server never sends.
 const HIDDEN_PASSWORD = "••••••••••••";
 
-/** Settings: the account, its currency, the categories, the data files, and deleting the account. */
+/** Settings: the account, its currency, Money's lock, the categories, the data files, and deleting the account. */
 export function SettingsScreen() {
   const colors = useColors();
   const me = useMe();
@@ -74,6 +75,7 @@ export function SettingsScreen() {
                 value={me.data.currency}
                 renderForm={(props) => <CurrencyForm currency={me.data.currency} {...props} />}
               />
+              <MoneyLockSetting />
             </Card>
             <Card>
               <Heading size="card">Categories</Heading>

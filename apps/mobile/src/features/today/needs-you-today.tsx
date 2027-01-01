@@ -5,6 +5,7 @@ import { Heading } from "@/components/heading";
 import { LogDay } from "@/features/metrics/log-day";
 import type { Metric } from "@/features/metrics/types";
 import type { BudgetProgress, RecurringTransaction } from "@/features/money/types";
+import { useIsMoneyLocked } from "@/features/money-lock/use-money-lock";
 import { describeTiming } from "@/features/plans/plan-timing";
 import { type CalendarDate, formatShortDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -63,14 +64,19 @@ function repeatTitle({ note, type }: RecurringTransaction): string {
   return note ?? (type === "EXPENSE" ? "Repeating expense" : "Repeating income");
 }
 
-function repeatDetail(rule: RecurringTransaction, today: CalendarDate): string {
+function repeatTiming(rule: RecurringTransaction, today: CalendarDate): string {
   const isDueToday = rule.nextDate === null || rule.nextDate === today;
-  const due = isDueToday ? "today" : `since ${formatShortDate(rule.nextDate ?? today)}`;
-  return `${formatMoney(rule.amountMinor, rule.currency)} due ${due}`;
+  return isDueToday ? "Due today" : `Due since ${formatShortDate(rule.nextDate ?? today)}`;
 }
 
-function budgetDetail({ remainingMinor, currency }: BudgetProgress): string {
-  return `${formatMoney(Math.abs(remainingMinor), currency)} over budget`;
+function amountOver({ remainingMinor, currency }: BudgetProgress): string {
+  return formatMoney(Math.abs(remainingMinor), currency);
+}
+
+/** Adds the amount to a detail, unless Money is locked. */
+function useWithAmount() {
+  const isLocked = useIsMoneyLocked();
+  return (detail: string, amount: string) => (isLocked ? detail : `${detail} · ${amount}`);
 }
 
 /**
@@ -80,6 +86,7 @@ function budgetDetail({ remainingMinor, currency }: BudgetProgress): string {
  */
 export function NeedsYouToday({ today }: Readonly<{ today: CalendarDate }>) {
   const { isLoading, metrics, plans, repeats, budgets } = useNeeds(today);
+  const withAmount = useWithAmount();
   const count = metrics.length + plans.length + repeats.length + budgets.length;
   if (isLoading || count === 0) return null;
 
@@ -100,7 +107,10 @@ export function NeedsYouToday({ today }: Readonly<{ today: CalendarDate }>) {
         <NeedLink
           key={rule.id}
           title={repeatTitle(rule)}
-          detail={repeatDetail(rule, today)}
+          detail={withAmount(
+            repeatTiming(rule, today),
+            formatMoney(rule.amountMinor, rule.currency),
+          )}
           href="/money"
         />
       ))}
@@ -108,7 +118,7 @@ export function NeedsYouToday({ today }: Readonly<{ today: CalendarDate }>) {
         <NeedLink
           key={budget.id}
           title={budget.categoryName}
-          detail={budgetDetail(budget)}
+          detail={withAmount("Over budget", amountOver(budget))}
           isUrgent
           href="/money"
         />

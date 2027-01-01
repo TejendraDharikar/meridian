@@ -59,11 +59,12 @@ function createFakeNeeds({ metrics = [], entries = [], override }: Needs) {
   });
 }
 
-async function renderCard(needs: Needs) {
+async function renderCard(needs: Needs, { isMoneyLocked = false } = {}) {
   const fake = createFakeNeeds(needs);
   const app = await renderScreen(<NeedsYouToday today={TODAY} />, {
     session: makeSession(),
     answer: fake.answer,
+    isMoneyLocked,
   });
   return { ...app, fake, user: userEvent.setup() };
 }
@@ -97,8 +98,8 @@ describe("Needs you today", () => {
     expect(links).toEqual([
       "Read 4 books, 4 days overdue",
       "Ship v1, 1 day left",
-      "Flat rent, NPR 25,000.00 due today",
-      "Transport, NPR 1,000.00 over budget",
+      "Flat rent, Due today · NPR 25,000.00",
+      "Transport, Over budget · NPR 1,000.00",
     ]);
   });
 
@@ -168,6 +169,14 @@ describe("Needs you today", () => {
     await user.type(screen.getByLabelText("Today's Sleep"), "7");
     await user.press(screen.getByRole("button", { name: "Log Sleep" }));
     expect(await screen.findByLabelText("Today's Mood")).toBeOnTheScreen();
+  });
+
+  it("leaves out amounts while Money is locked", async () => {
+    await renderCard({}, { isMoneyLocked: true });
+
+    expect(await screen.findByRole("link", { name: "Flat rent, Due today" })).toBeOnTheScreen();
+    expect(screen.getByRole("link", { name: "Transport, Over budget" })).toBeOnTheScreen();
+    expect(screen.queryByText(/NPR/)).not.toBeOnTheScreen();
   });
 
   it("still shows the rest when one source cannot load", async () => {
