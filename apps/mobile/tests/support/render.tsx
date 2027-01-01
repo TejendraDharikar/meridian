@@ -19,6 +19,7 @@ import { createSessionKeeper, type Session } from "@/lib/session";
 import { createFakeDeviceStorage, type FakeDeviceStorage } from "./device-storage";
 import { TEST_WEB_URL } from "./env";
 import { createFakeAlarms } from "./fake-alarms";
+import { createFakeExportFiles } from "./fake-export-files";
 import { createFakeFetch, type SentRequest } from "./fake-fetch";
 import { createFakeSecureStorage } from "./session";
 
@@ -42,6 +43,8 @@ interface TestAppOptions {
   deviceStorage?: FakeDeviceStorage;
   /** The phone's alarms; pass those of an earlier render to keep what it set. */
   alarms?: ReturnType<typeof createFakeAlarms>;
+  /** Takes the files the app saves or shares. */
+  exportFiles?: ReturnType<typeof createFakeExportFiles>;
   /** The contract hash the saved data is versioned by. */
   contractHash?: string;
 }
@@ -55,6 +58,7 @@ export async function createTestApp({
   session,
   deviceStorage: givenStorage,
   alarms: givenAlarms,
+  exportFiles: files = createFakeExportFiles(),
   contractHash = TEST_CONTRACT_HASH,
 }: TestAppOptions) {
   // No garbage collection: its 5-minute timers would keep Jest running after the tests.
@@ -77,7 +81,12 @@ export async function createTestApp({
   );
   await reminders.load();
   const savedData = createSavedData(queryClient, deviceStorage.storage, contractHash, () =>
-    Promise.all([workoutDraft.write(null), closedReview.write(null), reminders.forget()]),
+    Promise.all([
+      workoutDraft.write(null),
+      closedReview.write(null),
+      reminders.forget(),
+      files.exportFiles.forget(),
+    ]),
   );
   const { fetch, sent } = createFakeFetch(answer);
   const api = createApiClient({
@@ -91,7 +100,15 @@ export async function createTestApp({
   function Providers({ children }: Readonly<{ children: ReactNode }>) {
     const screens = (
       <ServicesProvider
-        services={{ api, session: keeper, savedData, workoutDraft, closedReview, reminders }}
+        services={{
+          api,
+          session: keeper,
+          savedData,
+          workoutDraft,
+          closedReview,
+          reminders,
+          exportFiles: files.exportFiles,
+        }}
       >
         {children}
       </ServicesProvider>

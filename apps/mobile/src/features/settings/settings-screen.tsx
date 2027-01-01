@@ -11,6 +11,7 @@ import { useMe } from "@/features/today/use-today";
 import { requestErrorMessage } from "@/lib/problem";
 import { SPACING, useColors } from "@/lib/theme";
 import { CurrencyForm } from "./currency-form";
+import { DataExport } from "./data-export";
 import { DeleteAccount } from "./delete-account";
 import { EmailForm } from "./email-form";
 import { NameForm } from "./name-form";
@@ -21,7 +22,7 @@ const LOAD_FAILED = "Could not load your settings. Pull down to try again.";
 // Stands in for the password, which the server never sends.
 const HIDDEN_PASSWORD = "••••••••••••";
 
-/** Settings: the account, its currency, the categories, and deleting the account. */
+/** Settings: the account, its currency, the categories, the data files, and deleting the account. */
 export function SettingsScreen() {
   const colors = useColors();
   const me = useMe();
@@ -77,6 +78,10 @@ export function SettingsScreen() {
             <Card>
               <Heading size="card">Categories</Heading>
               <CategoryManager />
+            </Card>
+            <Card>
+              <Heading size="card">Your data</Heading>
+              <DataExport />
             </Card>
             <Card>
               <Heading size="card">Delete account</Heading>

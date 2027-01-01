@@ -13,7 +13,7 @@ import { useDeleteAccount } from "./use-account";
 
 const DELETE_FAILED = "Could not delete your account. Please try again.";
 const WARNING =
-  "Deleting your account removes everything in it, on every device. It cannot be undone. To keep a copy, download your data in Settings on the website first.";
+  "Deleting your account removes everything in it, on every device. It cannot be undone. To keep a copy, save your data above first.";
 const WHAT_GOES =
   "This deletes every activity, transaction, plan, project, metric and workout, your categories and settings, and your sign-in on every device. Encrypted backups keep a copy for up to 90 days.";
 

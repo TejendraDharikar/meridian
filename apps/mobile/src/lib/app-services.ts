@@ -14,6 +14,7 @@ import {
   REMINDERS_KEY,
   WORKOUT_DRAFT_KEY,
 } from "./device-record";
+import { createExportFiles } from "./export-files";
 import { createSavedData } from "./saved-data";
 import type { Services } from "./services";
 import { createSessionKeeper } from "./session";
@@ -39,8 +40,14 @@ export function createAppServices(queryClient: QueryClient): Services {
     createDeviceRecord(AsyncStorage, REMINDERS_KEY),
     createPhoneAlarms(),
   );
+  const exportFiles = createExportFiles();
   const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), () =>
-    Promise.all([workoutDraft.write(null), closedReview.write(null), reminders.forget()]),
+    Promise.all([
+      workoutDraft.write(null),
+      closedReview.write(null),
+      reminders.forget(),
+      exportFiles.forget(),
+    ]),
   );
   const api = createApiClient({
     webUrl: appConfig.webUrl,
@@ -52,5 +59,5 @@ export function createAppServices(queryClient: QueryClient): Services {
   // Before the saved data is restored, so waiting saves in it know how to send themselves.
   registerOfflineWrites(api, queryClient);
   noteLogging(queryClient, reminders);
-  return { api, session, savedData, workoutDraft, closedReview, reminders };
+  return { api, session, savedData, workoutDraft, closedReview, reminders, exportFiles };
 }
