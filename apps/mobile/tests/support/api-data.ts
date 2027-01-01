@@ -1,4 +1,5 @@
 import type { components } from "@meridian/contract";
+import { todayInTimeZone } from "@/lib/dates";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -13,11 +14,12 @@ export const USER: components["schemas"]["User"] = {
 
 let nextActivity = 1;
 
+/** An activity on the user's today, unless told otherwise. */
 export function makeActivity(overrides: Partial<Activity> = {}): Activity {
   const id = `0199d5b2-6c7a-7f00-8000-${String(nextActivity++).padStart(12, "0")}`;
   return {
     id,
-    date: "2026-12-12",
+    date: todayInTimeZone(USER.timeZone),
     title: "Run",
     categoryId: null,
     minutes: 30,

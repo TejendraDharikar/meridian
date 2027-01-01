@@ -21,7 +21,7 @@ function create(date = DAY): PendingActivityWrite {
 
 function update(
   activityId: string,
-  changes: { title?: string; minutes?: number; isDone?: boolean },
+  changes: { title?: string; minutes?: number; isDone?: boolean; date?: string },
 ): PendingActivityWrite {
   return { kind: "update", activityId, changes, submittedAt: SUBMITTED_AT };
 }
@@ -113,6 +113,23 @@ describe("withPendingActivityWrites", () => {
     );
 
     expect(edited).toMatchObject({ title: "Long run", minutes: 60, isDone: true });
+  });
+
+  it("moves an activity off the day, and onto it from another day on the phone", () => {
+    const run = makeActivity({ title: "Run", date: DAY });
+    const move = [update(run.id, { date: OTHER_DAY })];
+
+    expect(withPendingActivityWrites([run], move, DAY)).toEqual([]);
+    expect(withPendingActivityWrites([], move, OTHER_DAY, new Map([[run.id, run]]))).toEqual([
+      expect.objectContaining({ id: run.id, date: OTHER_DAY }),
+    ]);
+  });
+
+  it("moves an activity added offline", () => {
+    const writes = [create(), update(NEW_ID, { date: OTHER_DAY })];
+
+    expect(withPendingActivityWrites([], writes, DAY)).toEqual([]);
+    expect(withPendingActivityWrites([], writes, OTHER_DAY)).toHaveLength(1);
   });
 
   it("removes a deleted activity, including one added offline", () => {

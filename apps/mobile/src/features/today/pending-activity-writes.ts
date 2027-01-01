@@ -7,7 +7,7 @@ import type { Activity } from "./use-today";
  * Activity saves still waiting to reach the server (ADR 0028), and how Today looks once they land.
  * The screen lays them over the server's data instead of writing them into the cache, so a
  * refetch can never wipe one, and one the server refuses simply disappears. A trimmed copy of the
- * website's pending-activity-writes.ts: the phone does not move activities between days.
+ * website's pending-activity-writes.ts: the phone does not choose an activity's category.
  */
 
 // Waiting saves are restored from the phone, so their variables are read, not trusted.
@@ -19,6 +19,7 @@ const newActivitySchema = z.object({
 });
 
 const activityChangesSchema = z.object({
+  date: z.string().optional(),
   title: z.string().optional(),
   minutes: z.number().optional(),
   isDone: z.boolean().optional(),
@@ -96,27 +97,30 @@ function changedActivity(
   };
 }
 
-/** A day's activities as they will be once every waiting save lands, in the server's order. */
+/**
+ * A day's activities as they will be once every waiting save lands, in the server's order.
+ * `knownActivities` are ones saved on the phone for other days, so one moved here shows too.
+ */
 export function withPendingActivityWrites(
   items: readonly Activity[],
   writes: readonly PendingActivityWrite[],
   date: CalendarDate,
+  knownActivities: ReadonlyMap<string, Activity> = new Map(),
 ): Activity[] {
-  let result = [...items];
+  const byId = new Map(items.map((activity) => [activity.id, activity]));
   for (const write of writes) {
     if (write.kind === "create") {
       // The server may hold it already: a save is resent when its first answer never arrived.
-      result = result.filter((activity) => activity.id !== write.activity.id);
-      if (write.activity.date === date) result.push(newActivity(write.activity, write.submittedAt));
+      byId.delete(write.activity.id);
+      byId.set(write.activity.id, newActivity(write.activity, write.submittedAt));
     } else if (write.kind === "delete") {
-      result = result.filter((activity) => activity.id !== write.activityId);
+      byId.delete(write.activityId);
     } else {
-      result = result.map((activity) =>
-        activity.id === write.activityId
-          ? changedActivity(activity, write.changes, write.submittedAt)
-          : activity,
-      );
+      const current = byId.get(write.activityId) ?? knownActivities.get(write.activityId);
+      if (current) {
+        byId.set(current.id, changedActivity(current, write.changes, write.submittedAt));
+      }
     }
   }
-  return result;
+  return [...byId.values()].filter((activity) => activity.date === date);
 }

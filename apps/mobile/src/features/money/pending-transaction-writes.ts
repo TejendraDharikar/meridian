@@ -7,7 +7,7 @@ import type { Transaction } from "./types";
  * Transaction saves still waiting to reach the server (ADR 0028), and how a month's list looks
  * once they land. Laid over the server's data like Today's, so a refetch never wipes one. Totals
  * wait for the server: working them out here would copy its maths. A trimmed copy of the
- * website's pending-transaction-writes.ts: the phone does not move transactions between months.
+ * website's pending-transaction-writes.ts.
  */
 
 // Waiting saves are restored from the phone, so their variables are read, not trusted.
@@ -24,6 +24,7 @@ const newTransactionSchema = z.object({
 const transactionChangesSchema = z.object({
   type: z.enum(["EXPENSE", "INCOME"]).optional(),
   amountMinor: z.number().optional(),
+  date: z.string().optional(),
   categoryId: z.string().nullable().optional(),
   note: z.string().nullable().optional(),
 });
@@ -114,11 +115,15 @@ function isInMonth(transaction: Transaction, month: CalendarMonth): boolean {
   return transaction.date >= first && transaction.date <= last;
 }
 
-/** A month's transactions as they will be once every waiting save lands, newest first. */
+/**
+ * A month's transactions as they will be once every waiting save lands, newest first.
+ * `knownTransactions` are ones saved on the phone for other months, so one moved here shows too.
+ */
 export function withPendingTransactionWrites(
   items: readonly Transaction[],
   writes: readonly PendingTransactionWrite[],
   month: CalendarMonth,
+  knownTransactions: ReadonlyMap<string, Transaction> = new Map(),
 ): Transaction[] {
   const byId = new Map(items.map((transaction) => [transaction.id, transaction]));
   for (const write of writes) {
@@ -127,7 +132,7 @@ export function withPendingTransactionWrites(
     } else if (write.kind === "delete") {
       byId.delete(write.transactionId);
     } else {
-      const current = byId.get(write.transactionId);
+      const current = byId.get(write.transactionId) ?? knownTransactions.get(write.transactionId);
       if (current) {
         byId.set(current.id, changedTransaction(current, write.changes, write.submittedAt));
       }

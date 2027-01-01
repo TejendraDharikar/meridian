@@ -8,13 +8,17 @@ import { useMemo } from "react";
 import type { CalendarDate } from "@/lib/dates";
 import { isOfflineWrite, sendOrQueue, type SendOrQueueCallbacks } from "@/lib/offline-writes";
 import { useServices } from "@/lib/services";
-import { activityWrites, type NewActivityBody } from "./activity-writes";
+import {
+  activityWrites,
+  type NewActivityBody,
+  type UpdateActivityVariables,
+} from "./activity-writes";
 import {
   readPendingActivityWrite,
   withPendingActivityWrites,
   type PendingActivityWrite,
 } from "./pending-activity-writes";
-import type { Activity } from "./use-today";
+import { type Activity, useLoadedActivities } from "./use-today";
 
 /** Today's saves, which wait for a connection when offline (ADR 0028). */
 function useActivityWrites() {
@@ -62,14 +66,14 @@ export function useTickActivity() {
   };
 }
 
-/** Changes an activity's title and minutes. Offline it is queued and the form closes. */
+/** Changes an activity's title, minutes and day. Offline it is queued and the form closes. */
 export function useEditActivity() {
   const mutation = useMutation(useActivityWrites().update);
   return {
     ...mutation,
     save: (
       activity: Activity,
-      changes: { title: string; minutes: number },
+      changes: UpdateActivityVariables["body"],
       callbacks?: SendOrQueueCallbacks,
     ) => {
       sendOrQueue(
@@ -115,8 +119,10 @@ export function useActivitiesWithWaitingSaves(
   items: readonly Activity[] | undefined,
 ): Activity[] | undefined {
   const writes = usePendingActivityWrites();
-  return useMemo(
-    () => (items && date ? withPendingActivityWrites(items, writes, date) : undefined),
-    [items, writes, date],
-  );
+  const loadedActivities = useLoadedActivities();
+  return useMemo(() => {
+    if (!items || !date) return undefined;
+    const known = new Map(loadedActivities().map((activity) => [activity.id, activity]));
+    return withPendingActivityWrites(items, writes, date, known);
+  }, [items, writes, date, loadedActivities]);
 }

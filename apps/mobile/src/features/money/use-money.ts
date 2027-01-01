@@ -4,6 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { dataOrThrow } from "@/lib/api-result";
 import { monthRange, type CalendarMonth } from "@/lib/dates";
 import { useServices } from "@/lib/services";
@@ -111,12 +112,15 @@ export function useMonthTransactions(month: CalendarMonth | undefined) {
 /** Reads the transactions of every month opened lately from the phone, without a request. */
 export function useLoadedTransactions(): () => Transaction[] {
   const queryClient = useQueryClient();
-  return () =>
-    queryClient
-      .getQueriesData<InfiniteData<{ items: Transaction[] }>>({
-        queryKey: moneyKeys.allTransactions,
-      })
-      .flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
+  return useCallback(
+    () =>
+      queryClient
+        .getQueriesData<InfiniteData<{ items: Transaction[] }>>({
+          queryKey: moneyKeys.allTransactions,
+        })
+        .flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []),
+    [queryClient],
+  );
 }
 
 function categoriesById(categories: readonly Category[]): ReadonlyMap<string, Category> {

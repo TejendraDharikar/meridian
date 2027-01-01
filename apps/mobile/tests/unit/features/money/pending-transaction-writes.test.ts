@@ -112,6 +112,23 @@ describe("withPendingTransactionWrites", () => {
     expect(edited).toMatchObject({ categoryId: "c1", note: "momo" });
   });
 
+  it("moves a transaction out of the month, and into it from another month on the phone", () => {
+    const momo = makeTransaction({ date: "2026-12-12", note: "momo" });
+    const move: PendingTransactionWrite[] = [
+      {
+        kind: "update",
+        transactionId: momo.id,
+        changes: { date: "2026-11-30" },
+        submittedAt: SUBMITTED_AT,
+      },
+    ];
+
+    expect(withPendingTransactionWrites([momo], move, MONTH)).toEqual([]);
+    expect(withPendingTransactionWrites([], move, "2026-11", new Map([[momo.id, momo]]))).toEqual([
+      expect.objectContaining({ id: momo.id, date: "2026-11-30" }),
+    ]);
+  });
+
   it("removes a deleted transaction, including one added offline", () => {
     const momo = makeTransaction({ date: "2026-12-12" });
     const writes: PendingTransactionWrite[] = [

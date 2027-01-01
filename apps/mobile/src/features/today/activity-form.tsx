@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
+import { DateField } from "@/components/date-field";
 import { Notice } from "@/components/notice";
 import { TextField } from "@/components/text-field";
 import type { CalendarDate } from "@/lib/dates";
@@ -24,8 +25,8 @@ interface ActivityFormProps {
 }
 
 /**
- * Title and minutes for a new activity on the day, or for one being edited. Closes once it is
- * saved, or queued offline.
+ * Title and minutes for a new activity on the day, or for one being edited, which can also move to
+ * another day. Closes once it is saved, or queued offline.
  */
 export function ActivityForm({ date, activity, onClose }: Readonly<ActivityFormProps>) {
   const addActivity = useAddActivity();
@@ -33,6 +34,7 @@ export function ActivityForm({ date, activity, onClose }: Readonly<ActivityFormP
   const save = activity ? editActivity : addActivity;
   const [title, setTitle] = useState(activity?.title ?? "");
   const [minutes, setMinutes] = useState(activity?.minutes ? String(activity.minutes) : "");
+  const [day, setDay] = useState(activity?.date ?? date);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // One ID per draft: if a save fails after reaching the server, trying again does not add twice.
   const [draftId] = useState(makeClientId);
@@ -44,7 +46,8 @@ export function ActivityForm({ date, activity, onClose }: Readonly<ActivityFormP
     setFieldErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
     if (activity) {
-      editActivity.save(activity, checked.values, { onDone: onClose });
+      const changes = { ...checked.values, ...(day === activity.date ? {} : { date: day }) };
+      editActivity.save(activity, changes, { onDone: onClose });
     } else {
       addActivity.save({ id: draftId, date, ...checked.values }, { onDone: onClose });
     }
@@ -71,6 +74,14 @@ export function ActivityForm({ date, activity, onClose }: Readonly<ActivityFormP
         keyboardType="number-pad"
         onSubmitEditing={submit}
       />
+      {activity ? (
+        <DateField
+          label="Date"
+          value={day}
+          onChange={setDay}
+          error={serverFieldErrors.get("date")}
+        />
+      ) : null}
       <Button
         label={activity ? "Save" : "Add"}
         pendingLabel={activity ? "Saving…" : "Adding…"}

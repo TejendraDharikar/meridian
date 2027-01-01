@@ -1,9 +1,14 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { phoneTimeOn } from "@/lib/dates";
+import { type CalendarDate, phoneTimeOn } from "@/lib/dates";
 
 /** Answers Android's calendar with a day, or closes it without choosing when there is none. */
 export function answerDatePicker(day?: { year: number; month: number; day: number }) {
   return answerPicker(day && new Date(day.year, day.month - 1, day.day));
+}
+
+/** Answers Android's calendar with a day given as `YYYY-MM-DD`. */
+export function answerDatePickerWith(date: CalendarDate) {
+  return answerPicker(phoneTimeOn(date, "12:00"));
 }
 
 /** Answers Android's clock with a time, as `HH:MM`. */

@@ -14,6 +14,7 @@ import {
   type UpdateTransactionVariables,
 } from "./transaction-writes";
 import type { Transaction } from "./types";
+import { useLoadedTransactions } from "./use-money";
 
 /** Money's saves, which wait for a connection when offline (ADR 0028). */
 function useTransactionWrites() {
@@ -36,7 +37,7 @@ export function useAddTransaction() {
 }
 
 /**
- * Changes a transaction's type, amount, category and note. Offline it is queued and the form
+ * Changes a transaction's type, amount, date, category and note. Offline it is queued and the form
  * closes; the totals update once the server has it.
  */
 export function useEditTransaction() {
@@ -91,8 +92,10 @@ export function useTransactionsWithWaitingSaves(
   items: readonly Transaction[] | undefined,
 ): Transaction[] | undefined {
   const writes = usePendingTransactionWrites();
-  return useMemo(
-    () => (items && month ? withPendingTransactionWrites(items, writes, month) : undefined),
-    [items, writes, month],
-  );
+  const loadedTransactions = useLoadedTransactions();
+  return useMemo(() => {
+    if (!items || !month) return undefined;
+    const known = new Map(loadedTransactions().map((transaction) => [transaction.id, transaction]));
+    return withPendingTransactionWrites(items, writes, month, known);
+  }, [items, writes, month, loadedTransactions]);
 }

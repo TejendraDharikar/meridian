@@ -127,6 +127,7 @@ function withChanges(transaction: Transaction, fields: Record<string, unknown>):
     type: fields.type === "INCOME" || fields.type === "EXPENSE" ? fields.type : transaction.type,
     amountMinor:
       typeof fields.amountMinor === "number" ? fields.amountMinor : transaction.amountMinor,
+    date: text(fields.date) ?? transaction.date,
     categoryId: nullable("categoryId", transaction.categoryId),
     note: nullable("note", transaction.note),
   };

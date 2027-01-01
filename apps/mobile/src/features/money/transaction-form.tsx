@@ -41,13 +41,14 @@ interface TransactionFormProps {
 }
 
 /** The changes for an edit: an emptied category or note is removed, so it is sent as null. */
-function toChanges({
-  type,
-  amount,
-  categoryId,
-  note,
-}: TransactionFormOutput): UpdateTransactionVariables["body"] {
+function toChanges(
+  { type, amount, categoryId, note }: TransactionFormOutput,
+  date: CalendarDate,
+  savedDate: CalendarDate,
+): UpdateTransactionVariables["body"] {
   return {
+    // Left out when untouched, so a day changed on another device meanwhile stays.
+    ...(date === savedDate ? {} : { date }),
     type,
     amountMinor: amount,
     categoryId: categoryId === NO_CATEGORY ? null : categoryId,
@@ -74,8 +75,8 @@ function toRequest(
 }
 
 /**
- * Type, amount, category and note for a transaction; a new one also has a date, and a line that
- * fills in the rest. Closes once it is saved, or queued offline.
+ * Type, amount, date, category and note for a transaction; a new one also has a line that fills in
+ * the rest. Closes once it is saved, or queued offline.
  */
 export function TransactionForm({
   today,
@@ -130,7 +131,8 @@ export function TransactionForm({
     setFieldErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
     if (transaction) {
-      editTransaction.save(transaction, toChanges(checked.values), { onDone: onClose });
+      const changes = toChanges(checked.values, date, transaction.date);
+      editTransaction.save(transaction, changes, { onDone: onClose });
     } else {
       addTransaction.save(toRequest(checked.values, draftId, date, currency), {
         onDone: onClose,
@@ -156,7 +158,12 @@ export function TransactionForm({
         // A new one starts in the line above.
         autoFocus={transaction !== undefined}
       />
-      {transaction ? null : <DateField label="Date" value={date} onChange={setDate} />}
+      <DateField
+        label="Date"
+        value={date}
+        onChange={setDate}
+        error={serverFieldErrors.get("date")}
+      />
       <ChoiceGroup
         label="Category"
         choices={categoryChoices(categories, type)}

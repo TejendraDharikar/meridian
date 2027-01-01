@@ -1,5 +1,6 @@
 import type { components } from "@meridian/contract";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { dataOrThrow } from "@/lib/api-result";
 import { todayInTimeZone, type CalendarDate } from "@/lib/dates";
 import { useServices } from "@/lib/services";
@@ -42,6 +43,18 @@ export function useDayActivities(date: CalendarDate | undefined) {
       return dataOrThrow(answer).items;
     },
   });
+}
+
+/** Reads the activities of every day opened lately from the phone, without a request. */
+export function useLoadedActivities(): () => Activity[] {
+  const queryClient = useQueryClient();
+  return useCallback(
+    () =>
+      queryClient
+        .getQueriesData<Activity[]>({ queryKey: ALL_DAYS_KEY })
+        .flatMap(([, activities]) => activities ?? []),
+    [queryClient],
+  );
 }
 
 /** Today in the user's own time zone, once their profile has loaded. */

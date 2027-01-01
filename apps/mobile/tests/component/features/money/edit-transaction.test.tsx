@@ -4,6 +4,8 @@ import { MoneyScreen } from "@/features/money/money-screen";
 import { addMonths, monthOf, todayInTimeZone } from "@/lib/dates";
 import { makeCategory, makeTransaction, problem, USER } from "@tests/support/api-data";
 import { answerAlerts } from "@tests/support/alerts";
+import { answerDatePickerWith } from "@tests/support/date-picker";
+import { fieldProblem } from "@tests/support/fake-account";
 import { readFields, type SentRequest } from "@tests/support/fake-fetch";
 import { createFakeMoney } from "@tests/support/fake-money";
 import { renderScreen } from "@tests/support/render";
@@ -168,6 +170,67 @@ describe("editing a transaction", () => {
       await screen.findByLabelText(money("Food, expense, NPR 500.00, momo")),
     ).toBeOnTheScreen();
     expect(readFields(sent.find(isPatch)?.body ?? "")).not.toHaveProperty("date");
+  });
+
+  describe("changing the date", () => {
+    const LAST_MONTH_DAY = `${addMonths(monthOf(TODAY), -1)}-15`;
+
+    async function moveToLastMonth() {
+      await openEdit();
+      const user = userEvent.setup();
+      answerDatePickerWith(LAST_MONTH_DAY);
+      await user.press(screen.getByRole("button", { name: /^Date, / }));
+      await user.press(screen.getByRole("button", { name: "Save" }));
+      return user;
+    }
+
+    it("moves the transaction to the other month, with its totals", async () => {
+      const fake = createFakeMoney({ categories: [FOOD], transactions: [momo()] });
+      const { sent } = await renderMoney(fake);
+
+      const user = await moveToLastMonth();
+
+      await waitFor(() => {
+        expect(screen.queryByLabelText(MOMO_ROW)).not.toBeOnTheScreen();
+      });
+      expect(readFields(sent.find(isPatch)?.body ?? "")).toMatchObject({ date: LAST_MONTH_DAY });
+      await user.press(screen.getByRole("button", { name: "Previous month" }));
+      expect(await screen.findByLabelText(MOMO_ROW)).toBeOnTheScreen();
+      expect(await screen.findByLabelText(money("Spent NPR 450.00"))).toBeOnTheScreen();
+    });
+
+    it("offline, shows it in the other month at once", async () => {
+      const fake = createFakeMoney({ categories: [FOOD], transactions: [momo()] });
+      const { sent } = await renderMoney(fake);
+      const user = userEvent.setup();
+      // Last month is opened once while online, so the phone has it.
+      await user.press(screen.getByRole("button", { name: "Previous month" }));
+      await user.press(screen.getByRole("button", { name: "Next month" }));
+      await screen.findByLabelText(MOMO_ROW);
+      await act(() => {
+        onlineManager.setOnline(false);
+      });
+
+      await moveToLastMonth();
+
+      expect(screen.queryByLabelText(MOMO_ROW)).not.toBeOnTheScreen();
+      await user.press(screen.getByRole("button", { name: "Previous month" }));
+      expect(await screen.findByLabelText(MOMO_ROW)).toBeOnTheScreen();
+      expect(sent.some(isPatch)).toBe(false);
+    });
+
+    it("shows the server's reason at the date", async () => {
+      await renderMoney(
+        createFakeMoney({ categories: [FOOD], transactions: [momo()] }, (request) =>
+          isPatch(request) ? fieldProblem("date", "Choose another day.") : undefined,
+        ),
+      );
+
+      await moveToLastMonth();
+
+      expect(await screen.findByText("Choose another day.")).toBeOnTheScreen();
+      expect(screen.getByLabelText(MOMO_ROW)).toBeOnTheScreen();
+    });
   });
 
   it("offline, shows the change at once and saves it once back online", async () => {

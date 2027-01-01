@@ -73,8 +73,9 @@ describe("TodayScreen", () => {
         if (request.path === "/v1/me") return json(USER);
         if (request.path === "/v1/metrics") return json({ items: [], nextCursor: null });
         if (request.path === "/v1/insights") return json(makeInsights({ totals: NOTHING }));
-        const title = request.query.get("date") === YESTERDAY ? "Yesterday's run" : "Read";
-        return json({ items: [makeActivity({ title, minutes: 0 })], nextCursor: null });
+        const date = request.query.get("date") ?? TODAY;
+        const title = date === YESTERDAY ? "Yesterday's run" : "Read";
+        return json({ items: [makeActivity({ date, title, minutes: 0 })], nextCursor: null });
       },
     });
     await screen.findByRole("checkbox", { name: "Read" });

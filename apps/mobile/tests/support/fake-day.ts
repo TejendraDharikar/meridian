@@ -1,5 +1,4 @@
 import type { components } from "@meridian/contract";
-import { addDays, todayInTimeZone } from "@/lib/dates";
 import { makeActivity, problem, USER } from "./api-data";
 import type { Routine } from "@/features/today/use-routines";
 import { json, readFields, type SentRequest } from "./fake-fetch";
@@ -35,7 +34,7 @@ function readCreate(body: string): Activity {
   };
 }
 
-/** The changes a PATCH asks for: the tick, the title and the minutes. */
+/** The changes a PATCH asks for: the tick, the title, the minutes and the day. */
 function readChanges(body: string): Partial<Activity> {
   const changes: unknown = JSON.parse(body);
   if (typeof changes !== "object" || changes === null) return {};
@@ -47,12 +46,13 @@ function readChanges(body: string): Partial<Activity> {
     ...("minutes" in changes && typeof changes.minutes === "number"
       ? { minutes: changes.minutes }
       : {}),
+    ...("date" in changes && typeof changes.date === "string" ? { date: changes.date } : {}),
   };
 }
 
 /**
- * A server holding one day's activities that remembers changes, so the list loaded after a save
- * shows what was saved. Only activities dated yesterday are kept apart, for Today's card about them. `override` answers a request first; return undefined to let the day answer.
+ * A server holding activities that remembers changes, so the list loaded after a save shows what
+ * was saved. `override` answers a request first; return undefined to let the server answer.
  */
 export function createFakeDay(
   activities: Activity[],
@@ -71,9 +71,7 @@ export function createFakeDay(
     },
   );
 
-  const yesterday = addDays(todayInTimeZone(USER.timeZone), -1);
-  const listDay = (day: string | null) =>
-    [...saved.values()].filter(({ date }) => (date === yesterday) === (day === yesterday));
+  const listDay = (day: string | null) => [...saved.values()].filter(({ date }) => date === day);
 
   const moveUnfinished = (body: string): Response => {
     const { fromDate, toDate } = readFields(body);

@@ -1,8 +1,11 @@
 import { onlineManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { TodayScreen } from "@/features/today/today-screen";
-import { makeActivity, problem } from "@tests/support/api-data";
+import { addDays, todayInTimeZone } from "@/lib/dates";
+import { makeActivity, problem, USER } from "@tests/support/api-data";
 import { answerAlerts } from "@tests/support/alerts";
+import { answerDatePickerWith } from "@tests/support/date-picker";
+import { fieldProblem } from "@tests/support/fake-account";
 import { createFakeDay } from "@tests/support/fake-day";
 import type { SentRequest } from "@tests/support/fake-fetch";
 import { renderScreen } from "@tests/support/render";
@@ -11,6 +14,9 @@ import { waitForListUpdates } from "@tests/support/wait";
 
 const RUN = "Run, 30m";
 
+const TOMORROW = addDays(todayInTimeZone(USER.timeZone), 1);
+
+const isPatch = (request: SentRequest) => request.method === "PATCH";
 const isDelete = (request: SentRequest) => request.method === "DELETE";
 
 async function renderDay(day: ReturnType<typeof createFakeDay>) {
@@ -97,6 +103,77 @@ describe("editing an activity on Today", () => {
     });
 
     expect(screen.getByLabelText("Title")).toHaveDisplayValue("Run");
+  });
+});
+
+describe("moving an activity to another day", () => {
+  async function moveRunToTomorrow() {
+    const user = userEvent.setup();
+    answerAlerts("Edit");
+    await longPress(RUN);
+    answerDatePickerWith(TOMORROW);
+    await user.press(screen.getByRole("button", { name: /^Date, / }));
+    await user.press(screen.getByRole("button", { name: "Save" }));
+    return user;
+  }
+
+  it("takes it off today and shows it on the chosen day", async () => {
+    const day = createFakeDay([makeActivity({ title: "Run", minutes: 30 })]);
+    const { sent } = await renderDay(day);
+
+    const user = await moveRunToTomorrow();
+
+    await waitFor(() => {
+      expect(screen.queryByRole("checkbox", { name: RUN })).not.toBeOnTheScreen();
+    });
+    expect(JSON.parse(sent.find(isPatch)?.body ?? "")).toEqual({
+      title: "Run",
+      minutes: 30,
+      date: TOMORROW,
+    });
+    await user.press(screen.getByRole("button", { name: "Next day" }));
+    expect(await screen.findByRole("checkbox", { name: RUN })).toBeOnTheScreen();
+  });
+
+  it("offline, shows it on the chosen day at once and sends it once back online", async () => {
+    const run = makeActivity({ title: "Run", minutes: 30 });
+    const day = createFakeDay([run]);
+    const { sent } = await renderDay(day);
+    const user = userEvent.setup();
+    // Tomorrow is opened once while online, so the phone has it.
+    await user.press(screen.getByRole("button", { name: "Next day" }));
+    await user.press(screen.getByRole("button", { name: "Back to today" }));
+    await screen.findByRole("checkbox", { name: RUN });
+    await act(() => {
+      onlineManager.setOnline(false);
+    });
+
+    await moveRunToTomorrow();
+
+    expect(screen.queryByRole("checkbox", { name: RUN })).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Next day" }));
+    expect(await screen.findByRole("checkbox", { name: RUN })).toBeOnTheScreen();
+    expect(sent.some(isPatch)).toBe(false);
+
+    await act(() => {
+      onlineManager.setOnline(true);
+    });
+
+    await waitFor(() => {
+      expect(day.saved.get(run.id)?.date).toBe(TOMORROW);
+    });
+  });
+
+  it("shows the server's reason at the date, and keeps the activity on today", async () => {
+    const day = createFakeDay([makeActivity({ title: "Run", minutes: 30 })], (request) =>
+      isPatch(request) ? fieldProblem("date", "Choose another day.") : undefined,
+    );
+    await renderDay(day);
+
+    await moveRunToTomorrow();
+
+    expect(await screen.findByText("Choose another day.")).toBeOnTheScreen();
+    expect(screen.getByRole("checkbox", { name: RUN })).toBeOnTheScreen();
   });
 });
 
