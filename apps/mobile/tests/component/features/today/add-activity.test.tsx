@@ -21,14 +21,14 @@ function createdFields(request: SentRequest | undefined): Record<string, unknown
 
 async function renderDay(day: ReturnType<typeof createFakeDay>) {
   const app = await renderScreen(<TodayScreen />, { session: makeSession(), answer: day.answer });
-  await screen.findByRole("button", { name: "Add activity" });
+  await screen.findByRole("button", { name: "Add with details" });
   return app;
 }
 
 async function addActivity(title: string, minutes = "") {
   const user = userEvent.setup();
   if (!screen.queryByLabelText("Title")) {
-    await user.press(screen.getByRole("button", { name: "Add activity" }));
+    await user.press(screen.getByRole("button", { name: "Add with details" }));
   }
   if (title) await user.type(screen.getByLabelText("Title"), title);
   if (minutes) await user.type(screen.getByLabelText("Minutes (optional)"), minutes);
@@ -39,7 +39,7 @@ describe("adding an activity on Today", () => {
   it("puts it in an activity category, which the row shows", async () => {
     const { sent } = await renderDay(createFakeDay([]));
     const user = userEvent.setup();
-    await user.press(screen.getByRole("button", { name: "Add activity" }));
+    await user.press(screen.getByRole("button", { name: "Add with details" }));
     await user.type(screen.getByLabelText("Title"), "Run");
 
     expect(screen.getByRole("radio", { name: "None", checked: true })).toBeOnTheScreen();
@@ -110,7 +110,7 @@ describe("adding an activity on Today", () => {
     const { sent } = await renderDay(day);
     const user = userEvent.setup();
 
-    await user.press(screen.getByRole("button", { name: "Add activity" }));
+    await user.press(screen.getByRole("button", { name: "Add with details" }));
     await user.type(screen.getByLabelText("Title"), "Read");
     await user.press(screen.getByRole("button", { name: "Cancel" }));
 
@@ -148,7 +148,7 @@ describe("adding an activity on Today", () => {
         return day.answer(request);
       },
     });
-    await screen.findByRole("button", { name: "Add activity" });
+    await screen.findByRole("button", { name: "Add with details" });
 
     await addActivity("Read", "45");
 

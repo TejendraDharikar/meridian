@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // Mirror ActivityTitle and ActivityMinutes in openapi.yaml, like the website's form; the API
 // enforces them too.
-const MAX_TITLE_LENGTH = 120;
+export const MAX_TITLE_LENGTH = 120;
 const MAX_MINUTES = 1440;
 const WHOLE_NUMBER = /^\d+$/;
 /** An empty minutes field means none were spent, as on a quick to-do. */

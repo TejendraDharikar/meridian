@@ -54,7 +54,7 @@ describe("editing an activity on Today", () => {
 
     expect(screen.getByLabelText("Title")).toHaveDisplayValue("Run");
     expect(screen.getByLabelText("Minutes (optional)")).toHaveDisplayValue("30");
-    expect(screen.queryByRole("button", { name: "Add activity" })).not.toBeOnTheScreen();
+    expect(screen.queryByRole("button", { name: "Add with details" })).not.toBeOnTheScreen();
 
     await editTo("Long run", "60");
 

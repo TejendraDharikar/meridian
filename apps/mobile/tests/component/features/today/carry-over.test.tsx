@@ -16,7 +16,7 @@ const isMove = ({ path }: SentRequest) => path === "/v1/activities/move-unfinish
 
 async function renderToday(fake: ReturnType<typeof createFakeDay>) {
   const app = await renderScreen(<TodayScreen />, { session: makeSession(), answer: fake.answer });
-  await screen.findByRole("button", { name: "Add activity" });
+  await screen.findByRole("button", { name: "Add with details" });
   return app;
 }
 

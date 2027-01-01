@@ -15,6 +15,7 @@ import { SPACING, useColors } from "@/lib/theme";
 import { ActivityForm } from "./activity-form";
 import { ActivityRow } from "./activity-row";
 import { CarryOverCard } from "./carry-over-card";
+import { QuickAddActivity } from "./quick-add-activity";
 import { Routines } from "./routines";
 import {
   useActivitiesWithWaitingSaves,
@@ -161,12 +162,17 @@ export function TodayScreen() {
               />
             ) : null}
             {date && !isAdding && !editing ? (
-              <Button
-                label="Add activity"
-                onPress={() => {
-                  setIsAdding(true);
-                }}
-              />
+              <>
+                {/* The key clears a half-typed title when the day changes. */}
+                <QuickAddActivity key={date} date={date} />
+                <Button
+                  label="Add with details"
+                  variant="secondary"
+                  onPress={() => {
+                    setIsAdding(true);
+                  }}
+                />
+              </>
             ) : null}
             {deleteActivity.isError ? (
               <Notice message={requestErrorMessage(deleteActivity.error, DELETE_FAILED)} />

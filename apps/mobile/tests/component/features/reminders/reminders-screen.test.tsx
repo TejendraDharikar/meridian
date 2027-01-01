@@ -116,7 +116,7 @@ describe("Daily reminder", () => {
       { session: makeSession(), answer },
     );
     const user = userEvent.setup();
-    await user.press(await screen.findByRole("button", { name: "Add activity" }));
+    await user.press(await screen.findByRole("button", { name: "Add with details" }));
     await user.type(screen.getByLabelText(/^Activity|^Title/), "Run");
     await user.press(screen.getByRole("button", { name: "Add" }));
 

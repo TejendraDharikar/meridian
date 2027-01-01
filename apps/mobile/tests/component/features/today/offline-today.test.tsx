@@ -22,7 +22,7 @@ async function renderDay(day: ReturnType<typeof createFakeDay>, deviceStorage?: 
     answer: day.answer,
     deviceStorage,
   });
-  await screen.findByRole("button", { name: "Add activity" });
+  await screen.findByRole("button", { name: "Add with details" });
   return app;
 }
 
@@ -34,7 +34,7 @@ async function setOnline(isOnline: boolean) {
 
 async function addActivity(title: string) {
   const user = userEvent.setup();
-  await user.press(screen.getByRole("button", { name: "Add activity" }));
+  await user.press(screen.getByRole("button", { name: "Add with details" }));
   await user.type(screen.getByLabelText("Title"), title);
   await user.press(screen.getByRole("button", { name: "Add" }));
 }

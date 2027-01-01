@@ -112,7 +112,7 @@ describe("TodayScreen", () => {
     const user = userEvent.setup();
     await user.press(await screen.findByRole("button", { name: "Next day" }));
 
-    await user.press(await screen.findByRole("button", { name: "Add activity" }));
+    await user.press(await screen.findByRole("button", { name: "Add with details" }));
     await user.type(screen.getByLabelText("Title"), "Pack");
     await user.press(screen.getByRole("button", { name: "Add" }));
 
