@@ -153,6 +153,18 @@ Defaults: time zone `Asia/Kathmandu`, currency `NPR`.
 
 ## Mobile app
 
+What the Android app does:
+
+- **Today:** activities, routines, yesterday's unfinished ones and a weekly review.
+- **Gym:** workouts with sets, reps, time and a rest timer, records, and body measurements.
+- **Money:** transactions, quick add from one typed line, budgets, repeating payments and trends.
+- **Metrics:** values with goals, streaks and charts.
+- **More:** Insights, Plans, Projects, Reminders and Settings (account, currency, categories, and your
+  data as CSV files).
+
+The screens open offline with what was last loaded. Changing activities and transactions, finishing a
+workout and logging metric values also work offline; they are sent once the phone is back online.
+
 The Android app lives in `apps/mobile` ([ADR 0027](docs/adr/0027-mobile-app-structure.md)). It runs
 in Expo Go on a phone or the Android emulator and talks to the web app's `/v1` proxy, so run
 `pnpm dev` first.
@@ -190,8 +202,8 @@ Not built yet; each becomes an ADR when work starts:
 - [AI roadmap](docs/AI_ROADMAP.md): quick add from a typed sentence, weekly reviews.
 - [Pricing plan](docs/PRICING_PLAN.md): free core tracking, paid AI and insights.
 - [Mobile app plan](docs/MOBILE_APP_PLAN.md): the web app installs on phones and works offline on
-  Today and Money ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)). The Expo app has
-  started, Android first, with Today, Gym, Money, Metrics, Insights, Plans and Projects.
+  Today and Money ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)). The Android app has
+  the same screens; it is not in the Play Store yet, and an iPhone app comes later.
 
 ## Git workflow
 

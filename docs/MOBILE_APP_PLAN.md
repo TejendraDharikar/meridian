@@ -156,9 +156,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
     read offline, but changing it needs a connection.
 14. **Done:** Settings (name, email, password, currency, categories and deleting the account),
     yesterday's unfinished activities, quick add for money and the weekly review
-    ([ADR 0044](adr/0044-mobile-settings-quick-add-and-review.md)), as on the website. Downloading
-    data stays on the website, and an entry's date can be chosen only when it is added.
-15. Next: to be agreed with the owner.
+    ([ADR 0044](adr/0044-mobile-settings-quick-add-and-review.md)), as on the website.
+15. **Done:** the date of a saved activity or transaction can be changed, also offline, and Settings
+    saves or shares your data as CSV files
+    ([ADR 0045](adr/0045-mobile-data-files-and-moving-entries.md)).
+16. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 

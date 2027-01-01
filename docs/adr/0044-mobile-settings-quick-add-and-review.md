@@ -1,6 +1,7 @@
 # ADR 0044: Settings, quick add and the weekly review in the app
 
-- Status: Accepted
+- Status: Accepted; [ADR 0045](0045-mobile-data-files-and-moving-entries.md) replaced keeping downloads
+  on the website and leaving a saved transaction's date alone
 - Date: 2026-12-30
 - Builds on: [ADR 0026](0026-mobile-app-sign-in.md), [ADR 0028](0028-mobile-offline-changes.md),
   [ADR 0036](0036-quick-add-without-ai.md), [ADR 0037](0037-weekly-review-without-ai.md)
