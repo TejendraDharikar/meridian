@@ -160,7 +160,11 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 15. **Done:** the date of a saved activity or transaction can be changed, also offline, and Settings
     saves or shares your data as CSV files
     ([ADR 0045](adr/0045-mobile-data-files-and-moving-entries.md)).
-16. Next: to be agreed with the owner.
+16. **Done:** categories for activities, adding activities from just their titles, a "Needs you today"
+    card (values to log, plans ending soon, repeating payments due and budgets gone over), and a
+    lock for Money with the fingerprint or screen lock
+    ([ADR 0046](adr/0046-mobile-needs-you-today-and-money-lock.md)).
+17. Next: to be agreed with the owner.
 
 ## Before starting Phase 2
 
@@ -175,8 +179,8 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 ## Decided
 
 - Android first, iPhone later (decided 2026-12-12). Android is the larger market in Nepal.
+- Locking Money is off until turned on in Settings (ADR 0046, 2027-01-01).
 
 ## Open questions
 
-- Should the money screen require biometric unlock by default?
 - How long should offline entries be kept on the phone if they cannot be sent?

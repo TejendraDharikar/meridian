@@ -155,9 +155,11 @@ Defaults: time zone `Asia/Kathmandu`, currency `NPR`.
 
 What the Android app does:
 
-- **Today:** activities, routines, yesterday's unfinished ones and a weekly review.
+- **Today:** activities, routines, yesterday's unfinished ones, a weekly review and what needs you
+  today across the app.
 - **Gym:** workouts with sets, reps, time and a rest timer, records, and body measurements.
-- **Money:** transactions, quick add from one typed line, budgets, repeating payments and trends.
+- **Money:** transactions, quick add from one typed line, budgets, repeating payments and trends. It can be
+  locked with your fingerprint or screen lock.
 - **Metrics:** values with goals, streaks and charts.
 - **More:** Insights, Plans, Projects, Reminders and Settings (account, currency, categories, and your
   data as CSV files).
