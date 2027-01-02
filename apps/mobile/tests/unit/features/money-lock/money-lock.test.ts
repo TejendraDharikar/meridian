@@ -1,4 +1,8 @@
-import { createMoneyLock, RELOCK_AFTER_MS } from "@/features/money-lock/money-lock";
+import {
+  createMoneyLock,
+  hideScreenWhileUnlocked,
+  RELOCK_AFTER_MS,
+} from "@/features/money-lock/money-lock";
 import { createDeviceRecord, MONEY_LOCK_KEY } from "@/lib/device-record";
 import { createFakeDeviceStorage } from "@tests/support/device-storage";
 import { createFakeDeviceLock } from "@tests/support/fake-device-lock";
@@ -118,5 +122,36 @@ describe("Money lock", () => {
     await Promise.all([moneyLock.unlock(), moneyLock.unlock()]);
 
     expect(phone.deviceLock.reasons).toEqual(["Unlock Money"]);
+  });
+});
+
+describe("the list of recent apps", () => {
+  it("hides the app only while the lock is on and open", async () => {
+    const phone = createPhone();
+    const moneyLock = await phone.start();
+    const setScreenPrivate = jest.fn().mockResolvedValue(undefined);
+    hideScreenWhileUnlocked(moneyLock, setScreenPrivate);
+
+    await moneyLock.setOn(true);
+    await moneyLock.unlock();
+    expect(setScreenPrivate.mock.calls).toEqual([[true]]);
+
+    moneyLock.noteAway();
+    now += RELOCK_AFTER_MS;
+    moneyLock.noteReturn();
+    expect(setScreenPrivate.mock.calls).toEqual([[true], [false]]);
+
+    await moneyLock.unlock();
+    await moneyLock.forget();
+    expect(setScreenPrivate.mock.calls).toEqual([[true], [false], [true], [false]]);
+  });
+
+  it("leaves the lock working when Android refuses", async () => {
+    const moneyLock = await createPhone().start();
+    hideScreenWhileUnlocked(moneyLock, () => Promise.reject(new Error("No activity")));
+
+    await moneyLock.setOn(true);
+
+    expect(moneyLock.state()).toBe("unlocked");
   });
 });

@@ -2,6 +2,7 @@ import { AppState } from "react-native";
 import { z } from "zod";
 import type { Confirmation, DeviceLock } from "@/lib/device-lock";
 import type { DeviceRecord } from "@/lib/device-record";
+import type { SetScreenPrivate } from "@/lib/screen-privacy";
 
 /** Long enough to copy an amount from another app without being asked again. */
 export const RELOCK_AFTER_MS = 60_000;
@@ -102,5 +103,20 @@ export function lockMoneyWhenAway(moneyLock: MoneyLock): void {
   AppState.addEventListener("change", (status) => {
     if (status === "background") moneyLock.noteAway();
     if (status === "active") moneyLock.noteReturn();
+  });
+}
+
+/** Hides the app in the list of recent apps while the lock is on and amounts can be seen. */
+export function hideScreenWhileUnlocked(
+  moneyLock: MoneyLock,
+  setScreenPrivate: SetScreenPrivate,
+): void {
+  let isPrivate = false;
+  moneyLock.subscribe(() => {
+    const isUnlocked = moneyLock.state() === "unlocked";
+    if (isUnlocked === isPrivate) return;
+    isPrivate = isUnlocked;
+    // An extra: if Android refuses, the lock itself still works.
+    void setScreenPrivate(isPrivate).catch(() => undefined);
   });
 }

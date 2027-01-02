@@ -2,7 +2,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { QueryClient } from "@tanstack/react-query";
 import Constants from "expo-constants";
 import { z } from "zod";
-import { createMoneyLock, lockMoneyWhenAway } from "@/features/money-lock/money-lock";
+import {
+  createMoneyLock,
+  hideScreenWhileUnlocked,
+  lockMoneyWhenAway,
+} from "@/features/money-lock/money-lock";
 import { registerOfflineWrites } from "@/features/offline/register-offline-writes";
 import { noteLogging } from "@/features/reminders/note-logging";
 import { createReminders } from "@/features/reminders/reminders";
@@ -19,6 +23,7 @@ import {
 import { createDeviceLock } from "./device-lock";
 import { createExportFiles } from "./export-files";
 import { createSavedData } from "./saved-data";
+import { setScreenPrivate } from "./screen-privacy";
 import type { Services } from "./services";
 import { createSessionKeeper } from "./session";
 
@@ -49,6 +54,7 @@ export function createAppServices(queryClient: QueryClient): Services {
     createDeviceLock(),
   );
   lockMoneyWhenAway(moneyLock);
+  hideScreenWhileUnlocked(moneyLock, setScreenPrivate);
   const savedData = createSavedData(queryClient, AsyncStorage, apiContractHash(), () =>
     Promise.all([
       workoutDraft.write(null),

@@ -26,13 +26,17 @@ weight. The mobile plan also left open whether Money should need a fingerprint.
   transactions file asks first.
 - **It locks again after a minute away** and whenever the app starts. The minute allows for copying an
   amount from another app.
+- **While unlocked, the app is blank in Android's list of recent apps,** through
+  `expo-screen-capture`. Android blocks screenshots of the app with the same switch, so it is used
+  only while the lock is on and open. The library's permission to read photos, for noticing
+  screenshots, is left out of the build.
 - **The setting stays on the phone** and is forgotten on logout, like the other device settings.
 
 ## Consequences
 
 - It keeps amounts from someone holding the unlocked phone. It is not encryption: the saved copy of
   the data is as protected as the phone itself.
-- Android's list of recent apps still shows the last screen, amounts included, and notes can name what money was for.
+- Notes can name what money was for, and they still show on Today while it is locked.
 - If the phone's screen lock is removed while the lock is on, Money stays locked until a new one is
   set, or until logging out and in, which needs the password.
 - The website has no such lock; a browser cannot ask for the phone's screen lock as simply.
