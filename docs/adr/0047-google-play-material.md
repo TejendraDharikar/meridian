@@ -26,7 +26,14 @@ health data, so these answers matter more than usual.
   children have further rules.
 - **Android does not copy the app's data to the user's Google backup.** The phone's copy holds money
   and health data, and everything is on the server anyway. Permissions that libraries ask for and the
-  app does not use are left out of the build.
+  app does not use are left out of the build. One stays although nothing uses it:
+  `DETECT_SCREEN_CAPTURE`. `expo-screen-capture`, which hides the app in recent apps, looks for
+  screenshots from the start, and on Android 14 and later the app crashes as it opens without it.
+- **Expo's build service makes the store build,** from `apps/mobile/eas.json`. It counts the build
+  numbers. The website's address is a setting there, not in the repository, and a release stops if
+  the address is missing or not `https`.
+- **The opening screen has the app's own light and dark colours,** through `expo-splash-screen`.
+  Without it the app flashed white in dark mode.
 
 ## Consequences
 
@@ -34,6 +41,6 @@ health data, so these answers matter more than usual.
   [docs/store](../store/README.md).
 - After moving to a new phone, people sign in again, and the reminders and the Money lock must be set
   again.
-- The permission and backup settings take effect only in a real build, not in Expo Go, so they are
-  still to be tested.
+- Permissions, backups, the opening screen and alarms after a restart differ between Expo Go and a
+  real build. A change to any of them, or a new native library, needs a real build to test it.
 - The texts are in English only. The policy has not been read by a lawyer.

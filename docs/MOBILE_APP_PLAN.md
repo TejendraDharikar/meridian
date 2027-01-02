@@ -166,7 +166,8 @@ the website, where the stores allow it. Check the current rules for Nepal first.
     ([ADR 0046](adr/0046-mobile-needs-you-today-and-money-lock.md)).
 17. **Done:** the Google Play material: public privacy and account deletion pages, store texts, form
     answers and images ([ADR 0047](adr/0047-google-play-material.md)).
-18. Next: the developer account, the first real build and the test group, step by step in
+18. **Done:** the settings for store builds, and a release build tested on the emulator (ADR 0047).
+19. Next: the developer and Expo accounts, the store build and the test group, step by step in
     [docs/store](store/README.md).
 
 ## Before starting Phase 2

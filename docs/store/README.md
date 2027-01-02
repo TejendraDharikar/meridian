@@ -28,28 +28,52 @@ again if much later.
 
 ## 3. Make the real build
 
-So far the app has only run inside Expo Go. The store needs its own signed build (an `.aab` file).
+The settings are in `apps/mobile/eas.json`. Expo's build service makes the signed file the store
+needs (an `.aab`) from them.
 
 - [ ] Be sure about the app's ID, `app.meridian.mobile` in `apps/mobile/app.json`. It can never
       change after the first upload.
-- [ ] Set the version (`version` in the same file), for example `1.0.0`.
-- [ ] Set up Expo's build service (an Expo account and an `eas.json`) with
-      `EXPO_PUBLIC_WEB_URL=https://<your domain>`. The value is baked into the build. The one in
-      `apps/mobile/.env` is for your own network and would leave everyone else unable to log in.
-- [ ] Keep the signing key safe. Let Google manage the final one (Play App Signing).
+- [ ] Set the version (`version` in the same file), for example `1.0.0`. Expo counts the build
+      numbers by itself.
+- [ ] Create an account at [expo.dev](https://expo.dev), then connect this project once:
+
+  ```bash
+  npm install --global eas-cli
+  cd apps/mobile
+  eas login
+  eas init
+  eas env:set --name EXPO_PUBLIC_WEB_URL --value https://<your domain> --environment production --visibility plaintext
+  ```
+
+  `eas init` needs the project's ID in the app's settings and says what to add, because they are
+  partly in `app.config.ts`. Commit that line.
+
+- [ ] Build:
+
+  ```bash
+  eas build --platform android --profile preview      # an .apk to try on a phone
+  eas build --platform android --profile production   # the .aab for the store
+  ```
+
+- [ ] Let Expo create the signing key the first time, and Google manage the final one (Play App
+      Signing).
+
+The website's address is baked into the build. A release refuses any address that is not `https`, so
+the one in `apps/mobile/.env`, for your own network, cannot end up in the store.
 
 ## 4. Test that build on a real phone
 
-These cannot be checked in Expo Go:
+On 2027-01-02 a release build passed all of this on the emulator, against a temporary server: signing
+in, every tab, offline changes, reminders with the app closed and after a restart, the rest timer on a
+locked screen, the Money lock, CSV files, the privacy link, updating, and deleting the account. That
+build was made on a computer, for the emulator only. Still to do with the one Expo makes:
 
 - [ ] Signing in, and every tab, against the live website.
-- [ ] Reminders and the rest timer arrive with the app closed, also after restarting the phone.
-- [ ] The Money lock, and the blank picture in recent apps.
-- [ ] Saving and sharing a CSV file.
+- [ ] The Money lock with a real fingerprint.
+- [ ] A reminder and the rest timer. Some phone makers stop apps in the background to save power.
 - [ ] The privacy link in Settings and on the sign-up screen.
 - [ ] The permission list in Play Console (App bundle explorer): no photos, storage, "display over
-      other apps" or advertising ID.
-- [ ] Logging out and deleting a test account.
+      other apps" or advertising ID. "Detect screen capture" belongs there (ADR 0047).
 
 ## 5. Fill in Play Console
 
