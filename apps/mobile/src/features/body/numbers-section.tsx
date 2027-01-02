@@ -111,7 +111,8 @@ function HowItWorks() {
   return (
     <>
       <Text style={{ color: colors.inkMuted }}>
-        Estimates for healthy adults, not medical advice. They do not hold during pregnancy.
+        Estimates for healthy adults, not medical advice. They do not hold during pregnancy. Ask a
+        doctor about your health.
       </Text>
       <View style={styles.toggle}>
         <TextButton

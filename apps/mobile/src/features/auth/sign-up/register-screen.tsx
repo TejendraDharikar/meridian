@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { Notice } from "@/components/notice";
+import { PrivacyLink } from "@/components/privacy-link";
 import { TextLink } from "@/components/text-link";
 import { TextField } from "@/components/text-field";
 import { getBodyFieldErrors } from "@/lib/problem";
@@ -82,6 +83,7 @@ export function RegisterScreen() {
         onPress={submit}
       />
       <TextLink href={AUTH_ROUTES.login} label="Already have an account? Log in" />
+      <PrivacyLink />
     </AuthScreen>
   );
 }

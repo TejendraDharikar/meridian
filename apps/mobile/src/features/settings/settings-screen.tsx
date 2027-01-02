@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Card } from "@/components/card";
 import { Heading } from "@/components/heading";
 import { Notice } from "@/components/notice";
+import { PrivacyLink } from "@/components/privacy-link";
 import { OfflineNotice } from "@/components/offline-notice";
 import { CategoryManager } from "@/features/categories/category-manager";
 import { moneyKeys } from "@/features/money/use-money";
@@ -89,6 +90,7 @@ export function SettingsScreen() {
               <Heading size="card">Delete account</Heading>
               <DeleteAccount />
             </Card>
+            <PrivacyLink />
           </>
         ) : null}
         {me.data || me.error ? null : <Text style={{ color: colors.inkMuted }}>Loading…</Text>}

@@ -8,6 +8,8 @@ interface TextButtonProps {
   onPress: () => void;
   isDisabled?: boolean;
   tone?: "accent" | "danger";
+  /** "link" when it opens a web page. */
+  role?: "button" | "link";
 }
 
 /** A quiet button for the small actions beside an entry. */
@@ -17,11 +19,12 @@ export function TextButton({
   onPress,
   isDisabled = false,
   tone = "accent",
+  role = "button",
 }: Readonly<TextButtonProps>) {
   const colors = useColors();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: isDisabled }}
       disabled={isDisabled}

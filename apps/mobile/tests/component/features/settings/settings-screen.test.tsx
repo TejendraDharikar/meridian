@@ -1,7 +1,8 @@
 import { screen, userEvent, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Linking } from "react-native";
 import { SettingsScreen } from "@/features/settings/settings-screen";
 import { problem, USER } from "@tests/support/api-data";
+import { TEST_WEB_URL } from "@tests/support/env";
 import { createFakeDeviceStorage } from "@tests/support/device-storage";
 import { createFakeAccount, EMAIL_CODE, PASSWORD, TAKEN_EMAIL } from "@tests/support/fake-account";
 import { readFields, type SentRequest } from "@tests/support/fake-fetch";
@@ -239,5 +240,16 @@ describe("delete account", () => {
 
     expect(screen.queryByLabelText("Your password")).not.toBeOnTheScreen();
     expect(sent.some(isWrite)).toBe(false);
+  });
+});
+
+describe("privacy policy", () => {
+  it("opens on the website", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue();
+    await openSettings();
+
+    await userEvent.setup().press(screen.getByRole("link", { name: "Privacy policy" }));
+
+    expect(openURL).toHaveBeenCalledWith(`${TEST_WEB_URL}/privacy`);
   });
 });
