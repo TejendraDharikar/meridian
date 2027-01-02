@@ -164,7 +164,10 @@ the website, where the stores allow it. Check the current rules for Nepal first.
     card (values to log, plans ending soon, repeating payments due and budgets gone over), and a
     lock for Money with the fingerprint or screen lock
     ([ADR 0046](adr/0046-mobile-needs-you-today-and-money-lock.md)).
-17. Next: to be agreed with the owner.
+17. **Done:** the Google Play material: public privacy and account deletion pages, store texts, form
+    answers and images ([ADR 0047](adr/0047-google-play-material.md)).
+18. Next: the developer account, the first real build and the test group, step by step in
+    [docs/store](store/README.md).
 
 ## Before starting Phase 2
 
@@ -173,8 +176,8 @@ the website, where the stores allow it. Check the current rules for Nepal first.
 - [x] Client-made IDs on the create endpoints (Phase 1, step 3) are in place.
 - [x] Offline writes for Today and Money (Phase 1, step 4) are in place.
 - [ ] Create the Apple and Google developer accounts.
-- [ ] Prepare store listings: screenshots, a privacy policy, and the data-safety answers both stores
-      ask for (Meridian stores financial data, which the forms ask about).
+- [x] Prepare the Google Play listing: screenshots, a privacy policy and the data-safety answers
+      (ADR 0047). Apple's comes with the iPhone app.
 
 ## Decided
 

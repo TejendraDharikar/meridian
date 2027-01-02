@@ -126,10 +126,15 @@ age-keygen -o meridian-backup-key.txt
    | `API_INTERNAL_URL` | `https://<your-service>.onrender.com`     |
    | `ORIGIN_SECRET`    | secret 3, **the same value as on Render** |
    | `SITE_URL`         | `https://meridian.example.com`            |
+   | `CONTACT_EMAIL`    | an address of yours that may be public    |
 
    `SITE_URL` is your public address, for the sitemap and shared links. Without it, search engines
    are asked to stay away. Once the site is live, add it to
    [Google Search Console](https://search.google.com/search-console) and submit `/sitemap.xml`.
+
+   `CONTACT_EMAIL` is shown on `/privacy` and `/delete-account`, for questions about personal data.
+   It is read when the site is built, so a change needs a new deploy. Google Play asks for it
+   ([docs/store](store/README.md)).
 
    Keep the first two marked **Sensitive** (the default). Only Vercel's build servers can read sensitive
    values, which is why the deploy workflow has Vercel build the app instead of building it in

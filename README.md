@@ -205,7 +205,8 @@ Not built yet; each becomes an ADR when work starts:
 - [Pricing plan](docs/PRICING_PLAN.md): free core tracking, paid AI and insights.
 - [Mobile app plan](docs/MOBILE_APP_PLAN.md): the web app installs on phones and works offline on
   Today and Money ([ADR 0025](docs/adr/0025-installable-offline-web-app.md)). The Android app has
-  the same screens; it is not in the Play Store yet, and an iPhone app comes later.
+  the same screens; it is not in the Play Store yet ([what is left](docs/store/README.md)), and an
+  iPhone app comes later.
 
 ## Git workflow
 
