@@ -3,6 +3,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { MAIN_SCREENS, MORE_SCREENS } from "@/components/screens";
 import { TiltArea } from "@/components/ui/tilt-area";
 import { LOGIN_PATH, REGISTER_PATH } from "@/features/auth/routes";
+import { LegalFooter } from "@/features/legal/components/legal-footer";
 import { FEATURES, STEPS } from "../content";
 import { LifeScene } from "./life-scene";
 
@@ -146,6 +147,7 @@ export function HomePage() {
       <Features />
       <Steps />
       <SignUpCall />
+      <LegalFooter />
     </main>
   );
 }

@@ -12,6 +12,20 @@ test("home: a visitor reads what Meridian does and goes on to sign up", async ({
   await expect(page).toHaveURL(/\/register$/);
 });
 
+test("privacy: the policy and the way to delete an account are open to everyone", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Privacy policy" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
+
+  await page.getByRole("link", { name: "delete your account" }).click();
+
+  await expect(page).toHaveURL(/\/delete-account$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Delete your Meridian account");
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+});
+
 test("home: someone signed in goes straight to Today, until they log out", async ({
   page,
   request,

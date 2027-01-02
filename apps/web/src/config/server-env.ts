@@ -15,6 +15,11 @@ const serverEnvSchema = z.object({
    * sitemap and shared links. Unset, search engines are asked to stay away (src/app/robots.ts).
    */
   SITE_URL: z.url().optional(),
+  /**
+   * Shown to everyone on the privacy and account deletion pages. Read at build time. Unset, they
+   * name no contact, which Google Play does not accept (ADR 0047).
+   */
+  CONTACT_EMAIL: z.email().optional(),
   /** Lets end-to-end tests run a second Next.js server without sharing the `.next` folder. */
   NEXT_DIST_DIR: z.string().min(1).default(".next"),
 });

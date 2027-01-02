@@ -139,7 +139,8 @@ export function NumbersSection({ numbers }: Readonly<{ numbers: BodyNumbers }>) 
       {hasNumbers ? (
         <>
           <p className="text-sm text-ink/75">
-            Estimates for healthy adults, not medical advice. They do not hold during pregnancy.
+            Estimates for healthy adults, not medical advice. They do not hold during pregnancy. Ask
+            a doctor about your health.
           </p>
           <HowItWorks />
         </>

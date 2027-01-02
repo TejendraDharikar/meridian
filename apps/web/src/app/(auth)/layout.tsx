@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BrandMark } from "@/components/brand-mark";
 import { TiltArea } from "@/components/ui/tilt-area";
 import { AttemptsLeftNote } from "@/features/auth/components/attempts-left-note";
+import { LegalFooter } from "@/features/legal/components/legal-footer";
 import { LifeScene } from "@/features/home/components/life-scene";
 
 const SCENE_TILT_DEGREES = 14;
@@ -25,6 +26,7 @@ export default function AuthLayout({ children }: Readonly<{ children: ReactNode 
           {children}
         </div>
         <AttemptsLeftNote />
+        <LegalFooter />
       </main>
       <TiltArea
         maxDegrees={SCENE_TILT_DEGREES}

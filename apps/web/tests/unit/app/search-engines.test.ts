@@ -17,6 +17,8 @@ describe("with a public address", () => {
       `${SITE_URL}/`,
       `${SITE_URL}/register`,
       `${SITE_URL}/login`,
+      `${SITE_URL}/privacy`,
+      `${SITE_URL}/delete-account`,
     ]);
     expect(robots()).toMatchObject({
       rules: { allow: "/", disallow: "/v1/" },
